@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
+import 'package:ghar360/features/auth/data/auth_repository.dart';
 import 'package:ghar360/features/auth/presentation/controllers/phone_entry_controller.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException, AuthResponse;
@@ -65,13 +66,29 @@ void main() {
     test('${apple ? 'Apple' : 'Google'} cancellation remains silent', () async {
       h.listen(phoneEntryProvider);
       if (apple) {
-        when(() => h.repository.signInWithApple()).thenThrow(const AuthException('cancelled'));
+        when(
+          () => h.repository.signInWithApple(),
+        ).thenThrow(const AuthException('cancelled', code: socialSignInCancelled));
       } else {
-        when(() => h.repository.signInWithGoogle()).thenThrow(const AuthException('cancelled'));
+        when(
+          () => h.repository.signInWithGoogle(),
+        ).thenThrow(const AuthException('cancelled', code: socialSignInCancelled));
       }
       final c = h.container.read(phoneEntryProvider.notifier);
       await (apple ? c.signInWithApple() : c.signInWithGoogle());
       expect(h.container.read(phoneEntryProvider).error, isNull);
+    });
+    test('${apple ? 'Apple' : 'Google'} failure that mentions cancel is shown', () async {
+      h.listen(phoneEntryProvider);
+      const failure = AuthException('Request cancelled by the auth server');
+      if (apple) {
+        when(() => h.repository.signInWithApple()).thenThrow(failure);
+      } else {
+        when(() => h.repository.signInWithGoogle()).thenThrow(failure);
+      }
+      final c = h.container.read(phoneEntryProvider.notifier);
+      await (apple ? c.signInWithApple() : c.signInWithGoogle());
+      expect(h.container.read(phoneEntryProvider).error, isNotNull);
     });
     for (final error in [const AuthException('raw private server detail'), Exception('secret')]) {
       test('${apple ? 'Apple' : 'Google'} ${error.runtimeType} becomes sanitized error', () async {
