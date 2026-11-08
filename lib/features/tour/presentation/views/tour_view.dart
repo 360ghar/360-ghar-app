@@ -4,6 +4,7 @@ import 'package:ghar360/core/design/paper/knife_icons.dart';
 import 'package:ghar360/core/routes/app_routes.dart';
 import 'package:ghar360/core/translations/app_localizations.dart';
 import 'package:ghar360/core/utils/app_toast.dart';
+import 'package:ghar360/core/utils/share_utils.dart';
 import 'package:ghar360/core/utils/tour_url.dart';
 import 'package:ghar360/core/widgets/common/error_states.dart';
 import 'package:ghar360/core/widgets/common/max_content_width.dart';
@@ -12,7 +13,6 @@ import 'package:ghar360/core/widgets/paper/paper_icon.dart';
 import 'package:ghar360/core/widgets/paper/paper_vignette.dart';
 import 'package:ghar360/core/widgets/paper/scene_header_sliver.dart';
 import 'package:go_router/go_router.dart';
-import 'package:share_plus/share_plus.dart';
 
 /// The native WebView and its timers belong to the mounted media widget.
 class TourView extends StatelessWidget {
@@ -57,13 +57,11 @@ class TourView extends StatelessWidget {
                     tooltip: context.l10n.text('share'),
                     icon: const PaperIcon(KnifeIcon.share, size: 22),
                     onPressed: () async {
-                      final box = buttonContext.findRenderObject() as RenderBox?;
-                      final origin = box != null && box.hasSize
-                          ? box.localToGlobal(Offset.zero) & box.size
-                          : null;
                       try {
-                        await SharePlus.instance.share(
-                          ShareParams(text: validated, subject: label, sharePositionOrigin: origin),
+                        await ShareUtils.shareText(
+                          validated,
+                          subject: label,
+                          context: buttonContext,
                         );
                       } catch (_) {
                         if (context.mounted) {
