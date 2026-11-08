@@ -239,8 +239,3 @@ class DiscoverTopBar extends UnifiedTopBar {
   const DiscoverTopBar({super.key, super.onFilterTap, super.additionalActions})
     : super(pageType: PageType.discover, title: 'app_name', showSearch: false);
 }
-
-class LikesTopBar extends UnifiedTopBar {
-  const LikesTopBar({super.key, super.onSearchChanged, super.onFilterTap, super.additionalActions})
-    : super(pageType: PageType.likes, title: 'my_likes');
-}

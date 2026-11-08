@@ -459,16 +459,6 @@ class PropertyModel {
     null => null,
   };
 
-  /// English status label for non-UI exports. Empty for a status this app does not know.
-  String get statusString => switch (status) {
-    PropertyStatus.available => 'Available',
-    PropertyStatus.sold => 'Sold',
-    PropertyStatus.rented => 'Rented',
-    PropertyStatus.underOffer => 'Under Offer',
-    PropertyStatus.maintenance => 'Maintenance',
-    null => '',
-  };
-
   String get addressDisplay {
     if (fullAddress?.isNotEmpty == true) return fullAddress!;
     if (locality?.isNotEmpty == true && city?.isNotEmpty == true) {
@@ -630,18 +620,6 @@ class PropertyModel {
   }
 
   bool get hasContact => contactNumber != null;
-
-  // Property details convenience methods
-  String get bedroomBathroomText {
-    if (bedrooms != null && bathrooms != null) {
-      return '${bedrooms}BHK, $bathrooms Bath';
-    } else if (bedrooms != null) {
-      return '${bedrooms}BHK';
-    } else if (bathrooms != null) {
-      return '$bathrooms Bath';
-    }
-    return '';
-  }
 
   // User visit helpers
   bool get hasUserScheduled => userHasScheduledVisit || userNextVisitDate != null;

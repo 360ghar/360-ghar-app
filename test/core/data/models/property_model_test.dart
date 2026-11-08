@@ -462,13 +462,6 @@ void main() {
       expect(make(locality: '', city: 'Delhi').shortAddressDisplay, 'Delhi');
       expect(make(locality: '', subLocality: '', city: 'Delhi').shortAddressDisplay, 'Delhi');
     });
-
-    test('bedroomBathroomText handles combinations', () {
-      expect(make(bedrooms: 3, bathrooms: 2).bedroomBathroomText, '3BHK, 2 Bath');
-      expect(make(bedrooms: 2).bedroomBathroomText, '2BHK');
-      expect(make(bathrooms: 1).bedroomBathroomText, '1 Bath');
-      expect(make().bedroomBathroomText, '');
-    });
   });
 
   group('PropertyModel.toJson roundtrip', () {
@@ -868,18 +861,6 @@ void main() {
   });
 
   group('PropertyModel additional getters', () {
-    test('statusString maps all status values', () {
-      expect(_parse({'status': 'available'}).statusString, 'Available');
-      expect(_parse({'status': 'sold'}).statusString, 'Sold');
-      expect(_parse({'status': 'rented'}).statusString, 'Rented');
-      expect(_parse({'status': 'under_offer'}).statusString, 'Under Offer');
-      expect(_parse({'status': 'maintenance'}).statusString, 'Maintenance');
-    });
-
-    test('statusString is empty for a status the app does not know', () {
-      expect(_parse({'status': 'demolished'}).statusString, isEmpty);
-    });
-
     test('purposeTranslationKey maps all purpose values', () {
       expect(_parse({'purpose': 'buy'}).purposeTranslationKey, 'buy');
       expect(_parse({'purpose': 'rent'}).purposeTranslationKey, 'rent');

@@ -83,24 +83,3 @@ class SheetSliver extends StatelessWidget {
     ),
   );
 }
-
-/// A sheet as a box, for panes that do not scroll as one list: a hand-cut
-/// lip on top, then [child] on the sheet colour.
-class PaperSheetBody extends StatelessWidget {
-  const PaperSheetBody({super.key, required this.seed, required this.child});
-
-  final String seed;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final design = context.design;
-    return CustomPaint(
-      painter: _LipPainter(seed, design.surface, design.sheetLip),
-      child: Padding(
-        padding: const EdgeInsets.only(top: kPaperLip),
-        child: child,
-      ),
-    );
-  }
-}

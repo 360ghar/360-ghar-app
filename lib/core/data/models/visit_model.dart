@@ -159,9 +159,6 @@ class VisitModel {
     null => 'visit_status_unknown',
   };
 
-  @Deprecated('Use context.l10n.text(statusStringKey) for localized text')
-  String get statusString => statusStringKey;
-
   bool get canReschedule =>
       status == VisitStatus.scheduled ||
       status == VisitStatus.confirmed ||
