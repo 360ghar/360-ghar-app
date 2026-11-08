@@ -137,12 +137,8 @@ class _AppEffectsState extends ConsumerState<AppEffects> with WidgetsBindingObse
         if (!mounted) return;
         if (settings?.authorizationStatus == AuthorizationStatus.authorized ||
             settings?.authorizationStatus == AuthorizationStatus.provisional) {
-          final token = await PushNotificationsService.getToken();
-          // One delayed retry: the first token request can race the platform's own setup.
-          if (token == null && mounted) {
-            await Future<void>.delayed(const Duration(seconds: 5));
-            if (mounted) await PushNotificationsService.getToken();
-          }
+          // A token that is not ready yet arrives later through onTokenRefresh.
+          await PushNotificationsService.getToken();
         }
       } catch (error, stack) {
         DebugLogger.warning('Notification permission failed', error.runtimeType, stack);
