@@ -13,11 +13,11 @@ import 'package:ghar360/core/widgets/common/inline_retry_banner.dart';
 import 'package:ghar360/core/widgets/common/loading_states.dart';
 import 'package:ghar360/core/widgets/common/robust_network_image.dart';
 import 'package:ghar360/core/widgets/paper/paper_icon.dart';
+import 'package:ghar360/core/widgets/paper/paper_parts.dart';
 import 'package:ghar360/core/widgets/paper/paper_sheet.dart';
 import 'package:ghar360/core/widgets/paper/scene_header_sliver.dart';
 import 'package:ghar360/core/widgets/paper/sheet_sliver.dart';
 import 'package:ghar360/features/auth/data/auth_failure.dart';
-import 'package:ghar360/features/profile/presentation/widgets/paper_parts.dart';
 import 'package:go_router/go_router.dart';
 
 /// The Profile tab: the home scene, the account on the top sheet, then each

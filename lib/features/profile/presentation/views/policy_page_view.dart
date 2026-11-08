@@ -14,10 +14,10 @@ import 'package:ghar360/core/utils/error_message.dart';
 import 'package:ghar360/core/widgets/common/error_states.dart';
 import 'package:ghar360/core/widgets/common/inline_retry_banner.dart';
 import 'package:ghar360/core/widgets/common/loading_states.dart';
+import 'package:ghar360/core/widgets/paper/paper_parts.dart';
 import 'package:ghar360/core/widgets/paper/paper_scroll_page.dart';
 import 'package:ghar360/core/widgets/paper/scene_header_sliver.dart';
 import 'package:ghar360/features/profile/data/static_page_repository.dart';
-import 'package:ghar360/features/profile/presentation/widgets/paper_parts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 final staticPageRepositoryProvider = Provider<StaticPageRepository>(
