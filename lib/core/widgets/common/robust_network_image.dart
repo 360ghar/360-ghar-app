@@ -153,9 +153,7 @@ class _RobustNetworkImageState extends ConsumerState<RobustNetworkImage> {
     final url = widget.imageUrl;
     final attempt = _attempt;
     try {
-      await _cache.removeFromCache(url);
-      await _decodedProvider?.evict();
-      await CachedNetworkImageProvider(url, cacheManager: _cache.cacheManager).evict();
+      await _cache.evict(url, decoded: _decodedProvider);
     } catch (_) {
       // Keep the local fallback if storage cannot remove a corrupt entry.
     } finally {

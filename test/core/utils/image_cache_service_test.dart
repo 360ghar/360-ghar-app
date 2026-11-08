@@ -12,6 +12,7 @@ class _CacheManager extends Mock implements BaseCacheManager {}
 class _File extends Mock implements File {}
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late _CacheManager manager;
   late ImageCacheService service;
   late _File file;
@@ -196,6 +197,16 @@ void main() {
     await service.removeFromCache(url);
     verify(() => manager.removeFile(url)).called(1);
     verifyNever(() => manager.emptyCache());
+  });
+
+  test('evict removes the file from disk for a retry', () async {
+    await service.evict(url);
+    verify(() => manager.removeFile(url)).called(1);
+  });
+
+  test('evict stops when the disk entry cannot be removed', () async {
+    when(() => manager.removeFile(url)).thenThrow(StateError('disk failure'));
+    await expectLater(service.evict(url), throwsStateError);
   });
 
   test('only explicit clearing empties the cache', () async {

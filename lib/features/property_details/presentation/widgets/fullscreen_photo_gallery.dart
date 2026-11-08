@@ -96,9 +96,7 @@ class _FullscreenPhotoGalleryState extends ConsumerState<FullscreenPhotoGallery>
     if (!_retrying.add(url)) return;
     setState(() {});
     try {
-      await _cache.removeFromCache(url);
-      await _provider(url).evict();
-      await CachedNetworkImageProvider(url, cacheManager: _cache.cacheManager).evict();
+      await _cache.evict(url, decoded: _provider(url));
     } catch (_) {
       // Storage failure keeps recovery within this photo.
     } finally {

@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-
+import 'package:flutter/painting.dart' show ImageProvider;
 import 'package:flutter_cache_manager/file.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:ghar360/core/utils/debug_logger.dart';
 
 /// One cache owner per application ProviderScope. Widgets only borrow it.
@@ -150,6 +150,14 @@ class ImageCacheService {
   /// when local storage failed. Flutter's decoded image cache is widget-owned.
   Future<void> removeFromCache(String url) async {
     await cacheManager.removeFile(url);
+  }
+
+  /// Drops [url] from disk and from Flutter's decoded image cache so the next load fetches it.
+  /// [decoded] is the caller's resized provider for the same URL, when it has one.
+  Future<void> evict(String url, {ImageProvider? decoded}) async {
+    await removeFromCache(url);
+    await decoded?.evict();
+    await CachedNetworkImageProvider(url, cacheManager: cacheManager).evict();
   }
 
   Future<void> clearCache() async {
