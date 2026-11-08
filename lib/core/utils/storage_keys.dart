@@ -11,12 +11,9 @@ abstract final class StorageKeys {
   static const String globalPropertyTypes = 'global_property_types';
 
   // ---------------------------------------------------------------------------
-  // Legacy page snapshots and schema version
+  // Legacy page snapshot read once by LikesController
   // ---------------------------------------------------------------------------
-  static const String exploreState = 'explore_state';
-  static const String discoverState = 'discover_state';
   static const String likesState = 'likes_state';
-  static const String pageStateSchemaVersion = 'page_state_schema_version';
 
   // ---------------------------------------------------------------------------
   // Theme and locale preferences
@@ -43,18 +40,9 @@ abstract final class StorageKeys {
   static const String skippedAppVersion = 'skipped_app_version';
 
   // ---------------------------------------------------------------------------
-  // Preferences (PreferencesController notification toggles)
-  // ---------------------------------------------------------------------------
-
-  // ---------------------------------------------------------------------------
   // Tools (DocumentChecklistController)
   // ---------------------------------------------------------------------------
   static const String documentChecklist = 'document_checklist';
-
-  // ---------------------------------------------------------------------------
-  // Legacy ETag cache prefix
-  // ---------------------------------------------------------------------------
-  static const String etagCachePrefix = 'etag_cache_';
 
   // ---------------------------------------------------------------------------
   // Firebase consent gating (FirebaseInitializer)

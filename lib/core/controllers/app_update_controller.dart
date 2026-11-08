@@ -7,6 +7,7 @@ import 'package:ghar360/core/providers/app_database_provider.dart';
 import 'package:ghar360/core/providers/network_providers.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/core/utils/debug_logger.dart';
+import 'package:ghar360/core/utils/storage_keys.dart';
 import 'package:ghar360/features/splash/data/app_update_platform.dart';
 import 'package:ghar360/features/splash/data/app_update_repository.dart';
 
@@ -74,7 +75,6 @@ final appUpdateProvider = NotifierProvider<AppUpdateController, AppUpdateState>(
 );
 
 class AppUpdateController extends Notifier<AppUpdateState> {
-  static const skippedVersionKey = 'skipped_app_version';
   static const _checkThrottle = Duration(minutes: 5);
   static const _postActionCooldown = Duration(minutes: 30);
   DateTime? _lastCheck;
@@ -168,13 +168,14 @@ class AppUpdateController extends Notifier<AppUpdateState> {
       StackTrace? preferenceStack;
       if (response.isMandatory) {
         try {
-          await database.writePreference(skippedVersionKey, null);
+          await database.writePreference(StorageKeys.skippedAppVersion, null);
         } catch (error, stack) {
           preferenceError = error;
           preferenceStack = stack;
         }
       } else if (response.latestVersion != null &&
-          database.readPreference<String>(skippedVersionKey) == response.latestVersion) {
+          database.readPreference<String>(StorageKeys.skippedAppVersion) ==
+              response.latestVersion) {
         state = state.copyWith(check: const AsyncData(null));
         return;
       }
@@ -216,7 +217,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
         if (prompt.latestVersion != null) {
           await ref
               .read(appDatabaseProvider)
-              .writePreference(skippedVersionKey, prompt.latestVersion);
+              .writePreference(StorageKeys.skippedAppVersion, prompt.latestVersion);
         }
       } else {
         final uri = Uri.tryParse(prompt.downloadUrl ?? '');

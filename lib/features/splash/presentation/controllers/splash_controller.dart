@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ghar360/core/providers/app_database_provider.dart';
+import 'package:ghar360/core/utils/storage_keys.dart';
 
 @immutable
 class OnboardingState {
@@ -32,7 +33,7 @@ class OnboardingController extends Notifier<OnboardingState> {
   OnboardingState build() {
     final database = ref.watch(appDatabaseProvider);
     return OnboardingState(
-      completed: database.readPreference<bool>('has_seen_onboarding') ?? false,
+      completed: database.readPreference<bool>(StorageKeys.hasSeenOnboarding) ?? false,
       locationExplained: database.readPreference<bool>(_explainedKey) ?? false,
     );
   }
@@ -46,7 +47,7 @@ class OnboardingController extends Notifier<OnboardingState> {
       save: const AsyncLoading(),
     );
     try {
-      await ref.read(appDatabaseProvider).writePreference('has_seen_onboarding', true);
+      await ref.read(appDatabaseProvider).writePreference(StorageKeys.hasSeenOnboarding, true);
       if (!ref.mounted) return false;
       state = OnboardingState(completed: true, locationExplained: state.locationExplained);
       return true;

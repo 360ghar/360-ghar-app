@@ -8,6 +8,7 @@ import 'package:ghar360/core/data/models/app_update_models.dart';
 import 'package:ghar360/core/data/models/wire_enums.dart';
 import 'package:ghar360/core/storage/app_database.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
+import 'package:ghar360/core/utils/storage_keys.dart';
 import 'package:ghar360/features/splash/data/app_update_platform.dart';
 import '../../helpers/app_update_test_harness.dart';
 
@@ -150,7 +151,7 @@ void main() {
     },
   );
   test('skipped optional version suppresses same version but not a newer one', () async {
-    harness.database.values[AppUpdateController.skippedVersionKey] = '2.0.0';
+    harness.database.values[StorageKeys.skippedAppVersion] = '2.0.0';
     harness.repository.response = () async => updateAvailable;
     await harness.controller.checkForUpdates();
     expect(harness.state.prompt, isNull);
@@ -159,10 +160,10 @@ void main() {
     expect(harness.state.prompt?.latestVersion, '2.1.0');
   });
   test('mandatory update clears skipped version and cannot be dismissed', () async {
-    harness.database.values[AppUpdateController.skippedVersionKey] = '2.0.0';
+    harness.database.values[StorageKeys.skippedAppVersion] = '2.0.0';
     harness.repository.response = () async => updateAvailable.copyWith(isMandatory: true);
     await harness.controller.checkForUpdates();
-    expect(harness.database.values[AppUpdateController.skippedVersionKey], isNull);
+    expect(harness.database.values[StorageKeys.skippedAppVersion], isNull);
     expect(harness.state.prompt?.isMandatory, isTrue);
     expect(await harness.controller.act(AppUpdateAction.remindLater), isFalse);
     expect(harness.state.prompt, isNotNull);
@@ -185,7 +186,7 @@ void main() {
     expect(await harness.controller.act(AppUpdateAction.remindLater), isFalse);
     write.complete();
     expect(await action, isTrue);
-    expect(harness.database.values[AppUpdateController.skippedVersionKey], '2.0.0');
+    expect(harness.database.values[StorageKeys.skippedAppVersion], '2.0.0');
     expect(harness.database.writes, 1);
     expect(harness.state.prompt, isNull);
   });

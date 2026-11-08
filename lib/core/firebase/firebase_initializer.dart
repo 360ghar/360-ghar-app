@@ -14,6 +14,7 @@ import 'package:ghar360/core/config/app_config.dart';
 import 'package:ghar360/core/firebase/firebase_runtime_state.dart';
 import 'package:ghar360/core/firebase/remote_config_service.dart';
 import 'package:ghar360/core/utils/debug_logger.dart';
+import 'package:ghar360/core/utils/storage_keys.dart';
 import 'package:ghar360/firebase_options.dart';
 
 /// Background FCM handler (required to be a top-level function)
@@ -193,8 +194,10 @@ class FirebaseInitializer {
       // Default allow until an explicit choice, as before the migration.
       bool consent(String key) => readConsent?.call(key) ?? true;
 
-      final analyticsOn = RemoteConfigService.analyticsEnabled && consent('consent_analytics');
-      final perfOn = RemoteConfigService.performanceEnabled && consent('consent_performance');
+      final analyticsOn =
+          RemoteConfigService.analyticsEnabled && consent(StorageKeys.consentAnalytics);
+      final perfOn =
+          RemoteConfigService.performanceEnabled && consent(StorageKeys.consentPerformance);
 
       await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(analyticsOn);
       await FirebasePerformance.instance.setPerformanceCollectionEnabled(perfOn);

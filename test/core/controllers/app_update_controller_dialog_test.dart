@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:ghar360/core/controllers/app_update_controller.dart';
 import 'package:ghar360/core/storage/app_database.dart';
+import 'package:ghar360/core/utils/storage_keys.dart';
 import 'package:ghar360/core/widgets/common/app_update_dialog.dart';
 import 'package:ghar360/core/widgets/common/app_update_host.dart';
 import '../../helpers/app_update_test_harness.dart';
@@ -64,10 +64,10 @@ void main() {
   testWidgets('optional Not Now stores skipped version', (tester) async {
     harness.repository.response = () async => updateAvailable;
     await pump(tester);
-    expect(harness.database.values[AppUpdateController.skippedVersionKey], isNull);
+    expect(harness.database.values[StorageKeys.skippedAppVersion], isNull);
     await tester.tap(find.text('Not Now'));
     await tester.pumpAndSettle();
-    expect(harness.database.values[AppUpdateController.skippedVersionKey], '2.0.0');
+    expect(harness.database.values[StorageKeys.skippedAppVersion], '2.0.0');
     expect(find.byType(AppUpdateDialog), findsNothing);
     await dispose(tester);
   });
@@ -85,7 +85,7 @@ void main() {
     await pump(tester);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
-    expect(harness.database.values[AppUpdateController.skippedVersionKey], '2.0.0');
+    expect(harness.database.values[StorageKeys.skippedAppVersion], '2.0.0');
     expect(find.byType(AppUpdateDialog), findsNothing);
     await dispose(tester);
   });
