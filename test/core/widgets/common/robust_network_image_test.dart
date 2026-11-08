@@ -288,29 +288,4 @@ void main() {
     expect(cache.removed, [url]);
     expect(cache.prefetched, [url, url]);
   });
-
-  group('ImageLoadingService', () {
-    test('isValidUrl returns true for valid http(s) URLs', () {
-      expect(ImageLoadingService.isValidUrl('https://example.com/img.jpg'), isTrue);
-      expect(ImageLoadingService.isValidUrl('http://example.com/img.jpg'), isTrue);
-    });
-
-    test('isValidUrl returns false for invalid URLs', () {
-      expect(ImageLoadingService.isValidUrl(''), isFalse);
-      expect(ImageLoadingService.isValidUrl('not-a-url'), isFalse);
-      expect(ImageLoadingService.isValidUrl('ftp://example.com/img.jpg'), isFalse);
-    });
-
-    test('getValidImageUrl returns null for null or empty input', () {
-      expect(ImageLoadingService.getValidImageUrl(null), isNull);
-      expect(ImageLoadingService.getValidImageUrl(''), isNull);
-    });
-
-    test('getValidImageUrl returns the URL when valid', () {
-      expect(
-        ImageLoadingService.getValidImageUrl('https://example.com/img.jpg'),
-        'https://example.com/img.jpg',
-      );
-    });
-  });
 }

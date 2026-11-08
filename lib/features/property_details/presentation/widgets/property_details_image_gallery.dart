@@ -51,7 +51,7 @@ class PropertyDetailsImageGallery extends ConsumerStatefulWidget {
     final urls = property.galleryImageUrls.isNotEmpty
         ? property.galleryImageUrls
         : [property.mainImage];
-    return urls.where(ImageLoadingService.isValidUrl).toSet().toList();
+    return urls.where(ImageCacheService.isValidUrl).toSet().toList();
   }
 
   @override

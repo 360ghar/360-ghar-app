@@ -62,7 +62,7 @@ void main() {
       'http://example.com/photo.png',
       'https://cdn.example.com/photo?w=80',
     ]) {
-      test('accepts $value', () => expect(service.isValidImageUrl(value), isTrue));
+      test('accepts $value', () => expect(ImageCacheService.isValidUrl(value), isTrue));
     }
     for (final value in [
       '',
@@ -76,7 +76,7 @@ void main() {
       'https://user:password@example.com/photo',
       ' https://example.com/photo',
     ]) {
-      test('rejects $value', () => expect(service.isValidImageUrl(value), isFalse));
+      test('rejects $value', () => expect(ImageCacheService.isValidUrl(value), isFalse));
     }
   });
 
