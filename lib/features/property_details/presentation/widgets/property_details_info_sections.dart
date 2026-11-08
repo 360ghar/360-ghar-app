@@ -1,18 +1,17 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
 import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/design/app_design_extensions.dart';
 import 'package:ghar360/core/design/paper/knife_icons.dart';
 import 'package:ghar360/core/design/paper/paper_chrome.dart';
 import 'package:ghar360/core/presentation/property_labels.dart';
 import 'package:ghar360/core/translations/app_localizations.dart';
-import 'package:ghar360/core/utils/app_toast.dart';
-import 'package:ghar360/core/utils/debug_logger.dart';
 import 'package:ghar360/core/utils/indian_currency.dart';
+import 'package:ghar360/core/utils/phone_launcher.dart';
 import 'package:ghar360/core/widgets/paper/paper_icon.dart';
 import 'package:ghar360/core/widgets/property/property_facts.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// What kind of home it is: type, purpose, tenant rules and age.
 class PropertyDetailsInfoSection extends StatelessWidget {
@@ -111,17 +110,6 @@ class PropertyDetailsAgentRow extends StatelessWidget {
 
   final PropertyAgent agent;
 
-  Future<void> _call(BuildContext context, String number) async {
-    try {
-      final launched = await launchUrl(Uri(scheme: 'tel', path: number));
-      if (launched || !context.mounted) return;
-    } catch (error) {
-      DebugLogger.warning('Agent call launch failed: ${error.runtimeType}');
-      if (!context.mounted) return;
-    }
-    AppToast.error(context.l10n.text('error'), context.l10n.text('unable_to_open_link'));
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -169,7 +157,7 @@ class PropertyDetailsAgentRow extends StatelessWidget {
                       identifier: 'qa.property_details.agent_call',
                       child: TextButton(
                         key: const ValueKey('qa.property_details.agent_call'),
-                        onPressed: () => _call(context, number),
+                        onPressed: () => launchDialer(context, number),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
