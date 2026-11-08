@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +19,7 @@ import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/core/utils/app_spacing.dart';
 import 'package:ghar360/core/utils/app_toast.dart';
 import 'package:ghar360/core/utils/error_message.dart';
+import 'package:ghar360/core/utils/maps_launcher.dart';
 import 'package:ghar360/core/utils/responsive.dart';
 import 'package:ghar360/core/utils/share_utils.dart';
 import 'package:ghar360/core/widgets/common/error_states.dart';
@@ -44,7 +44,6 @@ import 'package:ghar360/features/property_details/presentation/widgets/property_
 import 'package:ghar360/features/property_details/presentation/widgets/property_details_section_nav.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/property_media_hub.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class PropertyDetailsView extends ConsumerStatefulWidget {
   const PropertyDetailsView({
@@ -583,8 +582,12 @@ class _PropertyContentViewState extends ConsumerState<_PropertyContentView> {
             key: _locationKey,
             child: PropertyDetailsLocationCard(
               property: property,
-              onOpenDirections: () =>
-                  _openInMaps(context, property.latitude!, property.longitude!, property.title),
+              onOpenDirections: () => openDirections(
+                context,
+                latitude: property.latitude!,
+                longitude: property.longitude!,
+                label: property.title,
+              ),
             ),
           ),
         ],
@@ -874,103 +877,6 @@ class _PropertyStateScaffold extends StatelessWidget {
               title: Text(context.l10n.text('property_details')),
             ),
       body: body,
-    );
-  }
-}
-
-/// Opens the property location in an external maps app with turn-by-turn
-/// directions.
-Future<void> _openInMaps(
-  BuildContext context,
-  double latitude,
-  double longitude,
-  String label,
-) async {
-  final encodedLabel = Uri.encodeComponent(label);
-  final httpsUri = Uri.parse(
-    'https://www.google.com/maps/dir/?api=1'
-    '&destination=$latitude,$longitude&travelmode=driving',
-  );
-
-  if (kIsWeb) {
-    try {
-      final launched = await launchUrl(httpsUri, mode: LaunchMode.externalApplication);
-      if (!launched) {
-        if (!context.mounted) return;
-        AppToast.warning(
-          context.l10n.text('unable_to_open_maps'),
-          context.l10n.text('check_device_settings'),
-        );
-      }
-    } catch (e) {
-      debugPrint('Property maps launcher failed: ${e.runtimeType}');
-      if (!context.mounted) return;
-      AppToast.warning(
-        context.l10n.text('unable_to_open_maps'),
-        context.l10n.text('check_device_settings'),
-      );
-    }
-    return;
-  }
-
-  if (defaultTargetPlatform == TargetPlatform.iOS) {
-    final googleMapsApp = Uri.parse(
-      'comgooglemaps://?daddr=$latitude,$longitude&directionsmode=driving',
-    );
-    if (await canLaunchUrl(googleMapsApp)) {
-      await launchUrl(googleMapsApp, mode: LaunchMode.externalApplication);
-      return;
-    }
-
-    final appleMaps = Uri.parse('maps://?daddr=$latitude,$longitude&dirflg=d&q=$encodedLabel');
-    if (await canLaunchUrl(appleMaps)) {
-      await launchUrl(appleMaps, mode: LaunchMode.externalApplication);
-      return;
-    }
-
-    try {
-      final launched = await launchUrl(httpsUri, mode: LaunchMode.externalApplication);
-      if (!launched) {
-        if (!context.mounted) return;
-        AppToast.warning(
-          context.l10n.text('unable_to_open_maps'),
-          context.l10n.text('check_device_settings'),
-        );
-      }
-    } catch (e) {
-      debugPrint('Property maps launcher failed: ${e.runtimeType}');
-      if (!context.mounted) return;
-      AppToast.warning(
-        context.l10n.text('unable_to_open_maps'),
-        context.l10n.text('check_device_settings'),
-      );
-    }
-    return;
-  }
-
-  final geoUri = Uri.parse('geo:$latitude,$longitude?q=$latitude,$longitude($encodedLabel)');
-  try {
-    final launched = await launchUrl(geoUri, mode: LaunchMode.externalApplication);
-    if (launched) return;
-  } catch (e) {
-    debugPrint('Property maps launcher failed: ${e.runtimeType}');
-  }
-
-  try {
-    final launched = await launchUrl(httpsUri, mode: LaunchMode.externalApplication);
-    if (!launched) {
-      if (!context.mounted) return;
-      AppToast.warning(
-        context.l10n.text('unable_to_open_maps'),
-        context.l10n.text('check_device_settings'),
-      );
-    }
-  } catch (e) {
-    debugPrint('Property maps launcher failed: ${e.runtimeType}');
-    if (!context.mounted) return;
-    AppToast.warning(
-      context.l10n.text('unable_to_open_maps'),
-      context.l10n.text('check_device_settings'),
     );
   }
 }
