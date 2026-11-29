@@ -24,17 +24,15 @@ class ShareUtils {
     final location = property.shortAddressDisplay;
     final text = hasLocation ? '$title\n$location\n$link' : '$title\n$link';
 
-    Rect? origin;
-    if (context != null) {
-      final box = context.findRenderObject() as RenderBox?;
-      if (box != null && box.hasSize) {
-        final topLeft = box.localToGlobal(Offset.zero);
-        origin = topLeft & box.size;
-      }
-    }
+    await shareText(text, subject: '360Ghar: $title', context: context);
+  }
 
+  /// Opens the native share sheet for [text]. On iPad the sheet anchors to [context]'s box.
+  static Future<void> shareText(String text, {String? subject, BuildContext? context}) async {
+    final box = context?.findRenderObject() as RenderBox?;
+    final origin = box != null && box.hasSize ? box.localToGlobal(Offset.zero) & box.size : null;
     await SharePlus.instance.share(
-      ShareParams(text: text, subject: '360Ghar: $title', sharePositionOrigin: origin),
+      ShareParams(text: text, subject: subject, sharePositionOrigin: origin),
     );
   }
 }

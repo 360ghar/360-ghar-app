@@ -5,6 +5,7 @@ import 'package:ghar360/core/data/models/page_state_model.dart';
 import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/providers/app_database_provider.dart';
 import 'package:ghar360/core/providers/network_providers.dart';
+import 'package:ghar360/core/utils/storage_keys.dart';
 import 'package:ghar360/features/properties/application/property_filters.dart';
 import 'package:ghar360/features/properties/application/property_queries.dart';
 import 'package:ghar360/features/properties/application/swipe_history.dart';
@@ -17,7 +18,7 @@ class LikesController extends Notifier<LikesSegment> {
   @override
   LikesSegment build() {
     ref.watch(storageScopeProvider);
-    final legacy = ref.read(appDatabaseProvider).readPreference<Map>('likes_state');
+    final legacy = ref.read(appDatabaseProvider).readPreference<Map>(StorageKeys.likesState);
     final extra = legacy?['additionalData'];
     return LikesSegment.tryParse(
       extra is Map ? extra[LikesSegment.additionalDataKey] as String? : null,

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ghar360/core/data/models/page_state_model.dart';
 import 'package:ghar360/core/data/models/unified_filter_model.dart';
 import 'package:ghar360/core/providers/app_database_provider.dart';
+import 'package:ghar360/core/utils/storage_keys.dart';
 
 /// Device preferences. Purpose and property type are shared across feeds;
 /// price, size, amenities and search belong to the selected feed.
@@ -44,8 +45,10 @@ class PropertyFilters extends Notifier<PropertyFiltersState> {
   PropertyFiltersState build() {
     final database = ref.watch(appDatabaseProvider);
     final saved = database.readPreference<Map>('property_filters_v1');
-    final globalPurpose = database.readPreference<String>('global_purpose');
-    final globalTypes = database.readPreference<List>('global_property_types')?.whereType<String>();
+    final globalPurpose = database.readPreference<String>(StorageKeys.globalPurpose);
+    final globalTypes = database
+        .readPreference<List>(StorageKeys.globalPropertyTypes)
+        ?.whereType<String>();
     final pages = <PageType, UnifiedFilterModel>{};
     for (final page in PageType.values) {
       final legacy = database.readPreference<Map>('${page.name}_state');
@@ -123,8 +126,8 @@ class PropertyFilters extends Notifier<PropertyFiltersState> {
           'property_filters_v1': {
             for (final entry in snapshot.entries) entry.key.name: entry.value.toJson(),
           },
-          'global_purpose': snapshot[PageType.discover]!.purpose,
-          'global_property_types': snapshot[PageType.discover]!.propertyType,
+          StorageKeys.globalPurpose: snapshot[PageType.discover]!.purpose,
+          StorageKeys.globalPropertyTypes: snapshot[PageType.discover]!.propertyType,
         });
         if (ref.mounted && revision == _revision) state = PropertyFiltersState(snapshot);
         result.complete(true);

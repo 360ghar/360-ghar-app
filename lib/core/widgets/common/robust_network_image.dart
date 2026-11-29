@@ -10,12 +10,6 @@ import 'package:ghar360/core/translations/app_localizations.dart';
 import 'package:ghar360/core/utils/image_cache_service.dart';
 import 'package:ghar360/core/widgets/paper/paper_icon.dart';
 
-class ImageLoadingService {
-  static bool isValidUrl(String url) => ImageCacheService.isValidUrl(url);
-
-  static String? getValidImageUrl(String? url) => url != null && isValidUrl(url) ? url : null;
-}
-
 /// Displays remote raster and SVG images through the same disk cache.
 /// Failed images have an explicit retry; invalid URLs have a static fallback.
 class RobustNetworkImage extends ConsumerStatefulWidget {
@@ -68,7 +62,7 @@ class _RobustNetworkImageState extends ConsumerState<RobustNetworkImage> {
 
   @override
   Widget build(BuildContext context) {
-    final url = ImageLoadingService.getValidImageUrl(widget.imageUrl);
+    final url = ImageCacheService.isValidUrl(widget.imageUrl) ? widget.imageUrl : null;
     final image = url == null
         ? _buildError(context, canRetry: false)
         : LayoutBuilder(
@@ -153,9 +147,7 @@ class _RobustNetworkImageState extends ConsumerState<RobustNetworkImage> {
     final url = widget.imageUrl;
     final attempt = _attempt;
     try {
-      await _cache.removeFromCache(url);
-      await _decodedProvider?.evict();
-      await CachedNetworkImageProvider(url, cacheManager: _cache.cacheManager).evict();
+      await _cache.evict(url, decoded: _decodedProvider);
     } catch (_) {
       // Keep the local fallback if storage cannot remove a corrupt entry.
     } finally {
@@ -268,15 +260,14 @@ Future<void> precacheNetworkImage(
   int? width,
   int? height,
 }) async {
-  final valid = ImageLoadingService.getValidImageUrl(url);
-  if (valid == null) return;
-  final uri = Uri.parse(valid);
+  if (!ImageCacheService.isValidUrl(url)) return;
+  final uri = Uri.parse(url);
   if (uri.path.toLowerCase().endsWith('.svg')) return;
   await precacheImage(
     ResizeImage.resizeIfNeeded(
       width?.clamp(1, 2048),
       height?.clamp(1, 2048),
-      CachedNetworkImageProvider(valid, cacheManager: cache.cacheManager),
+      CachedNetworkImageProvider(url, cacheManager: cache.cacheManager),
     ),
     context,
     onError: (_, _) {},

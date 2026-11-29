@@ -7,12 +7,11 @@ import 'package:ghar360/core/presentation/property_labels.dart';
 import 'package:ghar360/core/routes/app_routes.dart';
 import 'package:ghar360/core/translations/app_localizations.dart';
 import 'package:ghar360/core/utils/app_spacing.dart';
-import 'package:ghar360/core/utils/app_toast.dart';
+import 'package:ghar360/core/utils/maps_launcher.dart';
 import 'package:ghar360/core/widgets/common/robust_network_image.dart';
 import 'package:ghar360/core/widgets/paper/paper_icon.dart';
 import 'package:ghar360/core/widgets/property/property_facts.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// The scrollable half of a swipe card below the photo. Dense and flat:
 /// highlights, the facts, amenities, description, the 360° tour and the map.
@@ -82,7 +81,12 @@ class SwipeCardDetailsSection extends StatelessWidget {
               SectionTitle(
                 l10n.text('location'),
                 trailing: TextButton(
-                  onPressed: () => _openDirections(context, property),
+                  onPressed: () => openDirections(
+                    context,
+                    latitude: property.latitude!,
+                    longitude: property.longitude!,
+                    label: property.title,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -260,22 +264,6 @@ class _ExpandableDescriptionState extends State<_ExpandableDescription> {
             child: Text(context.l10n.text(_expanded ? 'read_less' : 'read_more')),
           ),
       ],
-    );
-  }
-}
-
-Future<void> _openDirections(BuildContext context, PropertyModel property) async {
-  final url = Uri.parse(
-    'https://www.google.com/maps/dir/?api=1'
-    '&destination=${property.latitude},${property.longitude}&travelmode=driving',
-  );
-  if (await canLaunchUrl(url)) {
-    await launchUrl(url, mode: LaunchMode.externalApplication);
-  } else {
-    if (!context.mounted) return;
-    AppToast.warning(
-      context.l10n.text('unable_to_open_maps'),
-      context.l10n.text('check_device_settings'),
     );
   }
 }

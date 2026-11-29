@@ -9,7 +9,7 @@ import 'package:ghar360/core/translations/app_localizations.dart';
 import 'package:ghar360/core/utils/app_spacing.dart';
 import 'package:ghar360/core/utils/indian_currency.dart';
 import 'package:ghar360/core/widgets/common/error_states.dart';
-import 'package:ghar360/features/profile/presentation/widgets/paper_parts.dart';
+import 'package:ghar360/core/widgets/paper/paper_parts.dart';
 import 'package:ghar360/features/tools/presentation/controllers/emi_calculator_controller.dart';
 import 'package:ghar360/features/tools/presentation/widgets/calculator_widgets.dart';
 

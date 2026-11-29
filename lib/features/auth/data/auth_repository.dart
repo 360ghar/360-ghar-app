@@ -161,7 +161,7 @@ class AuthRepository {
       await _signInWithGoogleNative();
     } on _GoogleSignInCancelled {
       // User dismissed the native picker: abort quietly, do NOT fall back.
-      throw const AuthException('Google sign-in was cancelled.');
+      throw const AuthException('Google sign-in was cancelled.', code: socialSignInCancelled);
     } catch (e, st) {
       // Any non-cancellation native failure (e.g. missing native OAuth client /
       // wrong SHA → DEVELOPER_ERROR) → fall back to the redirect flow.
@@ -281,7 +281,7 @@ class AuthRepository {
       );
     } on SignInWithAppleAuthorizationException catch (e) {
       if (e.code == AuthorizationErrorCode.canceled) {
-        throw const AuthException('Apple sign-in was cancelled.');
+        throw const AuthException('Apple sign-in was cancelled.', code: socialSignInCancelled);
       }
       DebugLogger.error('Apple sign-in failed', e.code);
       throw AuthException('Apple sign-in failed: ${e.message}');
@@ -509,6 +509,9 @@ class AuthRepository {
     return expiresAt - now;
   }
 }
+
+/// [AuthException.code] when the user dismisses the Google or Apple sign-in sheet.
+const socialSignInCancelled = 'user_cancelled';
 
 /// Internal signal: the user cancelled the native Google picker. Used to skip
 /// the redirect fallback (cancellation should abort quietly).

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:ghar360/core/widgets/paper/paper_parts.dart';
 import 'package:ghar360/core/widgets/paper/paper_scroll_page.dart';
 import 'package:ghar360/core/widgets/paper/scene_header_sliver.dart';
-import 'package:ghar360/features/profile/presentation/widgets/paper_parts.dart';
 
 /// A profile sub-page: the slim skyline header with back, then [children]
 /// on one white sheet, at most [maxWidth] wide. [identifier] is the screen's

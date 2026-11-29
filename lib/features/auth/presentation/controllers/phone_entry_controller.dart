@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ghar360/core/providers/auth_providers.dart';
+import 'package:ghar360/features/auth/data/auth_repository.dart';
 import 'package:ghar360/features/auth/data/identifier_utils.dart';
 import 'package:ghar360/features/auth/data/models/auth_flow_args.dart';
 import 'package:ghar360/features/auth/presentation/controllers/auth_form_state.dart';
@@ -34,7 +35,7 @@ class PhoneEntryController extends AuthFormController {
     try {
       await action();
     } on AuthException catch (error) {
-      if (!error.message.toLowerCase().contains('cancel')) rethrow;
+      if (error.code != socialSignInCancelled) rethrow;
     }
   }, operation: method);
 }

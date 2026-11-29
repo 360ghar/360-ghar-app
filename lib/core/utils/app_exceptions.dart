@@ -97,16 +97,3 @@ class RateLimitException extends ApiException {
   RateLimitException(super.message, {String? code, super.details, this.retryAfter = defaultWait})
     : super(code: code ?? 'RATE_LIMITED', statusCode: 429);
 }
-
-/// A wrapper class to hold an error and its associated stack trace.
-class AppError {
-  final Object error;
-  final StackTrace stackTrace;
-
-  AppError({required this.error, required this.stackTrace});
-
-  @override
-  String toString() {
-    return 'AppError: ${error.toString()}';
-  }
-}

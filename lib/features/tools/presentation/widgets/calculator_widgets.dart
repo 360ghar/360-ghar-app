@@ -7,9 +7,9 @@ import 'package:ghar360/core/design/paper/paper_chrome.dart';
 import 'package:ghar360/core/translations/app_localizations.dart';
 import 'package:ghar360/core/widgets/paper/count_up_text.dart';
 import 'package:ghar360/core/widgets/paper/paper_icon.dart';
+import 'package:ghar360/core/widgets/paper/paper_parts.dart';
 import 'package:ghar360/core/widgets/paper/scene_header_sliver.dart';
 import 'package:ghar360/core/widgets/paper/sheet_sliver.dart';
-import 'package:ghar360/features/profile/presentation/widgets/paper_parts.dart';
 
 /// Shared input field for the calculators: a label above a themed numeric
 /// field. The theme draws the field outline (3:1) and the error state.

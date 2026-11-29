@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-
+import 'package:flutter/painting.dart' show ImageProvider;
 import 'package:flutter_cache_manager/file.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:ghar360/core/utils/debug_logger.dart';
 
 /// One cache owner per application ProviderScope. Widgets only borrow it.
@@ -74,8 +74,6 @@ class ImageCacheService {
   final Map<String, Future<void>> _prefetches = {};
   bool _disposed = false;
 
-  bool isValidImageUrl(String url) => isValidUrl(url);
-
   static bool isValidUrl(String url) {
     if (url.isEmpty || url.trim() != url) return false;
     final uri = Uri.tryParse(url);
@@ -88,7 +86,7 @@ class ImageCacheService {
   /// Fetches only fresh, nonempty files. CacheManager preserves HTTP expiry and
   /// request deduplication; an expired cache entry must not bypass revalidation.
   Future<File?> getImageFile(String url) async {
-    if (_disposed || !isValidImageUrl(url)) return null;
+    if (_disposed || !isValidUrl(url)) return null;
     try {
       final cached = await cacheManager.getFileFromCache(url);
       if (cached != null && (!await cached.file.exists() || await cached.file.length() == 0)) {
@@ -113,7 +111,7 @@ class ImageCacheService {
   }
 
   Future<bool> isImageCached(String url) async {
-    if (_disposed || !isValidImageUrl(url)) return false;
+    if (_disposed || !isValidUrl(url)) return false;
     try {
       final info = await cacheManager.getFileFromCache(url);
       return info != null && await info.file.exists() && await info.file.length() > 0;
@@ -126,7 +124,7 @@ class ImageCacheService {
   /// When both slots are occupied, drop the speculative request; a visible
   /// image can still request its file normally. Duplicate requests share work.
   Future<void> preloadImage(String url) {
-    if (_disposed || !isValidImageUrl(url)) return Future<void>.value();
+    if (_disposed || !isValidUrl(url)) return Future<void>.value();
     final existing = _prefetches[url];
     if (existing != null) return existing;
     if (_prefetches.length >= 2) return Future<void>.value();
@@ -140,7 +138,7 @@ class ImageCacheService {
   /// Only the next two images are prefetched, to disk without decoded copies.
   /// The owner supplies [isCurrent] to stop work after paging or disposal.
   Future<void> preloadImages(Iterable<String> urls, {bool Function()? isCurrent}) async {
-    for (final url in urls.where(isValidImageUrl).toSet().take(2)) {
+    for (final url in urls.where(isValidUrl).toSet().take(2)) {
       if (_disposed || isCurrent?.call() == false) return;
       await preloadImage(url);
     }
@@ -150,6 +148,14 @@ class ImageCacheService {
   /// when local storage failed. Flutter's decoded image cache is widget-owned.
   Future<void> removeFromCache(String url) async {
     await cacheManager.removeFile(url);
+  }
+
+  /// Drops [url] from disk and from Flutter's decoded image cache so the next load fetches it.
+  /// [decoded] is the caller's resized provider for the same URL, when it has one.
+  Future<void> evict(String url, {ImageProvider? decoded}) async {
+    await removeFromCache(url);
+    await decoded?.evict();
+    await CachedNetworkImageProvider(url, cacheManager: cacheManager).evict();
   }
 
   Future<void> clearCache() async {

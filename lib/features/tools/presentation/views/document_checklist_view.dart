@@ -8,9 +8,9 @@ import 'package:ghar360/core/translations/app_localizations.dart';
 import 'package:ghar360/core/widgets/common/inline_retry_banner.dart';
 import 'package:ghar360/core/widgets/common/loading_states.dart';
 import 'package:ghar360/core/widgets/paper/paper_icon.dart';
+import 'package:ghar360/core/widgets/paper/paper_parts.dart';
 import 'package:ghar360/core/widgets/paper/paper_scroll_page.dart';
 import 'package:ghar360/core/widgets/paper/scene_header_sliver.dart';
-import 'package:ghar360/features/profile/presentation/widgets/paper_parts.dart';
 import 'package:ghar360/features/tools/presentation/controllers/document_checklist_controller.dart';
 
 class DocumentChecklistView extends ConsumerWidget {

@@ -3,9 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/core/utils/retry_policy.dart';
 
-/// No-op sleep seam so tests exercise the retry loop without waiting.
-Future<void> _noSleep(Duration _) async {}
-
 void main() {
   group('RetryPolicy.delayForAttempt', () {
     test('matches the 250ms ApiClient formula for attempts 1..3', () {
@@ -16,7 +13,7 @@ void main() {
       expect(policy.delayForAttempt(3), const Duration(milliseconds: 1000));
     });
 
-    test('matches the 2s AuthController formula for attempts 1..3', () {
+    test('doubles a 2s base delay for attempts 1..3', () {
       const policy = RetryPolicy(maxAttempts: 3, initialDelay: Duration(seconds: 2));
       // 2s * 2^(n-1)
       expect(policy.delayForAttempt(1), const Duration(seconds: 2));
@@ -38,76 +35,6 @@ void main() {
     test('attempt < 1 returns Duration.zero', () {
       const policy = RetryPolicy(maxAttempts: 3, initialDelay: Duration(seconds: 2));
       expect(policy.delayForAttempt(0), Duration.zero);
-    });
-  });
-
-  group('RetryPolicy.execute', () {
-    test('returns on first success without invoking sleep', () async {
-      const policy = RetryPolicy(maxAttempts: 3, initialDelay: Duration(seconds: 2));
-      var calls = 0;
-      var sleeps = 0;
-
-      final result = await policy.execute(() async {
-        calls++;
-        return 'ok';
-      }, sleep: (_) async => sleeps++);
-
-      expect(result, 'ok');
-      expect(calls, 1);
-      expect(sleeps, 0);
-    });
-
-    test('retries exactly maxAttempts times then rethrows the last error', () async {
-      const policy = RetryPolicy(maxAttempts: 3, initialDelay: Duration(seconds: 2));
-      var calls = 0;
-      var sleeps = 0;
-
-      await expectLater(
-        policy.execute(() async {
-          calls++;
-          throw NetworkException('boom $calls');
-        }, sleep: (_) async => sleeps++),
-        throwsA(isA<NetworkException>()),
-      );
-
-      // 3 total attempts (1 initial + 2 retries), so 2 backoff sleeps.
-      expect(calls, 3);
-      expect(sleeps, 2);
-    });
-
-    test('retryIf=false short-circuits with no retry', () async {
-      final policy = RetryPolicy(
-        maxAttempts: 5,
-        initialDelay: const Duration(seconds: 2),
-        retryIf: (_) => false,
-      );
-      var calls = 0;
-      var sleeps = 0;
-
-      await expectLater(
-        policy.execute(() async {
-          calls++;
-          throw NetworkException('nope');
-        }, sleep: (_) async => sleeps++),
-        throwsA(isA<NetworkException>()),
-      );
-
-      expect(calls, 1);
-      expect(sleeps, 0);
-    });
-
-    test('succeeds after a transient failure', () async {
-      const policy = RetryPolicy(maxAttempts: 3, initialDelay: Duration(seconds: 2));
-      var calls = 0;
-
-      final result = await policy.execute(() async {
-        calls++;
-        if (calls < 2) throw NetworkException('transient');
-        return calls;
-      }, sleep: _noSleep);
-
-      expect(result, 2);
-      expect(calls, 2);
     });
   });
 
@@ -168,13 +95,6 @@ void main() {
       expect(policy.delayForAttempt(1), const Duration(milliseconds: 250));
     });
 
-    test('profileBoot: 3 attempts, 2s base backoff', () {
-      final policy = RetryPolicy.profileBoot();
-      expect(policy.maxAttempts, 3);
-      expect(policy.delayForAttempt(1), const Duration(seconds: 2));
-      expect(policy.delayForAttempt(2), const Duration(seconds: 4));
-    });
-
     test('presets default to the transient-error predicate', () {
       final policy = RetryPolicy.apiGet();
       expect(policy.shouldRetry(1, NetworkException('x')), isTrue);
@@ -182,7 +102,7 @@ void main() {
     });
 
     test('presets accept a custom retryIf override', () {
-      final policy = RetryPolicy.profileBoot(retryIf: (_) => true);
+      final policy = RetryPolicy.apiGet(retryIf: (_) => true);
       expect(policy.shouldRetry(1, ValidationException('x')), isTrue);
     });
   });

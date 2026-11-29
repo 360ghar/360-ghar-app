@@ -976,7 +976,7 @@ void main() {
 
       await expectLater(
         repository.signInWithGoogle(),
-        throwsA(isA<AuthException>().having((e) => e.message, 'message', contains('cancelled'))),
+        throwsA(isA<AuthException>().having((e) => e.code, 'code', socialSignInCancelled)),
       );
     });
 
@@ -1092,7 +1092,7 @@ void main() {
 
       await expectLater(
         repository.signInWithApple(),
-        throwsA(isA<AuthException>().having((e) => e.message, 'message', contains('cancelled'))),
+        throwsA(isA<AuthException>().having((e) => e.code, 'code', socialSignInCancelled)),
       );
     });
 
