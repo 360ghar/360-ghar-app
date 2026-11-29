@@ -49,6 +49,7 @@ class _RecoveryDatabase extends ExploreDatabase {
     String? etag,
     int schemaVersion = 1,
     DateTime? createdAt,
+    DateTime? now,
   }) async {}
 }
 

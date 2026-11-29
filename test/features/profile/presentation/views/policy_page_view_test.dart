@@ -176,6 +176,7 @@ void main() {
       },
       freshUntil: now.add(freshFor),
       expiresAt: now.add(const Duration(days: 30)),
+      now: now,
     );
     Future<void> pumpPage(WidgetTester tester) async {
       await tester.pumpWidget(
@@ -222,6 +223,7 @@ void main() {
         () => database.readCache(
           scope: container.read(storageScopeProvider),
           key: 'static_page:privacy_policy',
+          now: now,
         ),
       );
       expect((cached!.value! as Map)['content'], 'New policy');

@@ -296,10 +296,12 @@ class AppDatabase {
     String? etag,
     int schemaVersion = cacheSchemaVersion,
     DateTime? createdAt,
+    DateTime? now,
   }) => _guard('write cache', () async {
     _checkScope(scope);
     final encoded = jsonEncode(value);
     final bytes = utf8.encode(encoded).length;
+    final current = now ?? DateTime.now();
     if (bytes > maxCacheBytes || expiresAt.isBefore(freshUntil)) {
       throw StorageFailure('invalid cache entry', code: 'CACHE_LIMIT');
     }
@@ -310,7 +312,7 @@ class AppDatabase {
         'key': key,
         'value': encoded,
         'etag': etag,
-        'created_at': (createdAt ?? DateTime.now()).millisecondsSinceEpoch,
+        'created_at': (createdAt ?? current).millisecondsSinceEpoch,
         'fresh_until': freshUntil.millisecondsSinceEpoch,
         'expires_at': expiresAt.millisecondsSinceEpoch,
         'schema_version': schemaVersion,
@@ -319,7 +321,7 @@ class AppDatabase {
       await txn.delete(
         'cache',
         where: 'expires_at <= ?',
-        whereArgs: [DateTime.now().millisecondsSinceEpoch],
+        whereArgs: [current.millisecondsSinceEpoch],
       );
       final rows = await txn.query(
         'cache',

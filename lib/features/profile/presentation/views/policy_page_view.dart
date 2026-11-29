@@ -64,7 +64,11 @@ class StaticPageController extends Notifier<StaticPageState> {
     try {
       final cache = await ref
           .read(appDatabaseProvider)
-          .readCache(scope: ref.read(storageScopeProvider), key: _key);
+          .readCache(
+            scope: ref.read(storageScopeProvider),
+            key: _key,
+            now: ref.read(staticPageClockProvider)(),
+          );
       if (!_active(generation)) return;
       if (cache?.value case final Map<String, dynamic> json) {
         final page = StaticPageModel.fromJson(json);
@@ -110,6 +114,7 @@ class StaticPageController extends Notifier<StaticPageState> {
             value: page.toJson(),
             freshUntil: now.add(freshFor),
             expiresAt: now.add(keepFor),
+            now: now,
           );
     } catch (_) {
       /* Shown content does not depend on the cache write. */

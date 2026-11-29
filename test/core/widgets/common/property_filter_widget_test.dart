@@ -43,6 +43,7 @@ class _AmenityDatabase extends LocationTestDatabase {
     String? etag,
     int schemaVersion = 1,
     DateTime? createdAt,
+    DateTime? now,
   }) async {
     cacheWrites++;
     cache['${scope.key}:$key'] = CachedEntry(
