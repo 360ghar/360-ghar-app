@@ -31,7 +31,8 @@ final amenitiesFetchProvider = Provider<Future<List<PropertyAmenity>> Function()
       try {
         final page = ResponseParser.cursorPage(response.body, PropertyAmenity.fromJson);
         amenities.addAll(page.items);
-        cursor = page.hasMorePages && seen.add(page.nextCursor!) ? page.nextCursor : null;
+        if (cursor != null) seen.add(cursor);
+        cursor = page.nextPageCursor(seen);
       } catch (_) {
         throw ApiException('Amenities could not be read.', code: 'MALFORMED_RESPONSE');
       }

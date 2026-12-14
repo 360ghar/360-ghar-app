@@ -209,6 +209,20 @@ void main() {
     expect(state().hasMore, isFalse);
     expect(properties.requests, hasLength(3));
   });
+  test('a failed refresh keeps the consumed cursors of retained rows', () async {
+    properties.response = (_) async => page([1], 'a');
+    await loaded();
+    properties.response = (_) async => page([2], 'b');
+    await query().loadMore();
+    properties.response = (_) async => throw NetworkException('offline');
+    await query().load(refresh: true);
+    expect(state().nextCursor, 'b');
+    properties.response = (_) async => page([3], 'a');
+    await query().loadMore();
+    expect(state().items.map((item) => item.id), [1, 2, 3]);
+    expect(state().hasMore, isFalse);
+  });
+
   test('refresh supersedes stale pagination and its failure', () async {
     properties.response = (_) async => page([1], 'a');
     await loaded();

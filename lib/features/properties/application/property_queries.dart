@@ -133,7 +133,7 @@ class PropertyQuery extends Notifier<PropertyPageState> {
   final PropertyFeed feed;
   int _generation = 0;
   Timer? _debounce;
-  Set<String> _consumedCursors = {};
+  final _consumedCursors = <String>{};
   String? _queryKey;
   bool _disposed = false;
 
@@ -200,7 +200,7 @@ class PropertyQuery extends Notifier<PropertyPageState> {
     ++_generation;
     _debounce?.cancel();
     _queryKey = null;
-    _consumedCursors = {};
+    _consumedCursors.clear();
     state = PropertyPageState();
     if (debounce) {
       _debounce = Timer(const Duration(milliseconds: 350), () => unawaited(load()));
@@ -230,9 +230,11 @@ class PropertyQuery extends Notifier<PropertyPageState> {
     final generation = ++_generation;
     final database = ref.read(appDatabaseProvider);
     final scope = ref.read(storageScopeProvider);
-    _consumedCursors = {};
-    if (_queryKey != key) state = PropertyPageState();
-    _queryKey = key;
+    if (_queryKey != key) {
+      _consumedCursors.clear();
+      state = PropertyPageState();
+      _queryKey = key;
+    }
     state = state.copyWith(
       phase: state.hasContent ? PropertyLoadPhase.refreshing : PropertyLoadPhase.loading,
       error: null,
@@ -250,7 +252,7 @@ class PropertyQuery extends Notifier<PropertyPageState> {
           state = PropertyPageState(
             phase: PropertyLoadPhase.refreshing,
             items: _deduplicate(cached.items),
-            nextCursor: cached.hasMorePages ? cached.nextCursor : null,
+            nextCursor: cached.nextPageCursor(),
             updatedAt: cache.createdAt,
             stale: cache.isStaleAt(DateTime.now()),
             inputIdentity: inputIdentity,
@@ -266,10 +268,11 @@ class PropertyQuery extends Notifier<PropertyPageState> {
       final result = await _fetch(filters, location, null);
       if (!_current(generation)) return;
       final items = _deduplicate(result.items);
+      _consumedCursors.clear();
       state = PropertyPageState(
         phase: items.isEmpty ? PropertyLoadPhase.empty : PropertyLoadPhase.content,
         items: items,
-        nextCursor: result.hasMorePages ? result.nextCursor : null,
+        nextCursor: result.nextPageCursor(),
         updatedAt: DateTime.now(),
         storageError: state.storageError,
         inputIdentity: inputIdentity,
@@ -310,9 +313,7 @@ class PropertyQuery extends Notifier<PropertyPageState> {
       final result = await _fetch(filters, location, cursor);
       if (!_current(generation)) return;
       _consumedCursors.add(cursor);
-      final next = result.hasMorePages && !_consumedCursors.contains(result.nextCursor)
-          ? result.nextCursor
-          : null;
+      final next = result.nextPageCursor(_consumedCursors);
       final items = _deduplicate([...state.items, ...result.items]);
       state = state.copyWith(
         phase: items.isEmpty ? PropertyLoadPhase.empty : PropertyLoadPhase.content,
