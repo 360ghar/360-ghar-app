@@ -60,6 +60,8 @@
 		<string>360 Ghar needs access to your photos and videos so you can upload images and video tours for your property listings.</string>
 		<key>NSCameraUsageDescription</key>
 		<string>360 Ghar needs camera access so you can take a new photo for your profile picture.</string>
+		<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
+		<false/>
 		<key>ITSAppUsesNonExemptEncryption</key>
 		<false/>
 		<key>LSApplicationQueriesSchemes</key>
