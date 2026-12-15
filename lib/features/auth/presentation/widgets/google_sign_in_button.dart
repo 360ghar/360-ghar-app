@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:ghar360/core/design/app_design_extensions.dart';
 import 'package:ghar360/core/translations/app_localizations.dart';
+import 'package:ghar360/core/utils/app_spacing.dart';
 import 'package:ghar360/core/widgets/common/loading_states.dart';
 
 /// "Continue with Google" with the official four-colour G mark, on a plain
@@ -39,6 +40,7 @@ class GoogleSignInButton extends StatelessWidget {
             backgroundColor: design.raised,
             foregroundColor: design.textPrimary,
             side: BorderSide(color: design.fieldBorder),
+            shape: const _SignInOutline(),
           ),
           child: isLoading
               ? LoadingStates.buttonSpinner(size: 20, color: design.textPrimary)
@@ -53,5 +55,25 @@ class GoogleSignInButton extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+// Flutter 3.44 and 3.47 rasterize the default double rounded rectangle
+// differently. A single inset stroke keeps the same outline on both.
+class _SignInOutline extends RoundedRectangleBorder {
+  const _SignInOutline({
+    super.side,
+    super.borderRadius = const BorderRadius.all(Radius.circular(AppBorderRadius.button)),
+  });
+
+  @override
+  _SignInOutline copyWith({BorderSide? side, BorderRadiusGeometry? borderRadius}) =>
+      _SignInOutline(side: side ?? this.side, borderRadius: borderRadius ?? this.borderRadius);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    if (side.style == BorderStyle.none) return;
+    final outline = borderRadius.resolve(textDirection).toRRect(rect);
+    canvas.drawRRect(outline.inflate(side.strokeOffset / 2), side.toPaint());
   }
 }
