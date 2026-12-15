@@ -184,6 +184,7 @@ This project enforces consistent formatting and linting across all environments.
    dart pub global activate fvm
    fvm install
    ```
+   The project is pinned to Flutter 3.44.6 in `.fvmrc`.
 
 2. **Pre-commit hooks**:
    ```bash
