@@ -53,6 +53,14 @@ the shared brief "Fixed contracts", and this repository's `AGENTS.md`.
   890 lines). The section list is built in
   `_PropertyContentViewState._buildDetailSections`. `PropertyMediaHub` is
   inside `if (property.hasAnyMedia)`.
+- `_buildDetailSections` does not run inside `_PropertyContentViewState.build()`.
+  It runs inside the `Builder` and `LayoutBuilder` callbacks of
+  `_buildSingleColumnBody` and `_buildTwoPaneBody`. In flutter_riverpod 3.4.3,
+  `ConsumerStatefulElement.build()` closes all old dependencies at its end. A
+  `ref.watch` in a layout callback makes a new subscription after each build,
+  and the next build closes it. The same file already uses a `Consumer` for
+  this reason (`_buildFavouriteButton`). The card slot uses a `Consumer` too
+  (D7).
 - Ownership data: `PropertyModel.ownerId` (`int?`, wire key `owner_id`, always
   sent) and `AuthState.user?.id` (`int`, `UserModel.id`) from `authProvider`
   (`lib/core/controllers/auth_controller.dart`). `StorageScope.accountId` is the
@@ -61,25 +69,52 @@ the shared brief "Fixed contracts", and this repository's `AGENTS.md`.
   `authRepositoryProvider` -> `supabaseClientProvider` ->
   `Supabase.instance.client`. Tests that render `PropertyDetailsView` do not
   override `authProvider` today. A new `ref.watch` of auth state in the details
-  build fails in those tests unless they get an override (Task 4 lists them).
+  view fails in those tests unless they get an override (Task 4 lists them).
 - Configuration: `AppConfig` (`lib/core/config/app_config.dart`) reads each key
   through `read(key)`: test overrides, then `_fromEnvironment(key)` (a switch of
   `const String.fromEnvironment('<KEY>')` per key), then the debug map
   `kDevEnv`, then the default. A key that is not in the `_fromEnvironment`
   switch is ignored in real builds. Keys are also listed in
-  `.env.production.example`, `.env.development.example` and `netlify-build.sh`.
+  `.env.production.example` and `.env.development.example`.
+- Release builds get their dart-defines from `dart_defines.json`. Five scripts
+  write that file from a fixed key list (a Python `payload` dict), each with
+  its own `env:` mapping:
+  - `netlify-build.sh` (web build).
+  - `.github/workflows/build.yml`, step "Create dart-define config": one
+    payload for the Android APK build and the Shorebird Android release.
+  - `.github/workflows/release-ios.yml`, step "Create dart-define config": the
+    iOS Shorebird release. It also has a `required` list.
+  - `.github/workflows/maestro-e2e.yml`: two payloads, one in the Android job
+    and one in the iOS job.
+  A key that is not in a payload is not set in that build. `tool/env_to_dart_defines.dart`
+  and `tool/sync_dev_env.dart` copy all keys of an env file, so they need no
+  change.
 - URL launch pattern: `launchUrl(uri, mode: LaunchMode.externalApplication)`,
   and `AppToast.error(l10n.text('error'), l10n.text('unable_to_open_link'))`
-  when it returns false or throws (`property_media_hub.dart`). Tests mock the
+  when it returns false or throws. `PropertyMediaHub` is a `StatelessWidget`;
+  its `_openStreetView` checks `context.mounted` after the await
+  (`property_media_hub.dart`). Tests mock the
   `plugins.flutter.io/url_launcher` method channel
   (`test/features/property_details/presentation/widgets/property_media_hub_test.dart`).
 - The 360Ghar iOS app claims `applinks:360ghar.com` and `www.360ghar.com`
   only. It does not claim `api.360ghar.com`, so the create link cannot route
   back into this app. The backend registry gives the flagship app `/p/*` and
   `/property/*` only.
-- Baseline on 2026-12-16 with Flutter 3.44.6:
-  `flutter analyze` -> "No issues found!". The full test suite was not run by
-  the planner.
+- Baseline before this plan's work (2026-12-16, Flutter 3.44.6):
+  `flutter analyze` -> "No issues found!". The planner did not run the full
+  test suite. Design step E0 requires a baseline run before the first change,
+  so T1 starts with one full `flutter test` on the unchanged tree and records
+  the result in "Test baseline" below.
+- `test/visual/failures/` holds 8 tracked PNG files
+  (`discover_out_of_area_light_390_en_1x_*` and
+  `discover_out_of_area_light_466x678_duo_outer_*`). A golden test that fails
+  writes its diff images into this folder, so a test run can change tracked
+  files or add untracked files there. These files are never part of a lane
+  commit (D10).
+- `actionlint` (`/opt/homebrew/bin/actionlint`) on `build.yml`,
+  `release-ios.yml` and `maestro-e2e.yml` reports 12 findings today (shellcheck
+  `info`/`warning` items and one `github.head_ref` note), and exits 1. These are
+  not in the lines that T2 changes.
 
 ### Fixed contracts (from the shared brief; do not change)
 
@@ -96,6 +131,8 @@ the shared brief "Fixed contracts", and this repository's `AGENTS.md`.
 
 - Tours host: `tours.360ghar.com`.
 - Owner: a signed-in user whose backend id equals `property.ownerId`.
+- Baseline record: the "Test baseline" section of this plan, written by T1.
+- Pre-existing failure: a test that is in the baseline record's failure list.
 
 ## Plan of work
 
@@ -182,18 +219,27 @@ The failure toast reuses `error` and `unable_to_open_link`.
   (`tours.360ghar.com.evil.com`, `evil-tours.360ghar.com`) and the bare
   `360ghar.com` are not on the allowlist. The app does not rewrite `/view/` to
   `/embed/`.
-- **Who sees the card.** Only when `property.isOwnedBy(ref.watch(signedInUserIdProvider))`
-  is true. Guests, other users, and a session that has no loaded profile see
-  nothing, and the layout does not change for them (no extra gap).
+- **Who sees the card.** A `Consumer` in the card slot computes
+  `property.isOwnedBy(ref.watch(signedInUserIdProvider))`. The card shows
+  only when this is true. Guests, other users, and a session that has no
+  loaded profile see nothing: the `Consumer` returns `const SizedBox.shrink()`,
+  which has zero size, so the layout and the golden images do not change for
+  them (no extra gap). A sign-out while the screen is open removes the card.
 - **Where.** In `_buildDetailSections`, directly after the media block and
   outside `if (property.hasAnyMedia)`, so an owner with no media still sees it.
-  The view adds `[CreateTourCard(propertyId: property.id), gap]` only when the
-  user is the owner. Embedded detail panes (Explore, Saved, Visits) show it too.
+  The slot is one `Consumer` child of the section `Column`. For the owner it
+  returns `Column(crossAxisAlignment: CrossAxisAlignment.stretch, children:
+  [CreateTourCard(propertyId: property.id), gap])`. The `gap` is inside the
+  `Consumer`, so a non-owner gets no gap. Embedded detail panes (Explore,
+  Saved, Visits) show it too.
 - **Tap "Create 360 tour".** `launchUrl(ToursAppLink.createTourUri(propertyId: id),
   mode: LaunchMode.externalApplication)`. A false result or an exception shows
-  `AppToast.error(l10n.text('error'), l10n.text('unable_to_open_link'))`. Log
-  only the failure category (`DebugLogger.warning('Create tour link failed: ${e.runtimeType}')`),
-  never the URL. No `canLaunchUrl` probe and no custom-scheme launch.
+  `AppToast.error(l10n.text('error'), l10n.text('unable_to_open_link'))`.
+  `CreateTourCard` is a `StatelessWidget`, so it checks `context.mounted`
+  after each `await` and before it uses `context` (the `_openStreetView`
+  pattern). Log only the failure category
+  (`DebugLogger.warning('Create tour link failed: ${e.runtimeType}')`), never
+  the URL. No `canLaunchUrl` probe and no custom-scheme launch.
 - **Store buttons.** One `OutlinedButton` per entry of
   `ToursAppLink.storeLinksFor(...)` with `AppConfig.instance.toursAppStoreUrl`
   and `toursPlayStoreUrl`. With the default empty values, no store button
@@ -208,16 +254,31 @@ Each task: format only the files you changed (`dart format <paths>`), run the
 gates, and commit only your paths with
 `git commit -m "<msg>" -- <paths>` (for a new file, `git add -- <path>` first).
 Check `git config user.email` prints `saksham1991999@gmail.com` before each
-commit.
+commit. After each test run, do the failures-folder check in "Validation".
 
-1. **T1: Tours host on the tour allowlist.** `lib/core/utils/tour_url.dart`,
-   `test/core/utils/tour_url_test.dart`,
-   `test/core/widgets/common/tour_webview_test.dart`.
+1. **T1: Test baseline, then the tours host on the tour allowlist.**
+   - First, before any change: one full `flutter test` on the unchanged tree
+     with the JSON file reporter ("Validation", "Full-suite runs"). Write the
+     result into "Test baseline" in this plan. Commit only this plan
+     (`docs(plans): record the test baseline for the tours v2 app lane`).
+   - Then: `lib/core/utils/tour_url.dart`, `test/core/utils/tour_url_test.dart`,
+     `test/core/widgets/common/tour_webview_test.dart` (and the
+     `tour_webview.dart` class doc comment, if it says Kuula only).
 2. **T2: Store-link configuration and the pure create-link builder.**
    `lib/core/config/app_config.dart`, `lib/core/utils/tours_app_link.dart`
    (new), `.env.production.example`, `.env.development.example`,
-   `netlify-build.sh`, `test/core/config/app_config_test.dart`,
+   `netlify-build.sh`, `.github/workflows/build.yml`,
+   `.github/workflows/release-ios.yml`, `.github/workflows/maestro-e2e.yml`,
+   `test/core/config/app_config_test.dart`,
    `test/core/utils/tours_app_link_test.dart` (new).
+   In each of the five payloads (netlify, build, release-ios, two in
+   maestro-e2e), add `"TOURS_APP_STORE_URL": env("TOURS_APP_STORE_URL")` and
+   `"TOURS_PLAY_STORE_URL": env("TOURS_PLAY_STORE_URL")` (empty default). In
+   each workflow step `env:` block that feeds a payload, add
+   `TOURS_APP_STORE_URL: ${{ secrets.TOURS_APP_STORE_URL }}` and
+   `TOURS_PLAY_STORE_URL: ${{ secrets.TOURS_PLAY_STORE_URL }}`, the same
+   mapping as the other keys. Do not add them to the `required` list in
+   `release-ios.yml` or to the Maestro `secrets-check` job.
 3. **T3: Owner identity and the `CreateTourCard` widget.**
    `lib/core/controllers/auth_controller.dart`,
    `lib/core/data/models/property_model.dart`,
@@ -227,7 +288,8 @@ commit.
    `test/core/data/models/property_model_owner_test.dart`,
    `test/core/controllers/signed_in_user_id_provider_test.dart`.
 4. **T4: Show the card on the owner's property details.**
-   `lib/features/property_details/presentation/views/property_details_view.dart`,
+   `lib/features/property_details/presentation/views/property_details_view.dart`
+   (the `Consumer` slot from "Behavior"),
    `test/features/property_details/presentation/views/property_details_view_test.dart`,
    and a `signedInUserIdProvider` override in each harness that renders
    `PropertyDetailsView`:
@@ -240,29 +302,151 @@ commit.
    - `test/helpers/explore_test_harness.dart` (Explore detail pane).
    - `test/visual/property_details_golden_test.dart`.
    - Any other test that fails in the full run with an uninitialized Supabase
-     assertion (for example two-pane goldens or router tests): add the same
-     override to its harness.
+     assertion and is not in the baseline record (for example two-pane
+     goldens or router tests): add the same override to its harness.
 5. **T5: Lane docs and full lane gates.** `docs/api-contract.md`,
    `AGENTS.md` (environment keys line only), `docs/migration/property-details-tour.md`,
-   `docs/feature_tracker.csv`, this plan.
+   `docs/feature_tracker.csv` (row PD-008, text in "Validation"), this plan
+   (Progress and Outcomes).
 
 ## Validation
 
 Run from `360-ghar-app/`. Flutter binary:
-`/Users/sakshammittal/fvm/versions/3.44.6/bin/flutter` (written `flutter` below).
+`/Users/sakshammittal/fvm/versions/3.44.6/bin/flutter` (written `flutter` or
+`$F` below). Scratchpad: `/private/tmp/claude-501/s/346214801122/scratchpad`
+(written `$S`).
 
-- Per task: `flutter analyze`, then `flutter test <the task's test files>`.
-- T4: `flutter test` (full suite), because harness changes affect many tests.
-  Also `flutter test test/visual/property_details_golden_test.dart`: the golden
-  images must not change (non-owner layout is unchanged). Do not pass
-  `--update-goldens`.
-- T5 (full lane gates): `flutter analyze && flutter test --coverage`
-  (a superset of `flutter test`). Then compute line coverage from
-  `coverage/lcov.info` (sum of `LH:` / sum of `LF:`, the same rule as
+### Gate rule
+
+A test gate passes when the run has no failure outside the baseline record.
+Report each pre-existing failure that the run shows as "pre-existing". Do not
+fix, skip or hide a pre-existing failure. Report a new failure with its
+output, and fix it before the commit. `flutter analyze` must print
+"No issues found!".
+
+### Full-suite runs (T1 baseline, T4, T5)
+
+Use the JSON file reporter so that the failing test names are on record. The
+run has 243 test files and can take more than 10 minutes. Run it as a
+background command, or give it the 600000 ms timeout and move to a background
+run if it stops at that limit. The command exits non-zero when any test
+fails; this is expected when the baseline has failures.
+
+```sh
+F=/Users/sakshammittal/fvm/versions/3.44.6/bin/flutter
+S=/private/tmp/claude-501/s/346214801122/scratchpad
+$F test --file-reporter "json:$S/ghar-app-<run>.json"            # T1 baseline, T4
+$F test --coverage --file-reporter "json:$S/ghar-app-<run>.json" # T5
+```
+
+Summarize a run (counts, then one `FAIL <file> :: <test name>` line per
+failure):
+
+```sh
+python3 - "$S/ghar-app-<run>.json" <<'EOF'
+import json, sys
+tests, suites, done = {}, {}, []
+for line in open(sys.argv[1]):
+    line = line.strip()
+    if not line.startswith("{"):
+        continue
+    e = json.loads(line)
+    t = e.get("type")
+    if t == "suite":
+        suites[e["suite"]["id"]] = e["suite"].get("path")
+    elif t == "testStart":
+        tests[e["test"]["id"]] = e["test"]
+    elif t == "testDone":
+        done.append(e)
+failed = [d for d in done if d["result"] != "success"]
+passed = [d for d in done if d["result"] == "success" and not d["hidden"] and not d["skipped"]]
+skipped = [d for d in done if d["skipped"]]
+print(f"passed={len(passed)} failed={len(failed)} skipped={len(skipped)}")
+for d in failed:
+    t = tests[d["testID"]]
+    print(f"FAIL {suites.get(t['suiteID'])} :: {t['name']}")
+EOF
+```
+
+Compare the `FAIL` lines of a T4 or T5 run with the baseline record. A `FAIL`
+line that is in the record is pre-existing. Any other `FAIL` line is new.
+
+### Failures-folder check (after every test run)
+
+Run `git status --short -- test/visual/failures/`.
+
+- A tracked PNG shows as modified (` M`): the run rewrote it. This is an
+  abandoned change. Restore only that folder's tracked files with
+  `git restore --source=HEAD --worktree -- test/visual/failures/`, and report
+  "golden failure images rewritten by <run>; restored".
+- A new PNG shows as untracked (`??`): do not delete it (deletion needs user
+  approval) and never stage it. List it in the task report.
+- Never stage or commit any path under `test/visual/failures/`.
+
+### Per-task gates
+
+- T1: `flutter analyze`; `flutter test test/core/utils/tour_url_test.dart
+  test/core/widgets/common/tour_webview_test.dart test/core/routes
+  test/features/tour test/features/discover
+  test/features/property_details/presentation/widgets/property_media_hub_test.dart`.
+- T2: `flutter analyze`; `flutter test test/core/config/app_config_test.dart
+  test/core/utils/tours_app_link_test.dart`; `bash -n netlify-build.sh`; the
+  payload check below; and `actionlint .github/workflows/build.yml
+  .github/workflows/release-ios.yml .github/workflows/maestro-e2e.yml 2>&1 |
+  grep -cE '^\.github/workflows/[^:]+:[0-9]+:[0-9]+: '` prints `12` (the
+  baseline count; actionlint exits 1 before and after T2, so do not write
+  "actionlint passes").
+
+  Payload check (each of the five Python blocks compiles and holds each new
+  key once; expect five lines that end in `1 1`):
+
+  ```sh
+  python3 - <<'EOF'
+  import re, textwrap
+  for p in [".github/workflows/build.yml", ".github/workflows/release-ios.yml",
+            ".github/workflows/maestro-e2e.yml", "netlify-build.sh"]:
+      text = open(p).read()
+      for block in re.findall(r"<<'PY'\n(.*?)\n[ ]*PY\n", text, re.S):
+          src = textwrap.dedent(block)
+          compile(src, p, "exec")
+          print(p, src.count('"TOURS_APP_STORE_URL"'), src.count('"TOURS_PLAY_STORE_URL"'))
+  EOF
+  ```
+- T3: `flutter analyze`; `flutter test` on the three new test files,
+  `test/core/translations` and `test/core/controllers/auth_controller_test.dart`.
+- T4: `flutter analyze`; `flutter test test/features/property_details
+  test/features/likes test/features/explore test/features/visits
+  test/visual/property_details_golden_test.dart`. The golden images must not
+  change (the non-owner layout is unchanged). Never pass `--update-goldens`.
+  Then the full suite ("Full-suite runs"), compared with the baseline record.
+- T5 (full lane gates): `flutter analyze`, then
+  `flutter test --coverage --file-reporter ...` (a superset of `flutter test`),
+  compared with the baseline record. Compute line coverage from
+  `coverage/lcov.info` as sum of `LH:` / sum of `LF:` (the rule in
   `.github/workflows/lint.yaml`) and record it. The CI gate is 85 %.
-  `coverage/` is gitignored; do not commit it.
+  `coverage/` is gitignored; do not commit it. After the commit,
+  `git status --short` shows no lane change. The only allowed lines are
+  untracked files under `test/visual/failures/` that a run made; list them.
 
-Acceptance:
+### Feature tracker row (T5)
+
+Append this exact line at the end of `docs/feature_tracker.csv` (the file
+ends with a newline; `\n` is a literal backslash and `n`, as in the other
+rows):
+
+```csv
+PD-008,Property Details,PropertyDetailsView,"As a property owner, I want to start a 360 tour of my listing from its details screen, so that buyers can see the home remotely","- Owner-only Create 360 tour card after the media section\n- Tap opens https://api.360ghar.com/tours/create/{propertyId} outside the app\n- Store buttons show only for configured https store URLs (App Store on iOS, Google Play on Android, both on web)\n- A failed launch shows the Unable to open link toast","- Guest or another user sees no card\n- Signed-in session with no loaded profile\n- Owner with no media\n- Empty or unsafe store URL\n- Sign-out while the screen is open",automated_verified,"Unit and widget tests pass. NOT-RUN: universal link into the 360 Tours app on a device, backend fallback page at /tours/create/{id}, tours.360ghar.com playback in a native WebView, store buttons against real store pages",test/features/property_details/presentation/widgets/create_tour_card_test.dart,P1
+```
+
+Then check the CSV:
+
+```sh
+python3 -c "import csv; r=list(csv.reader(open('docs/feature_tracker.csv', newline=''))); print(len(r), {len(x) for x in r}, r[-1][0], r[-1][6])"
+```
+
+Expected output: `104 {10} PD-008 automated_verified`.
+
+### Acceptance
 
 - `TourUrl.isAllowedEmbedHost('https://tours.360ghar.com/embed/abc')` and
   `.../view/abc` are true. `TourWebView` with either URL calls
@@ -273,9 +457,12 @@ Acceptance:
   in `/tours/create/new`.
 - On property details, the owner sees "Create 360 tour"; a tap sends
   `https://api.360ghar.com/tours/create/{id}` to the url_launcher channel. A
-  guest and another user do not see the card.
+  guest and another user do not see the card. A sign-out while the screen is
+  open removes the card.
 - With empty store config, no store button. With a configured https value on
   the current platform, the matching button shows and opens that URL.
+- Every release build script sets `TOURS_APP_STORE_URL` and
+  `TOURS_PLAY_STORE_URL` (payload check above).
 
 ### NOT-RUN (cannot run in this lane)
 
@@ -291,6 +478,9 @@ Acceptance:
   the "iPhone 18 Pro" simulator stays for a later device step.
 - Store buttons against real store pages. Reason: the store URLs are empty
   until the 360 Tours app is released (WS7).
+- The GitHub Actions workflows and the Netlify build with the two new keys.
+  Reason: this lane cannot push and does not deploy. Only the static checks
+  in T2 ran.
 
 ### Cross-lane dependencies
 
@@ -301,16 +491,37 @@ Acceptance:
 - Tours web: keep `/embed/*` and `/view/*` frameable, with no
   `X-Frame-Options`, no `frame-ancestors` and no parent-origin gate. D2 loads
   them from an iframe shell whose parent origin is null.
+- Release owner: set the GitHub secrets and Netlify variables
+  `TOURS_APP_STORE_URL` and `TOURS_PLAY_STORE_URL` when the 360 Tours app is
+  in the stores (WS7). Until then they stay unset and the buttons stay hidden.
+
+## Test baseline
+
+Written by T1 before any code change. T4 and T5 compare against it.
+
+Not recorded yet. T1 fills in: date, Flutter version, command, the
+`passed=`/`failed=`/`skipped=` line, each `FAIL <file> :: <test name>` line,
+and the failures-folder result (rewritten tracked PNGs restored, or untracked
+PNGs left, with names).
 
 ## Progress
 
 - [x] 2026-12-16 Planner: read design WS3/WS7, brief, `AGENTS.md`, and the code
   named above. Baseline `flutter analyze`: no issues.
-- [ ] T1 Tours host on the tour allowlist.
+- [x] 2026-12-16 Planner revision after review: baseline run moved to the
+  start of T1; workflow payloads added to T2; card slot is a `Consumer`;
+  `context.mounted` in `CreateTourCard`; tracker status
+  `automated_verified`; Progress records T1 to T4 hashes only.
+- [ ] T1 Test baseline, then the tours host on the tour allowlist.
 - [ ] T2 Store-link configuration and the create-link builder.
 - [ ] T3 Owner identity and `CreateTourCard`.
 - [ ] T4 Card on the owner's property details.
 - [ ] T5 Lane docs and full lane gates.
+
+T5 ticks T1 to T4 with the date and the commit hashes (from
+`git log --format='%h %s' -n 30`, matched on the commit subjects). T5 ticks
+T5 with the gate results that T5 ran itself. The T5 commit hash cannot be in
+its own commit; the lane report gives it.
 
 ## Decision Log
 
@@ -338,21 +549,57 @@ Acceptance:
   backend fallback page tries the custom scheme.
 - **D6. Store URLs are `AppConfig` keys `TOURS_APP_STORE_URL` and
   `TOURS_PLAY_STORE_URL`, empty by default.** Each key is added to the
-  `_fromEnvironment` switch, the two `.env.*.example` files and
-  `netlify-build.sh`, so a real build can set them. A value that is not a
-  safe https URL counts as empty.
-- **D7. Ownership from a narrow `signedInUserIdProvider`.** Widgets watch one
-  `int?`, not the whole auth state. Tests that render property details
-  override this provider (or `authProvider`) instead of building the real
-  Supabase-backed controller.
+  `_fromEnvironment` switch, the two `.env.*.example` files, and every script
+  that writes `dart_defines.json`: `netlify-build.sh` (web),
+  `.github/workflows/build.yml` (Android APK and Shorebird Android),
+  `.github/workflows/release-ios.yml` (iOS Shorebird) and both payloads in
+  `.github/workflows/maestro-e2e.yml`. Each workflow maps the keys from
+  repository secrets of the same name, like the other keys there. An unset
+  secret gives an empty value, so the keys are not in the `required` list. A
+  value that is not a safe https URL counts as empty. (Revised after review:
+  the first version named only `netlify-build.sh`, so native store builds
+  could not set the keys.)
+- **D7. Ownership from a narrow `signedInUserIdProvider`, watched in a
+  `Consumer`.** Widgets watch one `int?`, not the whole auth state.
+  `_buildDetailSections` runs in `Builder` and `LayoutBuilder` callbacks, not
+  in `_PropertyContentViewState.build()`, so a `ref.watch` there makes and
+  closes a subscription on each build. The card slot is a `Consumer`, as
+  `_buildFavouriteButton` in the same file is. Only the slot rebuilds when the
+  user id changes. The `Consumer` returns `SizedBox.shrink()` for a
+  non-owner, so the non-owner layout is the same as before. Tests that render
+  property details override `signedInUserIdProvider` (or `authProvider`)
+  instead of building the real Supabase-backed controller.
 - **D8. Store buttons per platform.** iOS shows the App Store button only,
   Android the Google Play button only, web and desktop each configured store.
 - **D9. No backend, OpenAPI or JSON model changes.** `owner_id` is already
   parsed. No `build_runner` run is needed.
+- **D10. Baseline first; earlier failures are reported, not fixed.** Design
+  step E0 requires a baseline test run before the first change. T1 runs the
+  full suite on the unchanged tree and records it in "Test baseline". Later
+  gates fail only on a failure that is not in that record. Golden failure
+  images under `test/visual/failures/` are test output, not lane work: a
+  rewritten tracked image is restored with
+  `git restore --source=HEAD --worktree -- test/visual/failures/` (the
+  brief's "revert an abandoned change", limited to that folder), and a new
+  untracked image is left in place and reported, because deleting files needs
+  user approval.
+- **D11. Tracker status `automated_verified`, not `fixed`.** The device,
+  universal-link and store checks are NOT-RUN. `automated_verified` is the
+  status that the `MIG-00x` rows use for "automated tests pass, native checks
+  open". The row's `error_notes` names the NOT-RUN checks.
+- **D12. Progress records commit hashes for T1 to T4 only.** A commit cannot
+  hold its own hash, and the brief forbids `--amend`. The lane report gives the
+  T5 hash.
+
+## Outcomes
+
+Written by T5.
 
 ## Notes for the 360-tours root docs (returned by the lane, not written here)
 
 - `FEATURES_AND_USER_FLOWS.md`: the 360Ghar app plays `tours.360ghar.com`
   tours from `virtual_tour_url` and shows the property owner a
   "Create 360 tour" card that opens `https://api.360ghar.com/tours/create/{propertyId}`.
+  Store buttons show when the release sets `TOURS_APP_STORE_URL` and
+  `TOURS_PLAY_STORE_URL`.
 - `VERIFICATION_LOG.md`: list the NOT-RUN items above.
