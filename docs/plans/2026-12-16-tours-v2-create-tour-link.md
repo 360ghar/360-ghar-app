@@ -391,33 +391,18 @@ Run `git status --short -- test/visual/failures/`.
   test/features/property_details/presentation/widgets/property_media_hub_test.dart`.
 - T2: `flutter analyze`; `flutter test test/core/config/app_config_test.dart
   test/core/utils/tours_app_link_test.dart`; `bash -n netlify-build.sh`; the
-  payload check below; and `actionlint .github/workflows/build.yml
+  "T2 payload check" below; and `actionlint .github/workflows/build.yml
   .github/workflows/release-ios.yml .github/workflows/maestro-e2e.yml 2>&1 |
   grep -cE '^\.github/workflows/[^:]+:[0-9]+:[0-9]+: '` prints `12` (the
   baseline count; actionlint exits 1 before and after T2, so do not write
   "actionlint passes").
-
-  Payload check (each of the five Python blocks compiles and holds each new
-  key once; expect five lines that end in `1 1`):
-
-  ```sh
-  python3 - <<'EOF'
-  import re, textwrap
-  for p in [".github/workflows/build.yml", ".github/workflows/release-ios.yml",
-            ".github/workflows/maestro-e2e.yml", "netlify-build.sh"]:
-      text = open(p).read()
-      for block in re.findall(r"<<'PY'\n(.*?)\n[ ]*PY\n", text, re.S):
-          src = textwrap.dedent(block)
-          compile(src, p, "exec")
-          print(p, src.count('"TOURS_APP_STORE_URL"'), src.count('"TOURS_PLAY_STORE_URL"'))
-  EOF
-  ```
 - T3: `flutter analyze`; `flutter test` on the three new test files,
   `test/core/translations` and `test/core/controllers/auth_controller_test.dart`.
 - T4: `flutter analyze`; `flutter test test/features/property_details
   test/features/likes test/features/explore test/features/visits
-  test/visual/property_details_golden_test.dart`. The golden images must not
-  change (the non-owner layout is unchanged). Never pass `--update-goldens`.
+  test/visual/property_details_golden_test.dart`. The golden tests give the
+  same result as in the baseline record (the non-owner layout is unchanged).
+  Never pass `--update-goldens`.
   Then the full suite ("Full-suite runs"), compared with the baseline record.
 - T5 (full lane gates): `flutter analyze`, then
   `flutter test --coverage --file-reporter ...` (a superset of `flutter test`),
@@ -427,6 +412,25 @@ Run `git status --short -- test/visual/failures/`.
   `coverage/` is gitignored; do not commit it. After the commit,
   `git status --short` shows no lane change. The only allowed lines are
   untracked files under `test/visual/failures/` that a run made; list them.
+
+### T2 payload check
+
+Each of the five Python blocks compiles and holds each new key once. Expect
+five lines that end in `1 1`. Run it from `360-ghar-app/` as written (the
+closing `EOF` must start in column 1).
+
+```sh
+python3 - <<'EOF'
+import re, textwrap
+for p in [".github/workflows/build.yml", ".github/workflows/release-ios.yml",
+          ".github/workflows/maestro-e2e.yml", "netlify-build.sh"]:
+    text = open(p).read()
+    for block in re.findall(r"<<'PY'\n(.*?)\n[ ]*PY\n", text, re.S):
+        src = textwrap.dedent(block)
+        compile(src, p, "exec")
+        print(p, src.count('"TOURS_APP_STORE_URL"'), src.count('"TOURS_PLAY_STORE_URL"'))
+EOF
+```
 
 ### Feature tracker row (T5)
 
@@ -519,7 +523,8 @@ PNGs left, with names).
 - [ ] T5 Lane docs and full lane gates.
 
 T5 ticks T1 to T4 with the date and the commit hashes (from
-`git log --format='%h %s' -n 30`, matched on the commit subjects). T5 ticks
+`git log --format='%h %s' -n 30`, matched on the commit subjects). T1 has
+two commits (baseline record, then the feature); record both. T5 ticks
 T5 with the gate results that T5 ran itself. The T5 commit hash cannot be in
 its own commit; the lane report gives it.
 
