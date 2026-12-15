@@ -109,8 +109,7 @@ class TourUrl {
   static const String toursHost = 'tours.360ghar.com';
   // embedHostAllowlist gains toursHost:
   static const Set<String> embedHostAllowlist = {'kuula.co', 'cdn.kuula.co', toursHost};
-  /// True for https://tours.360ghar.com/... and its subdomains, false for lookalikes.
-  static bool isToursHost(String url);
+  // No new matcher: isAllowedEmbedHost already matches the host and its subdomains.
 }
 
 // lib/core/config/app_config.dart (new fields, empty by default)
@@ -228,8 +227,21 @@ commit.
    `test/core/data/models/property_model_owner_test.dart`,
    `test/core/controllers/signed_in_user_id_provider_test.dart`.
 4. **T4: Show the card on the owner's property details.**
-   `property_details_view.dart`, and an override of `signedInUserIdProvider`
-   in every test harness that renders `PropertyDetailsView`.
+   `lib/features/property_details/presentation/views/property_details_view.dart`,
+   `test/features/property_details/presentation/views/property_details_view_test.dart`,
+   and a `signedInUserIdProvider` override in each harness that renders
+   `PropertyDetailsView`:
+   - `test/helpers/provider_test_app.dart`: `pumpProviderApp` adds
+     `signedInUserIdProvider.overrideWithValue(null)` by default, in the same
+     pattern as the image cache default. It skips the default when the caller
+     overrides `signedInUserIdProvider` or `authProvider`. This covers
+     `property_details_view_test.dart` and `visits_view_test.dart`.
+   - `test/helpers/property_screen_harness.dart` (Saved two-pane).
+   - `test/helpers/explore_test_harness.dart` (Explore detail pane).
+   - `test/visual/property_details_golden_test.dart`.
+   - Any other test that fails in the full run with an uninitialized Supabase
+     assertion (for example two-pane goldens or router tests): add the same
+     override to its harness.
 5. **T5: Lane docs and full lane gates.** `docs/api-contract.md`,
    `AGENTS.md` (environment keys line only), `docs/migration/property-details-tour.md`,
    `docs/feature_tracker.csv`, this plan.
@@ -244,7 +256,11 @@ Run from `360-ghar-app/`. Flutter binary:
   Also `flutter test test/visual/property_details_golden_test.dart`: the golden
   images must not change (non-owner layout is unchanged). Do not pass
   `--update-goldens`.
-- T5 (full lane gates): `flutter analyze && flutter test`.
+- T5 (full lane gates): `flutter analyze && flutter test --coverage`
+  (a superset of `flutter test`). Then compute line coverage from
+  `coverage/lcov.info` (sum of `LH:` / sum of `LF:`, the same rule as
+  `.github/workflows/lint.yaml`) and record it. The CI gate is 85 %.
+  `coverage/` is gitignored; do not commit it.
 
 Acceptance:
 
@@ -275,9 +291,16 @@ Acceptance:
   the "iPhone 18 Pro" simulator stays for a later device step.
 - Store buttons against real store pages. Reason: the store URLs are empty
   until the 360 Tours app is released (WS7).
-- Coverage gate (`flutter test --coverage`, 85 %). Reason: the lane gates are
-  `flutter analyze` and `flutter test`; run it only if time allows and report
-  the number.
+
+### Cross-lane dependencies
+
+- Backend: serve `https://api.360ghar.com/tours/create/*` (fallback page) and
+  the tours-app entries in `apple-app-site-association` and `assetlinks.json`
+  (registry entry with `path_prefix="tours"`). Without them the link opens a
+  browser page only.
+- Tours web: keep `/embed/*` and `/view/*` frameable, with no
+  `X-Frame-Options`, no `frame-ancestors` and no parent-origin gate. D2 loads
+  them from an iframe shell whose parent origin is null.
 
 ## Progress
 
