@@ -262,6 +262,30 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 10));
     expect(state().items.single.id, 2);
   });
+  test('a cached page can reuse a cursor consumed by a different account', () async {
+    final scope = container.read(storageScopeProvider.notifier) as TestScope;
+    properties.response = (_) async => page([1], 'same');
+    await loaded();
+    await query().load(refresh: true);
+
+    scope.change('b');
+    properties.response = (cursor) async => cursor == null ? page([2], 'same') : page([3]);
+    await loaded();
+    await query().loadMore();
+    expect(state().items.map((item) => item.id), [2, 3]);
+
+    properties.response = (_) async => throw NetworkException('offline');
+    scope.change('a');
+    await loaded();
+    expect(state().stale, isTrue);
+    expect(state().items.single.id, 1);
+    expect(state().nextCursor, 'same');
+    properties.response = (_) async => page([4]);
+    await query().loadMore();
+    expect(properties.requests.last.cursor, 'same');
+    expect(state().items.map((item) => item.id), [1, 4]);
+  });
+
   test('SQLite content is visible while revalidation is unresolved', () async {
     await loaded();
     container.invalidate(propertyQueryProvider(PropertyFeed.explore));

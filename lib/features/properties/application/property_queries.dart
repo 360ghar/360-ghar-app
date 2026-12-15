@@ -157,8 +157,7 @@ class PropertyQuery extends Notifier<PropertyPageState> {
     });
     ref.onDispose(() {
       _disposed = true;
-      _generation++;
-      _debounce?.cancel();
+      _resetQuery();
     });
     final generation = ++_generation;
     scheduleMicrotask(() async {
@@ -196,18 +195,25 @@ class PropertyQuery extends Notifier<PropertyPageState> {
     'excludeSwiped': feed == PropertyFeed.discover,
   });
 
-  void _inputsChanged({bool debounce = false}) {
+  void _resetQuery() {
     ++_generation;
     _debounce?.cancel();
     _queryKey = null;
     _consumedCursors.clear();
+  }
+
+  void _inputsChanged({bool debounce = false}) {
+    _resetQuery();
     state = PropertyPageState();
+    final generation = _generation;
+    void reload() {
+      if (_current(generation)) unawaited(load());
+    }
+
     if (debounce) {
-      _debounce = Timer(const Duration(milliseconds: 350), () => unawaited(load()));
+      _debounce = Timer(const Duration(milliseconds: 350), reload);
     } else {
-      scheduleMicrotask(() {
-        if (!_disposed && ref.mounted) unawaited(load());
-      });
+      scheduleMicrotask(reload);
     }
   }
 
