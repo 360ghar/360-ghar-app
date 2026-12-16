@@ -537,11 +537,21 @@ Written by T1 before any code change. T4 and T5 compare against it.
   start of T1; workflow payloads added to T2; card slot is a `Consumer`;
   `context.mounted` in `CreateTourCard`; tracker status
   `automated_verified`; Progress records T1 to T4 hashes only.
-- [ ] T1 Test baseline, then the tours host on the tour allowlist.
-- [ ] T2 Store-link configuration and the create-link builder.
-- [ ] T3 Owner identity and `CreateTourCard`.
-- [ ] T4 Card on the owner's property details.
-- [ ] T5 Lane docs and full lane gates.
+- [x] 2026-12-16 T1 Test baseline, then the tours host on the tour allowlist.
+  `0bcc333` (baseline record), `429e371` (tours host on the allowlist).
+- [x] 2026-12-16 T2 Store-link configuration and the create-link builder.
+  `5a453c0` (feature), `abb681a` (D13).
+- [x] 2026-12-16 T3 Owner identity and `CreateTourCard`. `04e04df`
+  (feature), `2044e5c` (D14), `20f0cb4` (D14 correction).
+- [x] 2026-12-16 T4 Card on the owner's property details. `b850bea`
+  (feature), `9d00bc7` (D15).
+- [x] 2026-12-16 T5 Lane docs and full lane gates. The gates ran at `9d00bc7`
+  (the T5 commit changes docs only). `flutter analyze`: "No issues found!".
+  `flutter test --coverage --file-reporter json:$S/ghar-app-t5.json`: exit 0,
+  "All tests passed!", `passed=3850 failed=0 skipped=0` in 247 suites, no
+  `FAIL` line (baseline: 3794 passed, 0 failed, 243 suites). Line coverage
+  92.85 % (18065 of 19456 lines; CI gate 85 %). The failures folder did not
+  change. The CSV check printed `104 {10} PD-008 automated_verified`.
 
 T5 ticks T1 to T4 with the date and the commit hashes (from
 `git log --format='%h %s' -n 30`, matched on the commit subjects). T1 has
@@ -675,9 +685,45 @@ its own commit; the lane report gives it.
     (243 in the baseline, plus 4 new test files from T2 and T3). No `FAIL`
     line, so no new failure. The failures folder did not change.
 
+- **D16. Docs wording for direct tour loads (found in T5).** The T5 text
+  said "other https tour URLs load directly". `TourUrl.validate` accepts
+  `http` and `https`, so `docs/api-contract.md` says "Other valid tour URLs
+  (http or https) load directly". T5 added the `PD-008` row with
+  `grep '^PD-008,' <plan> >> docs/feature_tracker.csv`, so the row is the
+  exact plan line.
+
 ## Outcomes
 
-Written by T5.
+- What shipped:
+  - A `virtual_tour_url` on `tours.360ghar.com` (`/embed/{tourId}` or
+    `/view/{tourId}`) plays in `TourWebView` through the iframe shell, the
+    same path as Kuula (`TourUrl.toursHost` on `embedHostAllowlist`).
+  - `AppConfig.toursAppStoreUrl` and `toursPlayStoreUrl` (keys
+    `TOURS_APP_STORE_URL` and `TOURS_PLAY_STORE_URL`, empty by default). All
+    five release payloads pass them.
+  - `ToursAppLink.createTourUri` builds
+    `https://api.360ghar.com/tours/create/{propertyId}` (`new` when there is
+    no valid id). `storeLinksFor` gives the store buttons per platform.
+  - `signedInUserIdProvider`, `PropertyModel.isOwnedBy` and `CreateTourCard`.
+    The card shows on property details only for the property owner, after
+    the media section. A failed launch shows the "Unable to open link" toast.
+  - Docs: `docs/api-contract.md` ("Links"), `AGENTS.md` (environment keys),
+    `docs/migration/property-details-tour.md`, and the `PD-008` row in
+    `docs/feature_tracker.csv` (status `automated_verified`).
+- Test counts: baseline `passed=3794 failed=0 skipped=0` in 243 suites. T5
+  run `passed=3850 failed=0 skipped=0` in 247 suites (56 new tests in 4 new
+  test files and in the changed test files).
+- Coverage: line coverage 92.85 % (18065 of 19456 lines, sum of `LH:` over
+  sum of `LF:` in `coverage/lcov.info`). The CI gate is 85 %.
+- Pre-existing failures: none. The baseline has no failures, and the T4 and T5
+  runs have no `FAIL` line. No golden image in `test/visual/failures/` was
+  rewritten or added by T1 to T5.
+- NOT-RUN (reasons in "NOT-RUN" above):
+  - The universal link opens the 360 Tours app on a real device.
+  - The backend fallback page at `https://api.360ghar.com/tours/create/{id}`.
+  - A real `tours.360ghar.com` tour in a native WKWebView or Android WebView.
+  - The store buttons against real store pages.
+  - The GitHub Actions workflows and the Netlify build with the two new keys.
 
 ## Notes for the 360-tours root docs (returned by the lane, not written here)
 

@@ -190,7 +190,9 @@ keyboard insets, safe areas, and English and Hindi.
 - Keys: `API_BASE_URL` (`https://api.360ghar.com`), `API_TIMEOUT_SECONDS`
   (optional), `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_PLACES_API_KEY`,
   `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`, `DEFAULT_COUNTRY`, `DEBUG_MODE`,
-  `LOG_API_CALLS`, and the `FIREBASE_*` flags. See `.env.production.example`.
+  `LOG_API_CALLS`, the `FIREBASE_*` flags, and `TOURS_APP_STORE_URL` and
+  `TOURS_PLAY_STORE_URL` (optional; empty hides the store buttons). See
+  `.env.production.example`.
 - Authentication uses the Supabase publishable key.
 - Platforms: iOS 15.0 and later, Android SDK 21 and later, web (Chrome).
 
