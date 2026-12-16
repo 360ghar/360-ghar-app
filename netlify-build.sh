@@ -82,6 +82,9 @@ payload = {
     "FIREBASE_PERFORMANCE": env("FIREBASE_PERFORMANCE", "false"),
     "FIREBASE_IAM": env("FIREBASE_IAM", "false"),
     "RECAPTCHA_V3_SITE_KEY": env("RECAPTCHA_V3_SITE_KEY"),
+    # Optional 360 Tours store pages. Empty hides the store buttons.
+    "TOURS_APP_STORE_URL": env("TOURS_APP_STORE_URL"),
+    "TOURS_PLAY_STORE_URL": env("TOURS_PLAY_STORE_URL"),
 }
 with open("dart_defines.json", "w", encoding="utf-8") as f:
     json.dump(payload, f)

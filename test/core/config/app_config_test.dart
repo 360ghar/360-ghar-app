@@ -100,5 +100,41 @@ void main() {
       expect(config.supabaseUrl, 'https://override.test');
       expect(config.supabasePublishableKey, 'override-key');
     });
+
+    test('360 Tours store URLs are empty by default', () {
+      AppConfig.initialize(debugEnv: const {});
+
+      final config = AppConfig.instance;
+      expect(config.toursAppStoreUrl, isEmpty);
+      expect(config.toursPlayStoreUrl, isEmpty);
+    });
+
+    test('360 Tours store URLs are read from overrides', () {
+      AppConfig.initialize(
+        overrides: const {
+          'TOURS_APP_STORE_URL': ' https://apps.apple.com/app/id1 ',
+          'TOURS_PLAY_STORE_URL': 'https://play.google.com/store/apps/details?id=tours',
+        },
+        debugEnv: const {},
+      );
+
+      final config = AppConfig.instance;
+      expect(config.toursAppStoreUrl, 'https://apps.apple.com/app/id1');
+      expect(config.toursPlayStoreUrl, 'https://play.google.com/store/apps/details?id=tours');
+    });
+
+    test('360 Tours store URLs are read from debugEnv', () {
+      AppConfig.initialize(
+        overrides: const {},
+        debugEnv: const {
+          'TOURS_APP_STORE_URL': 'https://apps.apple.com/app/id2',
+          'TOURS_PLAY_STORE_URL': 'https://play.google.com/store/apps/details?id=dev',
+        },
+      );
+
+      final config = AppConfig.instance;
+      expect(config.toursAppStoreUrl, 'https://apps.apple.com/app/id2');
+      expect(config.toursPlayStoreUrl, 'https://play.google.com/store/apps/details?id=dev');
+    });
   });
 }

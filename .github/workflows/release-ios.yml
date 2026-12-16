@@ -47,6 +47,8 @@ jobs:
         FIREBASE_ANALYTICS: ${{ secrets.FIREBASE_ANALYTICS }}
         FIREBASE_PERFORMANCE: ${{ secrets.FIREBASE_PERFORMANCE }}
         FIREBASE_IAM: ${{ secrets.FIREBASE_IAM }}
+        TOURS_APP_STORE_URL: ${{ secrets.TOURS_APP_STORE_URL }}
+        TOURS_PLAY_STORE_URL: ${{ secrets.TOURS_PLAY_STORE_URL }}
       run: |
         set -euo pipefail
         # Secrets are injected at compile time via --dart-define-from-file.
@@ -72,6 +74,9 @@ jobs:
             "FIREBASE_ANALYTICS": env("FIREBASE_ANALYTICS", "false"),
             "FIREBASE_PERFORMANCE": env("FIREBASE_PERFORMANCE", "false"),
             "FIREBASE_IAM": env("FIREBASE_IAM", "false"),
+            # Optional 360 Tours store pages. Empty hides the store buttons.
+            "TOURS_APP_STORE_URL": env("TOURS_APP_STORE_URL"),
+            "TOURS_PLAY_STORE_URL": env("TOURS_PLAY_STORE_URL"),
         }
         required = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "GOOGLE_PLACES_API_KEY",
                     "GOOGLE_WEB_CLIENT_ID", "GOOGLE_IOS_CLIENT_ID"]

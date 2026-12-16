@@ -42,6 +42,8 @@ class AppConfig {
     required this.firebaseAppCheck,
     required this.firebaseAppCheckDebug,
     required this.recaptchaV3SiteKey,
+    required this.toursAppStoreUrl,
+    required this.toursPlayStoreUrl,
   });
 
   static AppConfig? _instance;
@@ -85,6 +87,14 @@ class AppConfig {
   final bool firebaseAppCheck;
   final bool firebaseAppCheckDebug;
   final String recaptchaV3SiteKey;
+
+  /// App Store page of the 360 Tours app, `TOURS_APP_STORE_URL`. Empty by
+  /// default. An empty or unsafe value hides the App Store button.
+  final String toursAppStoreUrl;
+
+  /// Google Play page of the 360 Tours app, `TOURS_PLAY_STORE_URL`. Empty by
+  /// default. An empty or unsafe value hides the Google Play button.
+  final String toursPlayStoreUrl;
 
   /// Reads compile-time `--dart-define` values, optional [overrides] (tests),
   /// and in debug mode the generated [kDevEnv] map from `.env.development`.
@@ -148,6 +158,8 @@ class AppConfig {
       firebaseAppCheck: readBool('FIREBASE_APPCHECK', defaultValue: true),
       firebaseAppCheckDebug: readBool('FIREBASE_APPCHECK_DEBUG', defaultValue: !kReleaseMode),
       recaptchaV3SiteKey: read('RECAPTCHA_V3_SITE_KEY'),
+      toursAppStoreUrl: read('TOURS_APP_STORE_URL'),
+      toursPlayStoreUrl: read('TOURS_PLAY_STORE_URL'),
     );
   }
 
@@ -201,6 +213,10 @@ class AppConfig {
         return const String.fromEnvironment('FIREBASE_APPCHECK_DEBUG');
       case 'RECAPTCHA_V3_SITE_KEY':
         return const String.fromEnvironment('RECAPTCHA_V3_SITE_KEY');
+      case 'TOURS_APP_STORE_URL':
+        return const String.fromEnvironment('TOURS_APP_STORE_URL');
+      case 'TOURS_PLAY_STORE_URL':
+        return const String.fromEnvironment('TOURS_PLAY_STORE_URL');
       default:
         return '';
     }
