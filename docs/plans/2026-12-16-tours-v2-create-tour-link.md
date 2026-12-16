@@ -313,8 +313,9 @@ commit. After each test run, do the failures-folder check in "Validation".
 
 Run from `360-ghar-app/`. Flutter binary:
 `/Users/sakshammittal/fvm/versions/3.44.6/bin/flutter` (written `flutter` or
-`$F` below). Scratchpad: `/private/tmp/claude-501/s/346214801122/scratchpad`
-(written `$S`).
+`$F` below). Scratchpad: `/Users/sakshammittal/.claude-personal/projects/-Users-sakshammittal-Documents-Personal--360ghar-360ghar/97b1365b-cb9c-42d8-bb52-8c93438da179/tours-v2/lanes/ghar-app`
+(written `$S`). The files that T1 to T3 wrote in the old scratchpad are
+copied to `/Users/sakshammittal/.claude-personal/projects/-Users-sakshammittal-Documents-Personal--360ghar-360ghar/97b1365b-cb9c-42d8-bb52-8c93438da179/tours-v2/old-scratchpad/`.
 
 ### Gate rule
 
@@ -334,7 +335,7 @@ fails; this is expected when the baseline has failures.
 
 ```sh
 F=/Users/sakshammittal/fvm/versions/3.44.6/bin/flutter
-S=/private/tmp/claude-501/s/346214801122/scratchpad
+S=/Users/sakshammittal/.claude-personal/projects/-Users-sakshammittal-Documents-Personal--360ghar-360ghar/97b1365b-cb9c-42d8-bb52-8c93438da179/tours-v2/lanes/ghar-app
 $F test --file-reporter "json:$S/ghar-app-<run>.json"            # T1 baseline, T4
 $F test --coverage --file-reporter "json:$S/ghar-app-<run>.json" # T5
 ```
@@ -508,8 +509,10 @@ Written by T1 before any code change. T4 and T5 compare against it.
 - Command (from `360-ghar-app/`):
 
   ```sh
-  /Users/sakshammittal/fvm/versions/3.44.6/bin/flutter test --file-reporter "json:/private/tmp/claude-501/s/346214801122/scratchpad/ghar-app-baseline.json"
+  /Users/sakshammittal/fvm/versions/3.44.6/bin/flutter test --file-reporter "json:/Users/sakshammittal/.claude-personal/projects/-Users-sakshammittal-Documents-Personal--360ghar-360ghar/97b1365b-cb9c-42d8-bb52-8c93438da179/tours-v2/old-scratchpad/ghar-app-baseline.json"
   ```
+
+  The run wrote the report to the old scratchpad. The path above is its copy.
 
 - Result: exit code 0, "All tests passed!". The JSON report ends with a
   `done` event (`"success":true`) and holds 243 test suites (243 test files
@@ -650,6 +653,27 @@ its own commit; the lane report gives it.
     `property_screen_harness.dart`, `explore_test_harness.dart` and
     `visits_view_test.dart` do not. Non-owner tests do not build the card,
     so they need no change.
+
+- **D15. Card slot and harness overrides (found in T4).**
+  - T4 continued from an interrupted attempt. Its uncommitted changes were
+    correct. T4 checked them, ran the gates again and committed them.
+  - The slot is one `Consumer` after the media block, as "Behavior" specifies.
+    A check that always hid the card made the 4 owner tests fail and the 2
+    non-owner tests pass. So the tests prove the owner rule.
+  - `test/features/likes/presentation/views/likes_two_pane_test.dart` also
+    gets `signedInUserIdProvider.overrideWithValue(null)`. It builds its own
+    `ProviderContainer`, so the `pumpProviderApp` default does not reach it.
+    Without the override, its 1280x800 test fails with "You must initialize
+    the supabase instance". This is the "any other harness" case in T4.
+  - The other tests that render `PropertyDetailsView` (router tests,
+    `explore_view_test.dart`, `visits_view_test.dart`) need no change. They
+    override `authProvider`, or they use a changed harness or `pumpProviderApp`.
+  - The `pump` helper in `property_details_view_test.dart` takes an optional
+    session override and adds it as a null-aware list element (`?session`).
+    Without it, `pumpProviderApp` gives a guest.
+  - Full suite after T4: `passed=3850 failed=0 skipped=0` in 247 suites
+    (243 in the baseline, plus 4 new test files from T2 and T3). No `FAIL`
+    line, so no new failure. The failures folder did not change.
 
 ## Outcomes
 
