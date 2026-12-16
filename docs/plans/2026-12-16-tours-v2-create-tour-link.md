@@ -503,10 +503,28 @@ Expected output: `104 {10} PD-008 automated_verified`.
 
 Written by T1 before any code change. T4 and T5 compare against it.
 
-Not recorded yet. T1 fills in: date, Flutter version, command, the
-`passed=`/`failed=`/`skipped=` line, each `FAIL <file> :: <test name>` line,
-and the failures-folder result (rewritten tracked PNGs restored, or untracked
-PNGs left, with names).
+- Date: 2026-12-16. Flutter 3.44.6 (Dart 3.12.2). Tree: commit `0a2df3f`,
+  `git status --short` empty before the run.
+- Command (from `360-ghar-app/`):
+
+  ```sh
+  /Users/sakshammittal/fvm/versions/3.44.6/bin/flutter test --file-reporter "json:/private/tmp/claude-501/s/346214801122/scratchpad/ghar-app-baseline.json"
+  ```
+
+- Result: exit code 0, "All tests passed!". The JSON report ends with a
+  `done` event (`"success":true`) and holds 243 test suites (243 test files
+  under `test/`).
+- Counts line from the "Full-suite runs" script:
+
+  ```text
+  passed=3794 failed=0 skipped=0
+  ```
+
+- Failures: No failures. There are no `FAIL` lines. So any `FAIL` line in a
+  later run is a new failure.
+- Failures-folder check: `git status --short -- test/visual/failures/` printed
+  nothing. No tracked PNG was rewritten and no untracked PNG was added. The
+  folder still holds only the 8 tracked PNG files.
 
 ## Progress
 
