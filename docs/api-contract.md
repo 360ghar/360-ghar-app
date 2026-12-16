@@ -132,9 +132,11 @@ opens the place of that type (`visit_reminder` opens Visits).
 `ghar360://login-callback` is the OAuth callback and is never a property link.
 The app opens one outbound link for the property owner:
 `https://api.360ghar.com/tours/create/{propertyId}` (`ToursAppLink.createTourUri`). It is not an
-API call. The OS opens the 360 Tours app or the browser. `TourWebView` loads Kuula and
-`tours.360ghar.com` tour URLs in the iframe shell (`TourUrl.embedHostAllowlist`). Other valid
-tour URLs (http or https) load directly.
+API call. The OS opens the 360 Tours app or the browser. `TourWebView` loads Kuula tour URLs in
+the iframe shell (`TourUrl.usesIframeShell`). Other valid tour URLs (http or https), including
+`tours.360ghar.com`, load directly as the top-level document, so the media pause script reaches
+their audio and video. `tours.360ghar.com` is on `TourUrl.embedHostAllowlist`, so navigation to
+it is allowed.
 
 ## Backend endpoints the app does not call
 

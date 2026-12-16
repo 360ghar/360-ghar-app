@@ -103,15 +103,17 @@ void main() {
       'https://tours.360ghar.com/embed/tour-1',
       'https://tours.360ghar.com/view/tour-1',
     ]) {
-      testWidgets('loads a tours host URL through the iframe shell: $url', (tester) async {
+      testWidgets('loads a tours host URL as the top-level document: $url', (tester) async {
         await pumpWidget(tester, TourWebView(tourUrl: url));
 
         expect(find.byType(WebViewWidget), findsOneWidget);
-        // The tours host is on the embed allowlist, so it takes the same
-        // iframe shell path as Kuula and not a direct loadRequest.
-        expect(lastWebViewController?.loadHtmlStringCalls, 1);
-        expect(lastWebViewController?.loadRequestCalls, 0);
-        expect(lastWebViewController?.lastLoadedHtml, contains(TourUrl.htmlAttributeEscape(url)));
+        // The tours host is allowed, but it does not use the iframe shell:
+        // the pause script reaches media only in the top-level document.
+        expect(TourUrl.usesIframeShell(url), isFalse);
+        expect(lastWebViewController?.loadRequestCalls, 1);
+        expect(lastWebViewController?.loadHtmlStringCalls, 0);
+        expect(lastWebViewController?.lastLoadedHtml, isNull);
+        expect(lastWebViewController?.lastLoadedUri?.toString(), url);
       });
     }
 
@@ -637,6 +639,63 @@ void main() {
     delegate.pageFinishedCallback?.call('https://example.com/tour');
     await tester.pump(const Duration(seconds: 30));
     expect(tester.takeException(), isNull);
+  });
+  // The 360 Tours page shows hotspot <audio> and <video>. The pause script
+  // runs in the top-level document only, so these tests check that a tours
+  // URL is that document when the pause script is sent.
+  group('tours host media pause', () {
+    const toursUrl = 'https://tours.360ghar.com/embed/tour-1';
+
+    bool sentPause(FakePlatformWebViewController controller) =>
+        controller.runJavaScriptScripts.any((script) => script.contains('media.pause()'));
+
+    void expectTopLevelLoad(FakePlatformWebViewController controller) {
+      expect(controller.loadRequestCalls, 1);
+      expect(controller.loadHtmlStringCalls, 0);
+      expect(controller.lastLoadedHtml, isNull);
+      expect(controller.lastLoadedUri?.toString(), toursUrl);
+    }
+
+    testWidgets('app background pauses media in the top-level tours page', (tester) async {
+      addTearDown(() => tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+      await pumpWidget(tester, const TourWebView(tourUrl: toursUrl));
+      final controller = lastWebViewController!;
+      expectTopLevelLoad(controller);
+      expect(sentPause(controller), isFalse);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+
+      expect(lastWebViewController, same(controller));
+      expect(controller.loadRequestCalls, 1);
+      expect(sentPause(controller), isTrue);
+    });
+
+    testWidgets('a hidden tab (TickerMode off) pauses media in the top-level tours page', (
+      tester,
+    ) async {
+      final tickersEnabled = ValueNotifier<bool>(true);
+      addTearDown(tickersEnabled.dispose);
+      await pumpWidget(
+        tester,
+        ValueListenableBuilder<bool>(
+          valueListenable: tickersEnabled,
+          builder: (context, enabled, child) => TickerMode(enabled: enabled, child: child!),
+          child: const TourWebView(tourUrl: toursUrl),
+        ),
+      );
+      final controller = lastWebViewController!;
+      expectTopLevelLoad(controller);
+      expect(sentPause(controller), isFalse);
+
+      tickersEnabled.value = false;
+      await tester.pump();
+
+      // The branch stays mounted: same state, same controller, no reload.
+      expect(lastWebViewController, same(controller));
+      expect(controller.loadRequestCalls, 1);
+      expect(sentPause(controller), isTrue);
+    });
   });
   testWidgets('asynchronous native configuration failure shows inline retry', (tester) async {
     WebViewPlatform.instance = FakeWebViewPlatform(

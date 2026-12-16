@@ -10,8 +10,8 @@ This plan does two things in the 360Ghar app:
 1. A property's `virtual_tour_url` of the form
    `https://tours.360ghar.com/embed/{tourId}` or
    `https://tours.360ghar.com/view/{tourId}` plays in the in-app tour WebView
-   on the same path as Kuula tours today (design WS3, "360ghar.com and the
-   360Ghar app").
+   (design WS3, "360ghar.com and the 360Ghar app"). Since D17 it loads as the
+   top-level document, not in the Kuula iframe shell.
 2. The owner of a property sees a "Create 360 tour" card on that property's
    details screen. The card opens the fixed deep link
    `https://api.360ghar.com/tours/create/{propertyId}`. The OS opens the
@@ -40,7 +40,8 @@ the shared brief "Fixed contracts", and this repository's `AGENTS.md`.
   - `useEmbed == false`: `loadRequest(Uri.parse(validated))`.
   - Today a tours URL is not on the allowlist, so it takes the `loadRequest`
     path. Adding the host moves it to the iframe shell. This is intentional
-    (see Decision Log D2).
+    (see Decision Log D2). D17 supersedes D2: the tours host stays on the
+    allowlist, but it keeps the `loadRequest` path.
 - `360-tours/web` serves `/embed/:id` and `/view/:id` as SPA routes
   (`web/wrangler.jsonc`). `web/public/_headers` sends no `X-Frame-Options` and
   no `frame-ancestors`. `web/src/pages/EmbedTourPage.tsx` has no referrer or
@@ -147,6 +148,9 @@ class TourUrl {
   // embedHostAllowlist gains toursHost:
   static const Set<String> embedHostAllowlist = {'kuula.co', 'cdn.kuula.co', toursHost};
   // No new matcher: isAllowedEmbedHost already matches the host and its subdomains.
+  // Added by D17 (fix F1). TourWebView uses usesIframeShell to choose the path.
+  static bool isToursHost(String url);
+  static bool usesIframeShell(String url); // isAllowedEmbedHost && !isToursHost
 }
 
 // lib/core/config/app_config.dart (new fields, empty by default)
@@ -214,8 +218,10 @@ The failure toast reuses `error` and `unable_to_open_link`.
 ### Behavior
 
 - **Playback.** A `virtual_tour_url` on `tours.360ghar.com` (any path, for
-  example `/embed/{id}` or `/view/{id}`) loads through the iframe shell, the
-  same path as Kuula. Navigation to the tours host is allowed. Lookalike hosts
+  example `/embed/{id}` or `/view/{id}`) loads as the top-level document
+  (`loadRequest`, D17), so the pause script reaches its `<audio>` and
+  `<video>`. Kuula keeps the iframe shell. Navigation to the tours host is
+  allowed. Lookalike hosts
   (`tours.360ghar.com.evil.com`, `evil-tours.360ghar.com`) and the bare
   `360ghar.com` are not on the allowlist. The app does not rewrite `/view/` to
   `/embed/`.
@@ -455,8 +461,9 @@ Expected output: `104 {10} PD-008 automated_verified`.
 
 - `TourUrl.isAllowedEmbedHost('https://tours.360ghar.com/embed/abc')` and
   `.../view/abc` are true. `TourWebView` with either URL calls
-  `loadHtmlString` once and `loadRequest` zero times, and the shell HTML holds
-  the escaped tour URL.
+  `loadRequest` once with that URL and `loadHtmlString` zero times (D17). A
+  background or hidden-tab pause sends the media pause script to that same
+  top-level document.
 - `ToursAppLink.createTourUri(propertyId: 100).toString()` is
   `https://api.360ghar.com/tours/create/100`; with `null`, `0` or `-1` it ends
   in `/tours/create/new`.
@@ -478,9 +485,12 @@ Expected output: `104 {10} PD-008 automated_verified`.
 - The browser fallback page at `https://api.360ghar.com/tours/create/{id}`
   when the app is not installed. Reason: backend lane work; not deployed.
 - A real `tours.360ghar.com` tour plays in a native WKWebView or Android
-  WebView (iframe shell, gyroscope, network). Reason: no iOS or Android builds
-  in this lane; widget tests use the fake WebView platform. Manual check on
-  the "iPhone 18 Pro" simulator stays for a later device step.
+  WebView (top-level load, gyroscope, network), and the pause script stops
+  its hotspot audio and video on a hidden tab and in the background. Reason:
+  no iOS or Android builds in this lane; widget tests use the fake WebView
+  platform, which has no DOM, so they prove the load path and that the pause
+  script is sent, not that media stops. Manual check on the "iPhone 18 Pro"
+  simulator stays for a later device step.
 - Store buttons against real store pages. Reason: the store URLs are empty
   until the 360 Tours app is released (WS7).
 - The GitHub Actions workflows and the Netlify build with the two new keys.
@@ -493,9 +503,13 @@ Expected output: `104 {10} PD-008 automated_verified`.
   the tours-app entries in `apple-app-site-association` and `assetlinks.json`
   (registry entry with `path_prefix="tours"`). Without them the link opens a
   browser page only.
-- Tours web: keep `/embed/*` and `/view/*` frameable, with no
-  `X-Frame-Options`, no `frame-ancestors` and no parent-origin gate. D2 loads
-  them from an iframe shell whose parent origin is null.
+- Tours web: keep `/embed/*` and `/view/*` working as a top-level page in a
+  WebView (`EmbedTourPage.tsx` posts to its own window when it has no
+  parent). To move the app back to the iframe shell (D2), the embed page must
+  first accept a `pause` command from its parent (`embedMessages.ts`
+  `EmbedInboundCommand`) that pauses all its `<audio>` and `<video>`; keep
+  the pages frameable, with no `X-Frame-Options`, no `frame-ancestors` and
+  no parent-origin gate.
 - Release owner: set the GitHub secrets and Netlify variables
   `TOURS_APP_STORE_URL` and `TOURS_PLAY_STORE_URL` when the 360 Tours app is
   in the stores (WS7). Until then they stay unset and the buttons stay hidden.
@@ -552,6 +566,13 @@ Written by T1 before any code change. T4 and T5 compare against it.
   `FAIL` line (baseline: 3794 passed, 0 failed, 243 suites). Line coverage
   92.85 % (18065 of 19456 lines; CI gate 85 %). The failures folder did not
   change. The CSV check printed `104 {10} PD-008 automated_verified`.
+- [x] 2026-12-16 Review fix F1 (D17): tours URLs load as the top-level
+  document, so the media pause script reaches their hotspot audio and video.
+  `flutter analyze`: "No issues found!". `flutter test --file-reporter
+  json:$S/ghar-app-f1-fix.json`: exit 0, "All tests passed!",
+  `passed=3856 failed=0 skipped=0` in 247 suites, no `FAIL` line (6 new
+  tests). The failures folder did not change. The lane report gives the
+  commit hash.
 
 T5 ticks T1 to T4 with the date and the commit hashes (from
 `git log --format='%h %s' -n 30`, matched on the commit subjects). T1 has
@@ -692,12 +713,38 @@ its own commit; the lane report gives it.
   `grep '^PD-008,' <plan> >> docs/feature_tracker.csv`, so the row is the
   exact plan line.
 
+- **D17. Tours URLs load as the top-level document; supersedes the iframe
+  part of D2 (review finding F1).** With D2, a tours URL loaded as a
+  cross-origin iframe in the `loadHtmlString` shell. `TourWebView._pauseMedia`
+  runs `document.querySelectorAll('video,audio')` in the top-level document
+  only, and that script cannot reach elements in a cross-origin iframe. The
+  tours embed page shows hotspot `<audio>` (with autoplay) and `<video>`
+  (`HotspotContentModal.tsx`, `VideoPlayer.tsx`). So the audio kept playing on
+  a hidden tab and in the background, against the `AGENTS.md` rule that a
+  hidden view stops its media. Fix: `TourUrl.usesIframeShell(url)` is
+  `isAllowedEmbedHost(url) && !isToursHost(url)`, and `TourWebView` uses it
+  to choose the path. A tours URL loads with `loadRequest`, as it did before
+  `429e371`, and `EmbedTourPage.tsx` supports that case. The tours host stays
+  on `embedHostAllowlist`, so navigation to it stays allowed. Kuula keeps the
+  shell. Other options were rejected: a `pause` postMessage needs a new
+  command in `360-tours/web`, which is outside this lane; setting the iframe
+  `src` to `about:blank` reloads the tour and loses the scene after each
+  `inactive` state, and the shell `onload` would report `loaded` for the
+  blank page. Tests: `tour_webview_test.dart` group "tours host media pause"
+  (app background and TickerMode off both send the pause script to the
+  controller that loaded the tours URL top-level; both tests fail with the
+  old D2 routing), and `tour_url_test.dart` group `TourUrl.usesIframeShell`.
+  Known gap, not changed: Kuula in the shell has the same pause gap; it is
+  older than this lane.
+
 ## Outcomes
 
 - What shipped:
   - A `virtual_tour_url` on `tours.360ghar.com` (`/embed/{tourId}` or
-    `/view/{tourId}`) plays in `TourWebView` through the iframe shell, the
-    same path as Kuula (`TourUrl.toursHost` on `embedHostAllowlist`).
+    `/view/{tourId}`) plays in `TourWebView` as the top-level document
+    (`TourUrl.toursHost` on `embedHostAllowlist`, and
+    `TourUrl.usesIframeShell` false for it, D17). The media pause script
+    reaches its hotspot audio and video. Kuula keeps the iframe shell.
   - `AppConfig.toursAppStoreUrl` and `toursPlayStoreUrl` (keys
     `TOURS_APP_STORE_URL` and `TOURS_PLAY_STORE_URL`, empty by default). All
     five release payloads pass them.
