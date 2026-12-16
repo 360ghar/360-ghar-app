@@ -6,12 +6,18 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ghar360/core/bootstrap/provider_policy.dart';
+import 'package:ghar360/core/controllers/auth_controller.dart';
 import 'package:ghar360/core/translations/app_localizations.dart';
 import 'package:ghar360/core/utils/app_toast.dart';
 import 'package:ghar360/core/utils/image_cache_service.dart';
 import 'image_test_cache.dart';
 
 extension ProviderTestApp on WidgetTester {
+  /// Pumps [child] in a localized app with a test image cache and [AppToastHost].
+  ///
+  /// The default session is a guest: [signedInUserIdProvider] is null, so a test does not build
+  /// the Supabase-backed [authProvider]. An override of either provider in [overrides] replaces
+  /// this default.
   Future<void> pumpProviderApp(
     Widget child, {
     Locale locale = const Locale('en', 'US'),
@@ -24,6 +30,11 @@ extension ProviderTestApp on WidgetTester {
       overrides: [
         if (!overrides.any((override) => override.origin == imageCacheServiceProvider))
           imageCacheServiceProvider.overrideWithValue(ImageTestCache().service),
+        if (!overrides.any(
+          (override) =>
+              override.origin == signedInUserIdProvider || override.origin == authProvider,
+        ))
+          signedInUserIdProvider.overrideWithValue(null),
         ...overrides,
       ],
       child: MaterialApp(

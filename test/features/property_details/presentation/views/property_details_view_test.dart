@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ghar360/core/config/app_config.dart';
+import 'package:ghar360/core/controllers/auth_controller.dart';
+import 'package:ghar360/core/data/models/auth_status.dart';
 import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/design/app_design_extensions.dart';
 import 'package:ghar360/core/design/app_design_theme.dart';
@@ -18,10 +22,13 @@ import 'package:ghar360/core/widgets/paper/paper_vignette.dart';
 import 'package:ghar360/features/properties/application/swipe_history.dart';
 import 'package:ghar360/features/property_details/presentation/controllers/property_details_controller.dart';
 import 'package:ghar360/features/property_details/presentation/views/property_details_view.dart';
+import 'package:ghar360/features/property_details/presentation/widgets/create_tour_card.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/fullscreen_photo_gallery.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/property_details_section_nav.dart';
+import 'package:ghar360/features/property_details/presentation/widgets/property_media_hub.dart';
 import 'package:ghar360/features/visits/presentation/controllers/visits_controller.dart';
 import '../../../../helpers/knife_finders.dart';
+import '../../../../helpers/profile_test_harness.dart' show ProfileTestSession, profile;
 import '../../../../helpers/provider_test_app.dart';
 import '../../../../helpers/visits_test_support.dart';
 
@@ -132,6 +139,7 @@ void main() {
     PropertyModel? seed,
     ThemeData? theme,
     bool embedded = false,
+    Override? session,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -149,6 +157,8 @@ void main() {
         swipeHistoryProvider.overrideWith(() => swipes),
         visitsProvider.overrideWith(() => visits),
         pendingActionsProvider.overrideWith(SeededPendingActions.new),
+        // Without a session override, pumpProviderApp gives a guest.
+        ?session,
       ],
     );
     await tester.pump(const Duration(seconds: 2));
@@ -526,6 +536,135 @@ void main() {
       }
     });
   }
+  group('create 360 tour card', () {
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final launched = <String>[];
+    // fullPropertyJson has id 100 and owner_id 7.
+    final owned = PropertyModel.fromJson(fullPropertyJson);
+    final card = find.byType(CreateTourCard);
+    final action = find.byKey(const ValueKey('qa.property_details.create_tour.action'));
+    Override user(int? id) => signedInUserIdProvider.overrideWithValue(id);
+
+    setUp(() {
+      launched.clear();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (call) async {
+          if (call.method == 'launch' || call.method == 'launchUrl') {
+            final url = (call.arguments as Map?)?['url']?.toString();
+            if (url != null) launched.add(url);
+            return true;
+          }
+          return null;
+        },
+      );
+      detail = DetailController(
+        100,
+        PropertyDetailsState(property: owned, phase: PropertyDetailPhase.content),
+      );
+    });
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      );
+    });
+
+    testWidgets('the owner sees the card, and a tap opens the create link', (tester) async {
+      expect(owned.hasAnyMedia, isFalse);
+      await pump(tester, session: user(7));
+      expect(card, findsOneWidget);
+      expect(find.bySemanticsIdentifier('qa.property_details.create_tour'), findsOneWidget);
+      expect(find.text('Create 360 tour'), findsOneWidget);
+
+      await tester.ensureVisible(action);
+      await tester.pump();
+      await tester.tap(action);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(launched, ['https://api.360ghar.com/tours/create/100']);
+      expect(find.text('Unable to open link'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the owner sees the card after the media of a listing with media', (tester) async {
+      detail = DetailController(
+        100,
+        PropertyDetailsState(
+          property: PropertyModel.fromJson({
+            ...fullPropertyJson,
+            'virtual_tour_url': 'https://kuula.co/share/example',
+          }),
+          phase: PropertyDetailPhase.content,
+        ),
+      );
+      await pump(tester, session: user(7));
+      expect(find.byType(PropertyMediaHub), findsOneWidget);
+      expect(card, findsOneWidget);
+      expect(
+        tester.getTopLeft(card).dy,
+        greaterThan(tester.getBottomLeft(find.byType(PropertyMediaHub)).dy),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final id in [8, null]) {
+      testWidgets('user $id is not the owner and sees no card', (tester) async {
+        await pump(tester, session: user(id));
+        expect(find.text('Sunshine Villa'), findsWidgets);
+        expect(card, findsNothing);
+        expect(find.bySemanticsIdentifier('qa.property_details.create_tour'), findsNothing);
+        expect(find.text('Create 360 tour'), findsNothing);
+      });
+    }
+
+    testWidgets('a sign-out while the screen is open removes the card', (tester) async {
+      final session = ProfileTestSession()
+        ..initial = AuthState(status: AuthStatus.authenticated, user: profile().copyWith(id: 7));
+      await pump(tester, session: authProvider.overrideWith(() => session));
+      expect(card, findsOneWidget);
+
+      session.set(const AuthState(status: AuthStatus.unauthenticated));
+      await tester.pump();
+
+      expect(card, findsNothing);
+      expect(find.text('Sunshine Villa'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('owner, 320 px, Hindi, 2x text, dark theme: the card fits', (tester) async {
+      detail = DetailController(
+        100,
+        PropertyDetailsState(
+          property: PropertyModel.fromJson({
+            ...fullPropertyJson,
+            'agent': {'id': 3, 'name': 'Asha Verma', 'contact_number': '+919810000000'},
+            'latitude': 12.97,
+            'longitude': 77.59,
+            'video_tour_url': 'https://example.com/tour.mp4',
+            'virtual_tour_url': 'https://kuula.co/share/example',
+          }),
+          phase: PropertyDetailPhase.content,
+        ),
+      );
+      await pump(
+        tester,
+        size: const Size(320, 640),
+        textScale: 2,
+        locale: const Locale('hi', 'IN'),
+        theme: AppDesignTheme.dark(),
+        session: user(7),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byType(CreateTourCard, skipOffstage: false), findsOneWidget);
+      for (var i = 0; i < 12; i++) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(tester.takeException(), isNull);
+      }
+    });
+  });
   testWidgets('Hindi and dark theme retain readable controls', (tester) async {
     await pump(tester, locale: const Locale('hi', 'IN'), theme: ThemeData.dark());
     expect(find.text('Sunshine Villa'), findsWidgets);

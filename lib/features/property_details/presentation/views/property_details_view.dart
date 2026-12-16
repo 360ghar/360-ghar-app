@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ghar360/core/config/app_config.dart';
+import 'package:ghar360/core/controllers/auth_controller.dart';
 import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/design/app_design_extensions.dart';
 import 'package:ghar360/core/design/paper/knife_icons.dart';
@@ -34,6 +35,7 @@ import 'package:ghar360/core/widgets/paper/sheet_sliver.dart';
 import 'package:ghar360/core/widgets/property/property_facts.dart';
 import 'package:ghar360/features/properties/application/swipe_history.dart';
 import 'package:ghar360/features/property_details/presentation/controllers/property_details_controller.dart';
+import 'package:ghar360/features/property_details/presentation/widgets/create_tour_card.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/fullscreen_photo_gallery.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/property_details_amenities_grid.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/property_details_bottom_bar.dart';
@@ -534,6 +536,24 @@ class _PropertyContentViewState extends ConsumerState<_PropertyContentView> {
           ),
           gap,
         ],
+        // Owner only, and outside the media block so an owner with no media
+        // sees it. This builder runs in a layout callback, not in build(), so
+        // a Consumer holds the watch. A non-owner gets a zero-size box and no
+        // gap, so the layout does not change for guests and other users.
+        Consumer(
+          builder: (context, ref, _) {
+            if (!property.isOwnedBy(ref.watch(signedInUserIdProvider))) {
+              return const SizedBox.shrink();
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CreateTourCard(propertyId: property.id),
+                gap,
+              ],
+            );
+          },
+        ),
         _buildDescriptionSection(context, property),
         gap,
         if (features.isNotEmpty) ...[
