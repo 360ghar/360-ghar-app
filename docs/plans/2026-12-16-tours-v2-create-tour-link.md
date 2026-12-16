@@ -613,6 +613,17 @@ its own commit; the lane report gives it.
 - **D12. Progress records commit hashes for T1 to T4 only.** A commit cannot
   hold its own hash, and the brief forbids `--amend`. The lane report gives the
   T5 hash.
+- **D13. The "T2 payload check" script prints `2 2`, not `1 1` (found in
+  T2).** The script counts the text `"TOURS_APP_STORE_URL"` in each block.
+  The required payload line `"TOURS_APP_STORE_URL": env("TOURS_APP_STORE_URL"),`
+  holds that text twice: once as the dict key and once as the `env()`
+  argument. So the script cannot print `1 1` for a correct payload. On the
+  unchanged tree it printed `0 0` on five lines. After T2 it prints `2 2` on
+  five lines and exits 0 (each block compiles). Two other checks show one key
+  per payload: a count of `"TOURS_APP_STORE_URL":` (with the colon) and an
+  `ast` parse of each `payload` dict both print `1 1` on five lines, and the
+  `env()` argument is the same key. The payload text stays as specified. When
+  you run the script again (for example for "Acceptance"), expect `2 2`.
 
 ## Outcomes
 
