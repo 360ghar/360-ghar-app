@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghar360/core/design/paper/knife_icons.dart';
+import 'package:ghar360/core/utils/tour_url.dart';
 import 'package:ghar360/core/widgets/common/tour_webview.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -97,6 +98,22 @@ void main() {
       expect(lastWebViewController?.loadRequestCalls, 0);
       expect(lastWebViewController?.lastLoadedHtml, isNotNull);
     });
+
+    for (final url in const [
+      'https://tours.360ghar.com/embed/tour-1',
+      'https://tours.360ghar.com/view/tour-1',
+    ]) {
+      testWidgets('loads a tours host URL through the iframe shell: $url', (tester) async {
+        await pumpWidget(tester, TourWebView(tourUrl: url));
+
+        expect(find.byType(WebViewWidget), findsOneWidget);
+        // The tours host is on the embed allowlist, so it takes the same
+        // iframe shell path as Kuula and not a direct loadRequest.
+        expect(lastWebViewController?.loadHtmlStringCalls, 1);
+        expect(lastWebViewController?.loadRequestCalls, 0);
+        expect(lastWebViewController?.lastLoadedHtml, contains(TourUrl.htmlAttributeEscape(url)));
+      });
+    }
 
     testWidgets('uses loadRequest for a non-embed http(s) URL', (tester) async {
       await pumpWidget(tester, const TourWebView(tourUrl: 'https://example.com/tour'));

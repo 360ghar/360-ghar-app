@@ -7,9 +7,15 @@ import 'dart:convert';
 class TourUrl {
   TourUrl._();
 
-  /// Host suffixes allowed for iframe embeds (Kuula and common CDNs).
-  /// Direct [loadRequest] is still limited to http(s) via [validate].
-  static const Set<String> embedHostAllowlist = {'kuula.co', 'cdn.kuula.co'};
+  /// Host of the 360 Tours web app. It serves tours at `/embed/{id}` and
+  /// `/view/{id}`. Only this host is allowed, never the bare `360ghar.com`.
+  static const String toursHost = 'tours.360ghar.com';
+
+  /// Hosts that load through the iframe embed shell: Kuula, its CDN, and the
+  /// 360 Tours host [toursHost]. [isAllowedEmbedHost] matches each host and
+  /// its subdomains. Direct [loadRequest] is still limited to http(s) via
+  /// [validate].
+  static const Set<String> embedHostAllowlist = {'kuula.co', 'cdn.kuula.co', toursHost};
 
   /// Extracts a candidate tour URL from a String or Map in [args].
   static String? extractFromArgs(dynamic args) {

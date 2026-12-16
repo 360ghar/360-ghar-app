@@ -14,8 +14,9 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 /// Canonical 360° tour WebView used by full-screen tour, swipe embeds, and cards.
 ///
-/// Validates [tourUrl] with [TourUrl], loads Kuula via a single HTML embed
-/// template, and blocks non-http(s) navigations.
+/// Validates [tourUrl] with [TourUrl], loads Kuula and 360 Tours
+/// ([TourUrl.embedHostAllowlist]) via a single HTML embed template, and blocks
+/// non-http(s) navigations.
 class TourWebView extends StatefulWidget {
   final String tourUrl;
   final Color? backgroundColor;
