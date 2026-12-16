@@ -630,7 +630,7 @@ its own commit; the lane report gives it.
     `requiresProfileCompletion`, `error`), as the interface above specifies.
     So an owner who has not completed the profile sees no card until the
     profile is complete.
-  - Riverpod 3.5 notifies the listeners of a dependent provider
+  - Riverpod 3 (locked 3.4.3) notifies the listeners of a dependent provider
     asynchronously. A `ProviderContainer` test must `await container.pump()`
     after it changes the auth state and before it checks the listener values.
     A widget test pumps frames, so it needs no extra step.
@@ -644,10 +644,12 @@ its own commit; the lane report gives it.
   - Only an exception is logged (`Create tour link failed: <type>`). A false
     result shows the toast and writes no log, as `_openStreetView` does.
   - The card reads `AppConfig.instance` in `build`. A test that renders the
-    card for an owner must call `AppConfig.initialize` first. Some T4
-    harnesses (`property_screen_harness.dart`, `explore_test_harness.dart`,
-    `visits_view_test.dart`) do not initialize it today. Non-owner tests do
-    not build the card, so they need no change.
+    card for an owner must call `AppConfig.initialize` first.
+    `property_details_view_test.dart`, `property_details_golden_test.dart`,
+    `likes_two_pane_test.dart` and `explore_view_test.dart` already call it.
+    `property_screen_harness.dart`, `explore_test_harness.dart` and
+    `visits_view_test.dart` do not. Non-owner tests do not build the card,
+    so they need no change.
 
 ## Outcomes
 
