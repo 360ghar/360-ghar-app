@@ -537,9 +537,10 @@ class _PropertyContentViewState extends ConsumerState<_PropertyContentView> {
           gap,
         ],
         // Owner only, and outside the media block so an owner with no media
-        // sees it. This builder runs in a layout callback, not in build(), so
-        // a Consumer holds the watch. A non-owner gets a zero-size box and no
-        // gap, so the layout does not change for guests and other users.
+        // sees it. _buildDetailSections runs in a LayoutBuilder callback, not
+        // in build(), so this method does not call ref.watch. The Consumer
+        // holds the owner watch. A non-owner gets a zero-size box and no gap,
+        // so the layout does not change for guests and other users.
         Consumer(
           builder: (context, ref, _) {
             if (!property.isOwnedBy(ref.watch(signedInUserIdProvider))) {
