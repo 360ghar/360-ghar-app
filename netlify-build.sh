@@ -86,6 +86,18 @@ payload = {
     "TOURS_APP_STORE_URL": env("TOURS_APP_STORE_URL"),
     "TOURS_PLAY_STORE_URL": env("TOURS_PLAY_STORE_URL"),
 }
+# A store URL that is set must be an https URL with a host and no user info, as
+# ToursAppLink.storeUri requires. Else the app hides that store button.
+from urllib.parse import urlsplit
+def https_url(value):
+    try:
+        u = urlsplit(value.strip())
+        return u.scheme.lower() == "https" and bool(u.hostname) and u.username is None and u.password is None
+    except ValueError:
+        return False
+bad = [k for k in payload if k.endswith("_STORE_URL") and payload[k].strip() and not https_url(payload[k])]
+if bad:
+    raise SystemExit("Not an https URL: " + ", ".join(bad))
 with open("dart_defines.json", "w", encoding="utf-8") as f:
     json.dump(payload, f)
 print("Wrote dart_defines.json (values not printed)")
