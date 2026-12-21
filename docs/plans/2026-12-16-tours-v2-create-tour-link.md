@@ -259,8 +259,8 @@ The failure toast reuses `error` and `unable_to_open_link`.
 Each task: format only the files you changed (`dart format <paths>`), run the
 gates, and commit only your paths with
 `git commit -m "<msg>" -- <paths>` (for a new file, `git add -- <path>` first).
-Check `git config user.email` prints `saksham1991999@gmail.com` before each
-commit. After each test run, do the failures-folder check in "Validation".
+Before each commit, check that `git config user.email` prints the commit
+identity that the workspace guide (`../AGENTS.md`) gives for this repo. After each test run, do the failures-folder check in "Validation".
 
 1. **T1: Test baseline, then the tours host on the tour allowlist.**
    - First, before any change: one full `flutter test` on the unchanged tree
@@ -317,11 +317,11 @@ commit. After each test run, do the failures-folder check in "Validation".
 
 ## Validation
 
-Run from `360-ghar-app/`. Flutter binary:
-`/Users/sakshammittal/fvm/versions/3.44.6/bin/flutter` (written `flutter` or
-`$F` below). Scratchpad: `/Users/sakshammittal/.claude-personal/projects/-Users-sakshammittal-Documents-Personal--360ghar-360ghar/97b1365b-cb9c-42d8-bb52-8c93438da179/tours-v2/lanes/ghar-app`
-(written `$S`). The files that T1 to T3 wrote in the old scratchpad are
-copied to `/Users/sakshammittal/.claude-personal/projects/-Users-sakshammittal-Documents-Personal--360ghar-360ghar/97b1365b-cb9c-42d8-bb52-8c93438da179/tours-v2/old-scratchpad/`.
+Run from `360-ghar-app/`. Flutter binary: the Flutter 3.44.6 `flutter` on
+`PATH` (for example the fvm copy of 3.44.6), written `flutter` or `$F` below.
+Scratchpad: a folder outside the repo, written `$R` for its root and `$S` for
+`$R/lanes/ghar-app`. The files that T1 to T3 wrote in the old scratchpad are
+copied to `$R/old-scratchpad/`.
 
 ### Gate rule
 
@@ -340,8 +340,9 @@ run if it stops at that limit. The command exits non-zero when any test
 fails; this is expected when the baseline has failures.
 
 ```sh
-F=/Users/sakshammittal/fvm/versions/3.44.6/bin/flutter
-S=/Users/sakshammittal/.claude-personal/projects/-Users-sakshammittal-Documents-Personal--360ghar-360ghar/97b1365b-cb9c-42d8-bb52-8c93438da179/tours-v2/lanes/ghar-app
+F=flutter                 # Flutter 3.44.6 on PATH
+R=<scratchpad root>       # a folder outside the repo
+S="$R/lanes/ghar-app"
 $F test --file-reporter "json:$S/ghar-app-<run>.json"            # T1 baseline, T4
 $F test --coverage --file-reporter "json:$S/ghar-app-<run>.json" # T5
 ```
@@ -422,8 +423,9 @@ Run `git status --short -- test/visual/failures/`.
 
 ### T2 payload check
 
-Each of the five Python blocks compiles and holds each new key once. Expect
-five lines that end in `1 1`. Run it from `360-ghar-app/` as written (the
+Each of the five Python blocks compiles and holds each new key once. The
+script counts each key twice, as the dict key and as the `env(...)` argument
+(D13), so expect five lines that end in `2 2`. Run it from `360-ghar-app/` as written (the
 closing `EOF` must start in column 1).
 
 ```sh
@@ -446,7 +448,7 @@ ends with a newline; `\n` is a literal backslash and `n`, as in the other
 rows):
 
 ```csv
-PD-008,Property Details,PropertyDetailsView,"As a property owner, I want to start a 360 tour of my listing from its details screen, so that buyers can see the home remotely","- Owner-only Create 360 tour card after the media section\n- Tap opens https://api.360ghar.com/tours/create/{propertyId} outside the app\n- Store buttons show only for configured https store URLs (App Store on iOS, Google Play on Android, both on web)\n- A failed launch shows the Unable to open link toast","- Guest or another user sees no card\n- Signed-in session with no loaded profile\n- Owner with no media\n- Empty or unsafe store URL\n- Sign-out while the screen is open",automated_verified,"Unit and widget tests pass. NOT-RUN: universal link into the 360 Tours app on a device, backend fallback page at /tours/create/{id}, tours.360ghar.com playback in a native WebView, store buttons against real store pages",test/features/property_details/presentation/widgets/create_tour_card_test.dart,P1
+PD-008,Property Details,PropertyDetailsView,"As a property owner, I want to start a 360 tour of my listing from its details screen, so that buyers can see the home remotely","- Owner-only Create 360 tour card after the media section\n- Tap opens https://api.360ghar.com/tours/create/{propertyId} outside the app\n- Store buttons show only for configured https store URLs (App Store on iOS, Google Play on Android, both on web)\n- A failed launch shows the Unable to open link toast","- Guest or another user sees no card\n- Signed-in session with no loaded profile\n- Owner with no media\n- Empty or unsafe store URL\n- Sign-out while the screen is open",automated_verified,"Unit and widget tests pass. NOT-RUN: universal link into the 360 Tours app on a device, backend fallback page at /tours/create/{id}, tours.360ghar.com playback in a native WebView, store buttons against real store pages","test/features/property_details/presentation/widgets/create_tour_card_test.dart; test/features/property_details/presentation/views/property_details_view_test.dart; test/core/utils/tours_app_link_test.dart",P1
 ```
 
 Then check the CSV:
@@ -523,7 +525,7 @@ Written by T1 before any code change. T4 and T5 compare against it.
 - Command (from `360-ghar-app/`):
 
   ```sh
-  /Users/sakshammittal/fvm/versions/3.44.6/bin/flutter test --file-reporter "json:/Users/sakshammittal/.claude-personal/projects/-Users-sakshammittal-Documents-Personal--360ghar-360ghar/97b1365b-cb9c-42d8-bb52-8c93438da179/tours-v2/old-scratchpad/ghar-app-baseline.json"
+  $F test --file-reporter "json:$R/old-scratchpad/ghar-app-baseline.json"
   ```
 
   The run wrote the report to the old scratchpad. The path above is its copy.
