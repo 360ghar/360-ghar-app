@@ -70,6 +70,18 @@ class _SignInOutline extends RoundedRectangleBorder {
   _SignInOutline copyWith({BorderSide? side, BorderRadiusGeometry? borderRadius}) =>
       _SignInOutline(side: side ?? this.side, borderRadius: borderRadius ?? this.borderRadius);
 
+  // A theme change animates the outline colour. The rounded rectangle lerp
+  // gives a plain RoundedRectangleBorder, so keep this class in each frame.
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) => _keep(super.lerpFrom(a, t));
+
+  @override
+  ShapeBorder? lerpTo(ShapeBorder? b, double t) => _keep(super.lerpTo(b, t));
+
+  static ShapeBorder? _keep(ShapeBorder? shape) => shape is RoundedRectangleBorder
+      ? _SignInOutline(side: shape.side, borderRadius: shape.borderRadius)
+      : shape;
+
   @override
   void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
     if (side.style == BorderStyle.none) return;
