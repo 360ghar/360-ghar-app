@@ -12,7 +12,7 @@ GOOD = [
     "  https://play.google.com/store/apps/details?id=x  ",
     "https://apps.apple.com:443/app",
     "https://play.google.com/store/apps/details?id=x#reviews",
-    "﻿https://apps.apple.com/app/id1",  # Dart trim removes the BOM.
+    "\ufeffhttps://apps.apple.com/app/id1",  # Dart trim removes the BOM.
 ]
 BAD = [
     "apps.apple.com/app/id1",
