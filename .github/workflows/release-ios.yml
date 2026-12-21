@@ -85,10 +85,17 @@ jobs:
             raise SystemExit("::error::Missing required secrets: " + ", ".join(missing))
         # A store URL that is set must be an https URL with a host and no user info, as
         # ToursAppLink.storeUri requires. Else the app hides that store button.
+        # urlsplit drops tabs and newlines that Dart keeps (percent-encoded), so reject
+        # whitespace and control characters first. u.port rejects a port that is not a
+        # number from 0 to 65535, which Dart also rejects.
         from urllib.parse import urlsplit
         def https_url(value):
+            candidate = value.strip()
+            if any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in candidate):
+                return False
             try:
-                u = urlsplit(value.strip())
+                u = urlsplit(candidate)
+                _ = u.port
                 return u.scheme.lower() == "https" and bool(u.hostname) and u.username is None and u.password is None
             except ValueError:
                 return False
