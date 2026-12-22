@@ -1,27 +1,37 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ghar360/core/config/app_config.dart';
 import 'package:ghar360/core/controllers/auth_controller.dart';
 import 'package:ghar360/core/data/models/auth_status.dart';
+import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/providers/app_database_provider.dart';
 import 'package:ghar360/core/providers/auth_providers.dart';
 import 'package:ghar360/core/providers/network_providers.dart';
+import 'package:ghar360/core/providers/pending_actions_provider.dart';
 import 'package:ghar360/core/routes/app_pages.dart';
 import 'package:ghar360/core/routes/route_policy.dart';
 import 'package:ghar360/core/services/deep_link_service.dart';
 import 'package:ghar360/core/translations/app_localizations.dart';
 import 'package:ghar360/core/utils/image_cache_service.dart';
+import 'package:ghar360/features/properties/application/swipe_history.dart';
 import 'package:ghar360/features/property_details/presentation/controllers/property_details_controller.dart';
 import 'package:ghar360/features/property_details/presentation/views/property_details_view.dart';
 import 'package:ghar360/features/tour/presentation/views/tour_view.dart';
+import 'package:ghar360/features/visits/presentation/controllers/visits_controller.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../helpers/api_fixtures.dart';
 import '../../helpers/auth_form_harness.dart';
 import '../../helpers/auth_test_harness.dart' show profile;
 import '../../helpers/fake_webview_platform.dart';
 import '../../helpers/image_test_cache.dart';
 import '../../helpers/location_test_harness.dart';
+import '../../helpers/property_screen_harness.dart' show ScreenHistory;
+import '../../helpers/visits_test_support.dart' show SeededPendingActions, SeededVisitsController;
 
 class _PublicDetail extends PropertyDetailsController {
   _PublicDetail(super.propertyId);
@@ -48,7 +58,12 @@ void main() {
         authRepositoryProvider.overrideWithValue(auth.repository),
         profileRepositoryProvider.overrideWithValue(auth.profiles),
         imageCacheServiceProvider.overrideWithValue(ImageTestCache().service),
-        for (final id in [42, 99])
+        swipeHistoryProvider.overrideWith(ScreenHistory.new),
+        visitsProvider.overrideWith(
+          () => SeededVisitsController(VisitsState(phase: VisitLoadPhase.content)),
+        ),
+        pendingActionsProvider.overrideWith(SeededPendingActions.new),
+        for (final id in [1, 42, 99])
           propertyDetailsProvider(id).overrideWith(() => _PublicDetail(id)),
       ],
     );
@@ -85,6 +100,45 @@ void main() {
   Future<void> unmount(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
+  }
+
+  for (final kuula in [false, true]) {
+    testWidgets('guest opens the property gallery tour in ${kuula ? 'Kuula' : '360 Tours'}', (
+      tester,
+    ) async {
+      AppConfig.initialize(
+        overrides: {'API_BASE_URL': 'https://test.invalid', 'GOOGLE_PLACES_API_KEY': ''},
+      );
+      addTearDown(AppConfig.resetForTest);
+      tester.view.physicalSize = const Size(800, 2600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final listing = pageItems(apiFixture('properties')['list_page']).first;
+      expect(listing['tour_id'], isNotNull);
+      final url = kuula ? tour : 'https://tours.360ghar.com/embed/${listing['tour_id']}';
+      final property = PropertyModel.fromJson({...listing, 'virtual_tour_url': url});
+      await pump(tester, '/property-details?id=1', extra: property);
+      expect(lastWebViewController, isNull);
+      expect(find.text('Create 360 tour'), findsNothing);
+
+      await tester.tap(find.text('360° Virtual Tour'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.widget<TourView>(find.byType(TourView)).url, url);
+      final webView = lastWebViewController!;
+      if (kuula) {
+        expect(webView.loadHtmlStringCalls, 1);
+        expect(webView.lastLoadedHtml, contains('src="${htmlEscape.convert(url)}"'));
+        expect(webView.loadRequestCalls, 0);
+      } else {
+        expect(webView.loadRequestCalls, 1);
+        expect(webView.lastLoadedUri, Uri.parse(url));
+        expect(webView.loadHtmlStringCalls, 0);
+      }
+      await unmount(tester);
+    });
   }
 
   testWidgets('guest can open a validated tour from extra and cold reconstruction', (tester) async {

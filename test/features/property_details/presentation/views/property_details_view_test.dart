@@ -27,6 +27,7 @@ import 'package:ghar360/features/property_details/presentation/widgets/fullscree
 import 'package:ghar360/features/property_details/presentation/widgets/property_details_section_nav.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/property_media_hub.dart';
 import 'package:ghar360/features/visits/presentation/controllers/visits_controller.dart';
+import '../../../../helpers/api_fixtures.dart';
 import '../../../../helpers/knife_finders.dart';
 import '../../../../helpers/profile_test_harness.dart' show ProfileTestSession, profile;
 import '../../../../helpers/provider_test_app.dart';
@@ -146,14 +147,14 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpProviderApp(
-      PropertyDetailsView(propertyId: 100, initialProperty: seed, embedded: embedded),
+      PropertyDetailsView(propertyId: detail.propertyId, initialProperty: seed, embedded: embedded),
       textScale: textScale,
       locale: locale,
       theme: theme,
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
         storageScopeProvider.overrideWith(() => scope),
-        propertyDetailsProvider(100).overrideWith(() => detail),
+        propertyDetailsProvider(detail.propertyId).overrideWith(() => detail),
         swipeHistoryProvider.overrideWith(() => swipes),
         visitsProvider.overrideWith(() => visits),
         pendingActionsProvider.overrideWith(SeededPendingActions.new),
@@ -585,6 +586,35 @@ void main() {
 
       expect(launched, ['https://api.360ghar.com/tours/create/100']);
       expect(find.text('Unable to open link'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a linked tour without a playback URL keeps the owner action and photos', (
+      tester,
+    ) async {
+      final body = asObject(apiFixture('properties')['detail']);
+      expect(body['tour_id'], isNotNull);
+      expect(body['tour_cover_pano_url'], isNotNull);
+      expect(body['virtual_tour_url'], isNull);
+      final property = PropertyModel.fromJson(body);
+      detail = DetailController(
+        property.id,
+        PropertyDetailsState(property: property, phase: PropertyDetailPhase.content),
+      );
+
+      await pump(tester, session: user(7));
+      expect(
+        find.descendant(of: find.byType(PropertyMediaHub), matching: find.text('Photos')),
+        findsOneWidget,
+      );
+      expect(find.text('360° Virtual Tour'), findsNothing);
+      expect(card, findsOneWidget);
+
+      await tester.ensureVisible(action);
+      await tester.pump();
+      await tester.tap(action);
+      await tester.pump();
+      expect(launched, ['https://api.360ghar.com/tours/create/1']);
       expect(tester.takeException(), isNull);
     });
 

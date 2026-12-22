@@ -397,6 +397,11 @@ def push_data(*, route: str | None, type_key: str, data: dict[str, Any] | None =
 
 
 def fixtures():
+    # The API can return a public tour and its cover before the listing has a playback URL.
+    linked_tour = {
+        "tour_id": "36d605d2-6db4-4efe-9ddd-902f7d254d5b",
+        "tour_cover_pano_url": "https://cdn.example.com/p1/living-room-pano.jpg",
+    }
     widget = WidgetFrame(
         data=make_widget_data(
             "PropertySearchWidget",
@@ -427,7 +432,7 @@ def fixtures():
         "properties": {
             "list_page": page(
                 Property,
-                [prop(1), rent_prop(2), stay_prop(3), pg_prop(4)],
+                [prop(1, **linked_tour), rent_prop(2), stay_prop(3), pg_prop(4)],
                 next_cursor="eyJrIjpbInByaWNlIiwxXSwiZiI6ImFiYzEyMzQ1Njc4OSJ9",
                 limit=20,
             ),
@@ -446,6 +451,7 @@ def fixtures():
                     user_scheduled_visit_count=1,
                     user_next_visit_date="2026-10-04T05:30:00Z",
                     listing_preferences={"gender_preference": "any", "sharing_type": "entire_flat"},
+                    **linked_tour,
                 ),
             ),
             "detail_rent": dump(PropertyDetail, rent_prop(2, agent=None)),
