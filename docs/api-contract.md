@@ -134,9 +134,13 @@ opens the place of that type (`visit_reminder` opens Visits).
 **Property tours.** Both `Property` and `PropertyDetail` can include `tour_id` and
 `tour_cover_pano_url` even when `virtual_tour_url` is null. All three fields allow null.
 The gallery uses only `virtual_tour_url` for playback. It hides the tour tile for a null
-or empty URL. The app ignores the ID and cover and omits them from saved property data.
-It does not call `PUT /tours/{tour_id}/property`. Linking a tour in Phase 1 does not fill
-the playback URL.
+or empty URL. The app does not call `PUT /tours/{tour_id}/property`. Linking a tour in
+Phase 1 does not fill the playback URL.
+
+`PropertyModel.toStorableJson()` omits the tour ID and cover URL from property snapshots.
+For a guest browsing Explore, the separate ETag cache can store the full response body
+in SQLite, including both fields. A `no-store` response prevents both writes and removes
+the previous response and snapshot for that query.
 
 The **Create 360 tour** card remains available to the property owner with or without a
 playback URL. It opens an outbound link without an API call.

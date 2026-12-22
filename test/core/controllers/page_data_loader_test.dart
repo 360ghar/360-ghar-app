@@ -10,10 +10,14 @@ import 'package:ghar360/core/data/models/page_state_model.dart';
 import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/data/models/unified_filter_model.dart';
 import 'package:ghar360/core/data/models/unified_property_response.dart';
+import 'package:ghar360/core/network/api_client.dart';
 import 'package:ghar360/core/network/cache_policy.dart';
+import 'package:ghar360/core/providers/network_providers.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/features/properties/application/property_filters.dart';
 import 'package:ghar360/features/properties/application/property_queries.dart';
+import 'package:ghar360/features/properties/data/datasources/properties_remote_datasource.dart';
+import '../../helpers/api_fixtures.dart';
 import '../../helpers/property_query_test_support.dart';
 
 void main() {
@@ -343,6 +347,67 @@ void main() {
           markCachePolicy(queryPage([2]), {'cache-control': 'private, no-store'});
       await h.query().load(refresh: true);
       expect(h.state().items.single.id, 2);
+      expect(await h.raw.query('cache'), isEmpty);
+    });
+    test('guest Explore caches tour metadata only in the ETag response until no-store', () async {
+      h.scope.change(null);
+      final page = asObject(apiFixture('properties')['list_page']);
+      final linked = pageItems(page).first;
+      final validators = <String?>[];
+      var noStore = false;
+      final client = ApiClient(
+        baseUrl: 'https://api.example.com',
+        etagCache: h.container.read(etagCacheProvider),
+        requestDispatcher: (method, url, {body, required headers}) async {
+          expect(headers, isNot(contains('Authorization')));
+          validators.add(headers['If-None-Match']);
+          return ApiResponse(
+            statusCode: 200,
+            headers: noStore
+                ? {'etag': '"next"', 'cache-control': 'private, no-store'}
+                : {'etag': '"tour"', 'cache-control': 'public, max-age=60'},
+            body: noStore
+                ? {
+                    ...page,
+                    'items': [linked],
+                  }
+                : page,
+          );
+        },
+      );
+      addTearDown(client.close);
+      final remote = PropertiesRemoteDatasource(client);
+      h.properties.response = (cursor) {
+        final request = h.properties.requests.last;
+        return remote.fetchProperties(
+          latitude: request.latitude,
+          longitude: request.longitude,
+          radiusKm: request.radiusKm!,
+          filters: request.filters,
+          cursor: cursor,
+          limit: request.limit,
+          useCache: request.useCache,
+        );
+      };
+
+      await h.loaded();
+      final rows = await h.raw.query('cache');
+      expect(rows, hasLength(2));
+      final response = rows.singleWhere((row) => row['etag'] == '"tour"');
+      final snapshot = rows.singleWhere((row) => row['etag'] == null);
+      expect(jsonDecode(response['value'] as String), page);
+      final saved = pageItems(jsonDecode(snapshot['value'] as String)).first;
+      expect(saved['id'], linked['id']);
+      for (final field in ['tour_id', 'tour_cover_pano_url']) {
+        expect(linked[field], isNotEmpty);
+        expect(saved, isNot(contains(field)));
+      }
+
+      noStore = true;
+      await h.query().load(refresh: true);
+      expect(validators, [null, '"tour"']);
+      expect(h.state().error, isNull);
+      expect(h.state().items.single.id, linked['id']);
       expect(await h.raw.query('cache'), isEmpty);
     });
     test('a stored page holds no phone number', () async {
