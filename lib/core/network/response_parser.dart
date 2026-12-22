@@ -1,9 +1,11 @@
+import 'package:ghar360/core/data/models/cursor_pagination.dart';
+
 /// One page of the `CursorPage` envelope: `{items, next_cursor, has_more, limit, total}`.
 ///
 /// The server always sends all five keys. `total` is null unless the request set
 /// `include_total=true`. A cursor is opaque: pass [nextCursor] back unchanged, with the same
 /// filters, and never decode it.
-class CursorPageData<T> {
+class CursorPageData<T> with CursorPagination {
   const CursorPageData({
     required this.items,
     required this.hasMore,
@@ -13,13 +15,12 @@ class CursorPageData<T> {
   });
 
   final List<T> items;
+  @override
   final String? nextCursor;
+  @override
   final bool hasMore;
   final int limit;
   final int? total;
-
-  /// True when another page can be fetched: the server says so and gave a cursor.
-  bool get hasMorePages => hasMore && (nextCursor?.isNotEmpty ?? false);
 }
 
 /// Strict readers for response bodies. A body that does not have the contract shape throws a

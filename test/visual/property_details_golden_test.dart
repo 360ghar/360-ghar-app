@@ -14,6 +14,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghar360/core/config/app_config.dart';
+import 'package:ghar360/core/controllers/auth_controller.dart';
 import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/design/app_design_theme.dart';
 import 'package:ghar360/core/providers/app_database_provider.dart';
@@ -113,6 +114,8 @@ void _case(
       ProviderScope(
         overrides: [
           imageCacheServiceProvider.overrideWithValue(images.service),
+          // A guest session: no create tour card, and no Supabase-backed authProvider.
+          signedInUserIdProvider.overrideWithValue(null),
           appDatabaseProvider.overrideWithValue(database),
           storageScopeProvider.overrideWith(() => TestVisitScope(database)),
           propertyDetailsProvider(_home.id).overrideWith(_Detail.new),

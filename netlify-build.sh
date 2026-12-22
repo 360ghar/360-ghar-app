@@ -82,7 +82,19 @@ payload = {
     "FIREBASE_PERFORMANCE": env("FIREBASE_PERFORMANCE", "false"),
     "FIREBASE_IAM": env("FIREBASE_IAM", "false"),
     "RECAPTCHA_V3_SITE_KEY": env("RECAPTCHA_V3_SITE_KEY"),
+    # Optional 360 Tours store pages. Empty hides the store buttons.
+    "TOURS_APP_STORE_URL": env("TOURS_APP_STORE_URL"),
+    "TOURS_PLAY_STORE_URL": env("TOURS_PLAY_STORE_URL"),
 }
+# A store URL that is set must be a URL that the app can show (tool/store_urls.py).
+# Else the build fails here, instead of an app with a hidden or broken store button.
+import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, "tool")
+from store_urls import bad_store_urls
+bad = bad_store_urls(payload)
+if bad:
+    raise SystemExit("Not an https URL: " + ", ".join(bad))
 with open("dart_defines.json", "w", encoding="utf-8") as f:
     json.dump(payload, f)
 print("Wrote dart_defines.json (values not printed)")

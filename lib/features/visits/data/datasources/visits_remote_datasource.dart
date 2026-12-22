@@ -1,13 +1,16 @@
 import 'package:ghar360/core/data/models/agent_model.dart';
+import 'package:ghar360/core/data/models/cursor_pagination.dart';
 import 'package:ghar360/core/data/models/visit_model.dart';
 import 'package:ghar360/core/network/api_client.dart';
 import 'package:ghar360/core/network/api_paths.dart';
 import 'package:ghar360/core/network/response_parser.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
 
-class VisitsPayload {
+class VisitsPayload with CursorPagination {
   final List<VisitModel> visits;
+  @override
   final bool hasMore;
+  @override
   final String? nextCursor;
 
   const VisitsPayload({required this.visits, required this.hasMore, this.nextCursor});
@@ -22,7 +25,6 @@ class VisitsRemoteDatasource {
   /// The longest cancel reason the backend takes (`VisitCancel.reason`): a longer one is a 422.
   static const maxReasonLength = 1000;
 
-  /// Fetches visits summary payload.
   Future<VisitsPayload> fetchVisitsSummary({String? cursor, int limit = 50}) async {
     final queryParams = <String, dynamic>{'limit': limit.clamp(1, 100).toString()};
     if (cursor != null && cursor.isNotEmpty) {

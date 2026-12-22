@@ -149,6 +149,7 @@ class AssistantController extends Notifier<AssistantState> {
   /// Changes when the shown history is replaced, so a late older page is dropped.
   /// Separate from [_generation]: a send must not cancel an older-page load.
   int _historyEpoch = 0;
+  final _olderCursors = <String>{};
   int _writeVersion = 0;
   int _messageCounter = 0;
   String? _assistantId;
@@ -162,7 +163,7 @@ class AssistantController extends Notifier<AssistantState> {
     _database = ref.watch(appDatabaseProvider);
     _scope = ref.watch(storageScopeProvider);
     ++_generation;
-    ++_historyEpoch;
+    _resetHistory();
     _initialized = false;
     _pendingPrompt = null;
     _assistantId = null;
@@ -230,6 +231,11 @@ class AssistantController extends Notifier<AssistantState> {
     }
   }
 
+  void _resetHistory() {
+    ++_historyEpoch;
+    _olderCursors.clear();
+  }
+
   Future<void> loadMessages() async {
     final id = state.conversationId;
     if (id == null || state.isStreaming) return;
@@ -244,6 +250,7 @@ class AssistantController extends Notifier<AssistantState> {
     try {
       final page = await _repository.getMessagesPage(id);
       if (!_current(generation)) return;
+      _olderCursors.clear();
       final messages = page.items;
       // The local interrupted reply stays visible when the server has not saved it.
       final local = _pendingPrompt == null ? const <ChatMessageModel>[] : state.messages;
@@ -257,7 +264,7 @@ class AssistantController extends Notifier<AssistantState> {
       state = state.copyWith(
         messages: [...messages, ...missing],
         loadStatus: ConversationLoadStatus.ready,
-        olderCursor: page.hasMore ? page.nextCursor : null,
+        olderCursor: page.nextPageCursor(),
       );
     } catch (error, stack) {
       if (!_current(generation)) return;
@@ -271,7 +278,12 @@ class AssistantController extends Notifier<AssistantState> {
   Future<void> loadOlderMessages() async {
     final id = state.conversationId;
     final cursor = state.olderCursor;
-    if (id == null || cursor == null || state.olderStatus == OlderMessagesStatus.loading) return;
+    if (id == null ||
+        cursor == null ||
+        state.loadStatus == ConversationLoadStatus.loading ||
+        state.olderStatus == OlderMessagesStatus.loading) {
+      return;
+    }
     final older = state.olderError;
     if (older is ApiException && older.code == 'INVALID_CURSOR') return loadMessages();
     final epoch = _historyEpoch;
@@ -280,14 +292,14 @@ class AssistantController extends Notifier<AssistantState> {
     try {
       final page = await _repository.getMessagesPage(id, cursor: cursor);
       if (!current()) return;
+      _olderCursors.add(cursor);
       final shown = {for (final message in state.messages) message.id};
       state = state.copyWith(
         messages: [
           ...page.items.where((message) => !shown.contains(message.id)),
           ...state.messages,
         ],
-        // A repeated cursor would loop forever; treat it as the start.
-        olderCursor: page.hasMore && page.nextCursor != cursor ? page.nextCursor : null,
+        olderCursor: page.nextPageCursor(_olderCursors),
         olderStatus: OlderMessagesStatus.idle,
       );
     } catch (error, stack) {
@@ -502,6 +514,8 @@ class AssistantController extends Notifier<AssistantState> {
     unawaited(_subscription?.cancel());
     _subscription = null;
     if (status == AssistantStreamStatus.idle) _pendingPrompt = null;
+    final missing = isConversationMissing(error);
+    if (missing) _resetHistory();
     state = state.copyWith(
       messages: [
         for (final message in state.messages)
@@ -509,9 +523,11 @@ class AssistantController extends Notifier<AssistantState> {
       ],
       streamStatus: status,
       streamError: error,
-      // An unknown or foreign conversation answers 404. The next message starts a new one on
-      // purpose, instead of the server quietly doing it.
-      conversationId: isConversationMissing(error) ? null : state.conversationId,
+      // A missing conversation starts a new thread on the next send.
+      conversationId: missing ? null : state.conversationId,
+      olderCursor: missing ? null : state.olderCursor,
+      olderStatus: missing ? OlderMessagesStatus.idle : state.olderStatus,
+      olderError: missing ? null : state.olderError,
       activeToolCalls: const {},
       draft: status == AssistantStreamStatus.idle ? state.draft : _pendingPrompt ?? state.draft,
     );
@@ -549,7 +565,7 @@ class AssistantController extends Notifier<AssistantState> {
   Future<void> startNewConversation() async {
     cancelStream();
     ++_generation;
-    ++_historyEpoch;
+    _resetHistory();
     _pendingPrompt = null;
     _initialized = true;
     state = AssistantState(loadStatus: ConversationLoadStatus.ready);

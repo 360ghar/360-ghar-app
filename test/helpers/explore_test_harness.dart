@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:ghar360/core/controllers/auth_controller.dart';
 import 'package:ghar360/core/data/models/page_state_model.dart';
 import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/data/ports/swipes_port.dart';
@@ -93,6 +94,8 @@ class ExploreTestHarness {
         ),
       ),
       swipesRepositoryProvider.overrideWithValue(swipes),
+      // A guest session; the real authProvider needs Supabase.
+      signedInUserIdProvider.overrideWithValue(null),
     ];
     container = ProviderContainer(overrides: overrides, retry: (_, _) => null);
   }

@@ -12,6 +12,8 @@ Favourite actions use `swipeHistoryProvider`; booking uses `visitsProvider` and 
 
 `TourView(url:, title:)` validates its typed URL. `TourWebView` owns native configuration, load timers, error/retry state, and generation guards. Configuration failures are caught asynchronously. Old URL callbacks cannot change the replacement page. Widget removal cancels timers and sends `window.stop()`; the platform view is released by Flutter. Background/inactive views request media pause. Optional page chrome changes do not reload the tour. Existing Kuula iframe handshake, load deadlines, late-load recovery, safe navigation, and subresource handling remain covered.
 
+Tour URLs on `tours.360ghar.com` (for example `/embed/{tourId}` and `/view/{tourId}`) load as the top-level document, not in the Kuula iframe shell (`TourUrl.usesIframeShell`). The media pause script runs only in the top-level document, so it must reach the hotspot audio and video of a 360 Tours page. Only the property owner sees the `CreateTourCard` after the media section; it opens `https://api.360ghar.com/tours/create/{propertyId}` outside the app, and it shows store buttons only for configured https store URLs.
+
 Video controllers are created only when the video sheet opens. A 20-second load deadline reports a localized retry. Closing the sheet cancels the deadline and releases an initialized or initializing native player exactly once. Background and hidden views request pause. External launch failures use a static localized message; raw exceptions, property URLs, response bodies, and titles are not logged by these paths.
 
 ## Verification

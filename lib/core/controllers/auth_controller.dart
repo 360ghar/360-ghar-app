@@ -69,6 +69,16 @@ class AuthState {
 
 final authProvider = NotifierProvider<AuthController, AuthState>(AuthController.new);
 
+/// Backend id of the signed-in user ([UserModel.id]); null for a guest or while no profile is
+/// loaded.
+///
+/// Only a fully authenticated session has an id here. Widgets that check ownership watch this one
+/// value instead of the whole [AuthState], so a profile edit or a mutation state change that keeps
+/// the same id does not rebuild them. A sign-out changes the value to null.
+final signedInUserIdProvider = Provider<int?>(
+  (ref) => ref.watch(authProvider.select((s) => s.isAuthenticated ? s.user?.id : null)),
+);
+
 /// Session state has no navigation or presentation controllers.
 class AuthController extends Notifier<AuthState> {
   late AuthRepository _auth;

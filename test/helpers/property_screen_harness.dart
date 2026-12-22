@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ghar360/core/controllers/auth_controller.dart';
 import 'package:ghar360/core/data/models/page_state_model.dart';
 import 'package:ghar360/core/design/app_design_theme.dart';
 import 'package:ghar360/core/providers/app_database_provider.dart';
@@ -60,6 +61,8 @@ class PropertyScreenHarness {
         propertiesRepositoryProvider.overrideWithValue(data.properties),
         swipesRepositoryProvider.overrideWithValue(data.swipes),
         imageCacheServiceProvider.overrideWithValue(images.service),
+        // A guest session; the real authProvider needs Supabase.
+        signedInUserIdProvider.overrideWithValue(null),
         swipeHistoryProvider.overrideWith(historyFactory ?? ScreenHistory.new),
         for (final page in PageType.values)
           propertyLocationProvider(page).overrideWith(() => QueryLocation(page)),

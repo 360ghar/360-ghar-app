@@ -668,6 +668,13 @@ const appMessages = <String, Map<String, String>>{
     'tour_unavailable_title': '360° Tour Unavailable',
     'tour_unavailable_body': 'Virtual tour could not be loaded',
     'tap_to_load_virtual_tour': 'Tap to load virtual tour',
+    // Create 360 tour (owner only)
+    'create_tour_title': 'Create a 360 tour',
+    'create_tour_body':
+        'Capture this home with the 360 Tours app. When you publish the tour, it shows on this listing.',
+    'create_tour_action': 'Create 360 tour',
+    'create_tour_app_store': 'Get 360 Tours on the App Store',
+    'create_tour_play_store': 'Get 360 Tours on Google Play',
     // Edit profile
     'name_required': 'Name is required',
     'select_your_date_of_birth': 'Select your date of birth',
@@ -1683,6 +1690,13 @@ const appMessages = <String, Map<String, String>>{
     'tour_unavailable_title': '360° टूर अनुपलब्ध',
     'tour_unavailable_body': 'वर्चुअल टूर लोड नहीं किया जा सका',
     'tap_to_load_virtual_tour': 'वर्चुअल टूर लोड करने के लिए टैप करें',
+    // Create 360 tour (owner only)
+    'create_tour_title': 'एक 360 टूर बनाएं',
+    'create_tour_body':
+        'इस घर को 360 Tours ऐप से कैप्चर करें। जब आप टूर प्रकाशित करते हैं, तो वह इस लिस्टिंग पर दिखता है।',
+    'create_tour_action': '360 टूर बनाएं',
+    'create_tour_app_store': 'App Store से 360 Tours पाएं',
+    'create_tour_play_store': 'Google Play से 360 Tours पाएं',
     // Edit profile
     'name_required': 'नाम आवश्यक है',
     'select_your_date_of_birth': 'अपनी जन्म तिथि चुनें',

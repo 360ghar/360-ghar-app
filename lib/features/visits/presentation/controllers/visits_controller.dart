@@ -168,9 +168,7 @@ class VisitsController extends Notifier<VisitsState> {
       final page = await repository.fetchVisitsSummary(limit: 25);
       if (!_active(generation) || request != _listRequest) return;
       _seenCursors.clear();
-      final cursor = page.hasMore && (page.nextCursor?.isNotEmpty ?? false)
-          ? page.nextCursor
-          : null;
+      final cursor = page.nextPageCursor();
       state = state.copyWith(
         visits: _deduplicate(page.visits),
         phase: VisitLoadPhase.content,
@@ -222,12 +220,7 @@ class VisitsController extends Notifier<VisitsState> {
           .fetchVisitsSummary(cursor: cursor, limit: 25);
       if (!_active(generation) || request != _listRequest) return;
       _seenCursors.add(cursor);
-      final next =
-          page.hasMore &&
-              (page.nextCursor?.isNotEmpty ?? false) &&
-              !_seenCursors.contains(page.nextCursor)
-          ? page.nextCursor
-          : null;
+      final next = page.nextPageCursor(_seenCursors);
       state = state.copyWith(
         visits: _deduplicate([...state.visits, ...page.visits]),
         pagePhase: VisitPagePhase.idle,

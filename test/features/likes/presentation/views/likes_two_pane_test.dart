@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghar360/core/config/app_config.dart';
+import 'package:ghar360/core/controllers/auth_controller.dart';
 import 'package:ghar360/core/data/models/page_state_model.dart';
 import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/data/ports/properties_port.dart';
@@ -67,6 +68,8 @@ void main() {
         propertiesRepositoryProvider.overrideWithValue(_DetailPort()),
         swipesRepositoryProvider.overrideWithValue(data.swipes),
         imageCacheServiceProvider.overrideWithValue(ImageTestCache().service),
+        // A guest session; the real authProvider needs Supabase.
+        signedInUserIdProvider.overrideWithValue(null),
         swipeHistoryProvider.overrideWith(ScreenHistory.new),
         visitsProvider.overrideWith(
           () => SeededVisitsController(VisitsState(phase: VisitLoadPhase.content)),

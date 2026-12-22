@@ -142,17 +142,12 @@ class AssistantHistoryController extends Notifier<AssistantHistoryState> {
         for (final item in [...(more ? state.conversations : <ConversationModel>[]), ...page.items])
           if (ids.add(item.id)) item,
       ];
-      final nextCursor = page.nextCursor;
-      final hasMore =
-          page.hasMore &&
-          nextCursor != null &&
-          nextCursor.isNotEmpty &&
-          !_seenCursors.contains(nextCursor);
+      final nextCursor = page.nextPageCursor(_seenCursors);
       state = state.copyWith(
         conversations: items,
         status: HistoryLoadStatus.ready,
-        nextCursor: hasMore ? nextCursor : null,
-        hasMore: hasMore,
+        nextCursor: nextCursor,
+        hasMore: nextCursor != null,
       );
       if (!more) await _persist();
     } catch (error, stack) {

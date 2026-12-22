@@ -142,6 +142,68 @@ void main() {
     });
   });
 
+  group('tours host', () {
+    test('toursHost is the 360 Tours web host', () {
+      expect(TourUrl.toursHost, 'tours.360ghar.com');
+      expect(TourUrl.embedHostAllowlist, contains(TourUrl.toursHost));
+      expect(TourUrl.embedHostAllowlist, isNot(contains('360ghar.com')));
+    });
+
+    test('isAllowedEmbedHost accepts tours embed and view URLs', () {
+      expect(TourUrl.isAllowedEmbedHost('https://tours.360ghar.com/embed/tour-1'), isTrue);
+      expect(TourUrl.isAllowedEmbedHost('https://tours.360ghar.com/view/tour-1'), isTrue);
+    });
+
+    test('isAllowedEmbedHost rejects lookalike hosts and the bare domain', () {
+      expect(TourUrl.isAllowedEmbedHost('https://tours.360ghar.com.evil.com/embed/x'), isFalse);
+      expect(TourUrl.isAllowedEmbedHost('https://evil-tours.360ghar.com/embed/x'), isFalse);
+      expect(TourUrl.isAllowedEmbedHost('https://360ghar.com/embed/x'), isFalse);
+      expect(TourUrl.isAllowedEmbedHost('https://www.360ghar.com/x'), isFalse);
+    });
+
+    test('isAllowedNavigation allows the tours host without an origin', () {
+      expect(TourUrl.isAllowedNavigation('https://tours.360ghar.com/embed/x'), isTrue);
+      expect(TourUrl.isAllowedNavigation('https://tours.360ghar.com.evil.com/x'), isFalse);
+    });
+
+    test('validate returns tours URLs unchanged', () {
+      const embed = 'https://tours.360ghar.com/embed/tour-1';
+      const view = 'https://tours.360ghar.com/view/tour-1';
+      expect(TourUrl.validate(embed), embed);
+      expect(TourUrl.validate(view), view);
+    });
+
+    test('isToursHost matches the tours host and its subdomains only', () {
+      expect(TourUrl.isToursHost('https://tours.360ghar.com/embed/tour-1'), isTrue);
+      expect(TourUrl.isToursHost('https://TOURS.360ghar.com/view/tour-1'), isTrue);
+      expect(TourUrl.isToursHost('https://beta.tours.360ghar.com/embed/x'), isTrue);
+      expect(TourUrl.isToursHost('https://tours.360ghar.com.evil.com/embed/x'), isFalse);
+      expect(TourUrl.isToursHost('https://evil-tours.360ghar.com/embed/x'), isFalse);
+      expect(TourUrl.isToursHost('https://360ghar.com/embed/x'), isFalse);
+      expect(TourUrl.isToursHost('https://kuula.co/share/x'), isFalse);
+    });
+  });
+
+  group('TourUrl.usesIframeShell', () {
+    test('Kuula hosts load through the iframe shell', () {
+      expect(TourUrl.usesIframeShell('https://kuula.co/share/x'), isTrue);
+      expect(TourUrl.usesIframeShell('https://cdn.kuula.co/x'), isTrue);
+    });
+
+    // The WebView pause script cannot reach media in a cross-origin iframe,
+    // so 360 Tours URLs load as the top-level document.
+    test('tours host URLs load as the top-level document', () {
+      expect(TourUrl.usesIframeShell('https://tours.360ghar.com/embed/tour-1'), isFalse);
+      expect(TourUrl.usesIframeShell('https://tours.360ghar.com/view/tour-1'), isFalse);
+      expect(TourUrl.usesIframeShell('https://beta.tours.360ghar.com/embed/x'), isFalse);
+    });
+
+    test('hosts that are not on the allowlist load directly', () {
+      expect(TourUrl.usesIframeShell('https://example.com/tour'), isFalse);
+      expect(TourUrl.usesIframeShell('https://evil.com/?q=kuula.co'), isFalse);
+    });
+  });
+
   group('TourUrl.sanitizeCssColor', () {
     test('keeps hex and falls back otherwise', () {
       expect(TourUrl.sanitizeCssColor('#fff'), '#fff');

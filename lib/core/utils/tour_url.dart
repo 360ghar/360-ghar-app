@@ -7,9 +7,16 @@ import 'dart:convert';
 class TourUrl {
   TourUrl._();
 
-  /// Host suffixes allowed for iframe embeds (Kuula and common CDNs).
-  /// Direct [loadRequest] is still limited to http(s) via [validate].
-  static const Set<String> embedHostAllowlist = {'kuula.co', 'cdn.kuula.co'};
+  /// Host of the 360 Tours web app. It serves tours at `/embed/{id}` and
+  /// `/view/{id}`. Only this host is allowed, never the bare `360ghar.com`.
+  static const String toursHost = 'tours.360ghar.com';
+
+  /// Trusted tour hosts: Kuula, its CDN, and the 360 Tours host [toursHost].
+  /// [isAllowedEmbedHost] matches each host and its subdomains, and
+  /// [isAllowedNavigation] lets the tour WebView go to them. [usesIframeShell]
+  /// selects which of them load through the iframe shell. Direct
+  /// `loadRequest` is still limited to http(s) via [validate].
+  static const Set<String> embedHostAllowlist = {'kuula.co', 'cdn.kuula.co', toursHost};
 
   /// Extracts a candidate tour URL from a String or Map in [args].
   static String? extractFromArgs(dynamic args) {
@@ -123,6 +130,24 @@ class TourUrl {
     if (isKuula(url)) return true;
     return false;
   }
+
+  /// True when the host of [url] is [toursHost] or one of its subdomains.
+  static bool isToursHost(String url) {
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null) return false;
+    final host = uri.host.toLowerCase();
+    return host == toursHost || host.endsWith('.$toursHost');
+  }
+
+  /// Whether the tour WebView loads [url] through [buildIframeEmbedHtml].
+  ///
+  /// True for allowlisted hosts except [toursHost]. A 360 Tours URL loads as
+  /// the top-level document. The 360 Tours page shows hotspot `<audio>` and
+  /// `<video>`, and the WebView pause script can reach them only in the
+  /// top-level document, not in a cross-origin iframe. Use the iframe shell
+  /// for this host only when the 360 Tours embed page accepts a pause
+  /// command from its parent.
+  static bool usesIframeShell(String url) => isAllowedEmbedHost(url) && !isToursHost(url);
 
   /// HTML-attribute-safe encoding for embedding a URL in `src="..."`.
   static String htmlAttributeEscape(String url) => htmlEscape.convert(url);

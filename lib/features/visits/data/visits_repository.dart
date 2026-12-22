@@ -164,8 +164,9 @@ class VisitsRepository {
           return visit;
         }
       }
-      cursor = page.hasMore ? page.nextCursor : null;
-    } while (cursor != null && cursor.isNotEmpty && seen.add(cursor));
+      if (cursor != null) seen.add(cursor);
+      cursor = page.nextPageCursor(seen);
+    } while (cursor != null);
     return null;
   }
 

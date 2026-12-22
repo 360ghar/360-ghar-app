@@ -47,6 +47,8 @@ jobs:
         FIREBASE_ANALYTICS: ${{ secrets.FIREBASE_ANALYTICS }}
         FIREBASE_PERFORMANCE: ${{ secrets.FIREBASE_PERFORMANCE }}
         FIREBASE_IAM: ${{ secrets.FIREBASE_IAM }}
+        TOURS_APP_STORE_URL: ${{ secrets.TOURS_APP_STORE_URL }}
+        TOURS_PLAY_STORE_URL: ${{ secrets.TOURS_PLAY_STORE_URL }}
       run: |
         set -euo pipefail
         # Secrets are injected at compile time via --dart-define-from-file.
@@ -72,12 +74,24 @@ jobs:
             "FIREBASE_ANALYTICS": env("FIREBASE_ANALYTICS", "false"),
             "FIREBASE_PERFORMANCE": env("FIREBASE_PERFORMANCE", "false"),
             "FIREBASE_IAM": env("FIREBASE_IAM", "false"),
+            # Optional 360 Tours store pages. Empty hides the store buttons.
+            "TOURS_APP_STORE_URL": env("TOURS_APP_STORE_URL"),
+            "TOURS_PLAY_STORE_URL": env("TOURS_PLAY_STORE_URL"),
         }
         required = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "GOOGLE_PLACES_API_KEY",
                     "GOOGLE_WEB_CLIENT_ID", "GOOGLE_IOS_CLIENT_ID"]
         missing = [k for k in required if not payload[k]]
         if missing:
             raise SystemExit("::error::Missing required secrets: " + ", ".join(missing))
+        # A store URL that is set must be a URL that the app can show (tool/store_urls.py).
+        # Else the build fails here, instead of an app with a hidden or broken store button.
+        import sys
+        sys.dont_write_bytecode = True
+        sys.path.insert(0, "tool")
+        from store_urls import bad_store_urls
+        bad = bad_store_urls(payload)
+        if bad:
+            raise SystemExit("::error::Not an https URL: " + ", ".join(bad))
         with open("dart_defines.json", "w", encoding="utf-8") as f:
             json.dump(payload, f)
         print("dart_defines.json written (values not printed)")

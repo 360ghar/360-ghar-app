@@ -62,6 +62,28 @@ void main() {
       verify(() => harness.repository.getMessagesPage(3, cursor: 'c1')).called(1);
     });
 
+    test('stops a multi-page cursor cycle and resets it on refresh', () async {
+      when(
+        () => harness.repository.getMessagesPage(3),
+      ).thenAnswer((_) async => MessagesPage(items: [_message(3)], hasMore: true, nextCursor: 'a'));
+      when(
+        () => harness.repository.getMessagesPage(3, cursor: 'a'),
+      ).thenAnswer((_) async => MessagesPage(items: [_message(2)], hasMore: true, nextCursor: 'b'));
+      when(
+        () => harness.repository.getMessagesPage(3, cursor: 'b'),
+      ).thenAnswer((_) async => MessagesPage(items: [_message(1)], hasMore: true, nextCursor: 'a'));
+      final controller = harness.conversation(3);
+      await controller.loadMessages();
+      await controller.loadOlderMessages();
+      await controller.loadOlderMessages();
+      expect(controller.snapshot.hasOlder, isFalse);
+      expect(controller.snapshot.messages.map((m) => m.id), ['1', '2', '3']);
+
+      await controller.loadMessages();
+      await controller.loadOlderMessages();
+      expect(controller.snapshot.olderCursor, 'b');
+    });
+
     test('an older-page failure keeps the rows and the cursor for retry', () async {
       when(() => harness.repository.getMessagesPage(3)).thenAnswer(
         (_) async => MessagesPage(items: [_message(3)], hasMore: true, nextCursor: 'c1'),
@@ -106,6 +128,49 @@ void main() {
       expect(newest, 2);
       expect(controller.snapshot.olderCursor, 'c2');
       expect(controller.snapshot.olderStatus, OlderMessagesStatus.idle);
+    });
+
+    test('a refresh blocks older requests until the new cursor is known', () async {
+      final controller = harness.conversation(3);
+      when(() => harness.repository.getMessagesPage(3)).thenAnswer(
+        (_) async => MessagesPage(items: [_message(3)], hasMore: true, nextCursor: 'old'),
+      );
+      await controller.loadMessages();
+      final page = Completer<MessagesPage>();
+      when(() => harness.repository.getMessagesPage(3)).thenAnswer((_) => page.future);
+      final pending = controller.loadMessages();
+      await controller.loadOlderMessages();
+      verifyNever(() => harness.repository.getMessagesPage(3, cursor: 'old'));
+      page.complete(MessagesPage(items: [_message(4)], hasMore: true, nextCursor: 'new'));
+      await pending;
+      expect(controller.snapshot.olderCursor, 'new');
+    });
+
+    test('a missing conversation discards pending older messages and its cursor', () async {
+      final older = Completer<MessagesPage>();
+      final stream = StreamController<AssistantFrame>();
+      addTearDown(stream.close);
+      when(() => harness.repository.getMessagesPage(3)).thenAnswer(
+        (_) async => MessagesPage(items: [_message(3)], hasMore: true, nextCursor: 'c1'),
+      );
+      when(
+        () => harness.repository.getMessagesPage(3, cursor: 'c1'),
+      ).thenAnswer((_) => older.future);
+      when(
+        () => harness.repository.streamChat(message: 'new', conversationId: 3),
+      ).thenAnswer((_) => stream.stream);
+      final controller = harness.conversation(3);
+      await controller.loadMessages();
+      final pending = controller.loadOlderMessages();
+      controller.sendMessage('new');
+      stream.addError(ApiException('Missing', code: 'NOT_FOUND', statusCode: 404));
+      await Future<void>.value();
+      older.complete(MessagesPage(items: [_message(1)], hasMore: true, nextCursor: 'c2'));
+      await pending;
+      expect(controller.snapshot.conversationId, isNull);
+      expect(controller.snapshot.olderCursor, isNull);
+      expect(controller.snapshot.olderStatus, OlderMessagesStatus.idle);
+      expect(controller.snapshot.messages.map((message) => message.content), isNot(contains('m1')));
     });
 
     test('a late older page is dropped after the history is replaced', () async {

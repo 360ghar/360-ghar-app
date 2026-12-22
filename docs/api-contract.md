@@ -130,6 +130,21 @@ opens the place of that type (`visit_reminder` opens Visits).
 `ghar360://property/{id}`, `ghar360://p/{id}` and `ghar360://360ghar.com/p/{id}`
 (`DeepLinkService.propertyPathForUri`). The backend sends no custom scheme link for this app.
 `ghar360://login-callback` is the OAuth callback and is never a property link.
+The Create 360 tour card opens outbound links for the property owner. These links are not API
+calls. The create link is `https://api.360ghar.com/tours/create/{propertyId}`
+(`ToursAppLink.createTourUri`); the OS opens the 360 Tours app or the browser. The card can also
+open the App Store and Google Play pages of the 360 Tours app. These URLs come from the
+dart-defines `TOURS_APP_STORE_URL` and `TOURS_PLAY_STORE_URL` (`AppConfig`). An empty value hides
+that button. A set value (after the trim of Dart `String.trim()`) must be an https URL with a host,
+a valid port, no user info and no whitespace or control characters: else the dart-define step of
+the Android build (`build.yml`), the iOS release (`release-ios.yml`) and the Netlify web build
+(`netlify-build.sh`) fails. The three steps share the check in `tool/store_urls.py`. Other builds
+(Maestro, local runs) do not check the value: in the app, an unsafe value hides that button
+(`ToursAppLink.storeUri`). `TourWebView` loads Kuula tour URLs in
+the iframe shell (`TourUrl.usesIframeShell`). Other valid tour URLs (http or https), including
+`tours.360ghar.com`, load directly as the top-level document, so the media pause script reaches
+their audio and video. `tours.360ghar.com` is on `TourUrl.embedHostAllowlist`, so navigation to
+it is allowed.
 
 ## Backend endpoints the app does not call
 

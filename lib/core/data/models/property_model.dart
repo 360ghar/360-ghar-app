@@ -621,6 +621,11 @@ class PropertyModel {
 
   bool get hasContact => contactNumber != null;
 
+  // Ownership
+  /// True when [userId] is the backend id of this listing's owner ([ownerId]). A guest (null
+  /// [userId]) or a listing with no owner id is never a match.
+  bool isOwnedBy(int? userId) => userId != null && ownerId != null && ownerId == userId;
+
   // User visit helpers
   bool get hasUserScheduled => userHasScheduledVisit || userNextVisitDate != null;
 }
