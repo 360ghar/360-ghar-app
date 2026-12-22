@@ -2,6 +2,15 @@
   "AgentChatRequest": {
     "extra_forbidden": true,
     "properties": {
+      "context": {
+        "nullable": true,
+        "properties": [
+          "id",
+          "slug",
+          "type"
+        ],
+        "type": "object"
+      },
       "conversation_id": {
         "nullable": true,
         "type": "integer"

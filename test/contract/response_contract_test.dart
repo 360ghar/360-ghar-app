@@ -228,6 +228,22 @@ void main() {
       ]);
     });
 
+    test('property list and detail allow a null playback URL, tour ID and cover', () {
+      const fields = ['virtual_tour_url', 'tour_id', 'tour_cover_pano_url'];
+      final fixtures = apiFixture('properties');
+      final samples = {
+        'Property': _first(fixtures['list_page']),
+        'PropertyDetail': asObject(fixtures['detail']),
+      };
+      for (final entry in samples.entries) {
+        expect(asObject(_schemas[entry.key])['nullable'], containsAll(fields));
+        expect(entry.value.keys, containsAll(fields));
+        final property = PropertyModel.fromJson(entry.value);
+        expect(property.virtualTourUrl, isNull);
+        expect(property.hasVirtualTour, isFalse);
+      }
+    });
+
     test('the price field follows the purpose', () {
       final page = UnifiedPropertyResponse.fromJson(
         asObject(apiFixture('properties')['list_page']),
