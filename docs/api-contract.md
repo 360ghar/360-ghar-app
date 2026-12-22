@@ -130,18 +130,29 @@ opens the place of that type (`visit_reminder` opens Visits).
 `ghar360://property/{id}`, `ghar360://p/{id}` and `ghar360://360ghar.com/p/{id}`
 (`DeepLinkService.propertyPathForUri`). The backend sends no custom scheme link for this app.
 `ghar360://login-callback` is the OAuth callback and is never a property link.
-The Create 360 tour card opens outbound links for the property owner. These links are not API
-calls. The create link is `https://api.360ghar.com/tours/create/{propertyId}`
-(`ToursAppLink.createTourUri`); the OS opens the 360 Tours app or the browser. The card can also
-open the App Store and Google Play pages of the 360 Tours app. These URLs come from the
+
+**Property tours.** Both `Property` and `PropertyDetail` can include `tour_id` and
+`tour_cover_pano_url` even when `virtual_tour_url` is null. All three fields allow null.
+The gallery uses only `virtual_tour_url` for playback. It hides the tour tile for a null
+or empty URL. The app ignores the ID and cover and omits them from saved property data.
+It does not call `PUT /tours/{tour_id}/property`. Linking a tour in Phase 1 does not fill
+the playback URL.
+
+The **Create 360 tour** card remains available to the property owner with or without a
+playback URL. It opens an outbound link without an API call.
+`ToursAppLink.createTourUri` builds `https://api.360ghar.com/tours/create/{propertyId}`.
+The OS opens the 360 Tours app or the browser. The card can also open the App Store and
+Google Play pages of the 360 Tours app. These URLs come from the
 dart-defines `TOURS_APP_STORE_URL` and `TOURS_PLAY_STORE_URL` (`AppConfig`). An empty value hides
 that button. A set value (after the trim of Dart `String.trim()`) must be an https URL with a host,
 a valid port, no user info and no whitespace or control characters: else the dart-define step of
 the Android build (`build.yml`), the iOS release (`release-ios.yml`) and the Netlify web build
 (`netlify-build.sh`) fails. The three steps share the check in `tool/store_urls.py`. Other builds
 (Maestro, local runs) do not check the value: in the app, an unsafe value hides that button
-(`ToursAppLink.storeUri`). `TourWebView` loads Kuula tour URLs in
-the iframe shell (`TourUrl.usesIframeShell`). Other valid tour URLs (http or https), including
+(`ToursAppLink.storeUri`).
+
+`TourWebView` loads Kuula tour URLs in the iframe shell (`TourUrl.usesIframeShell`).
+Other valid tour URLs (http or https), including
 `tours.360ghar.com`, load directly as the top-level document, so the media pause script reaches
 their audio and video. `tours.360ghar.com` is on `TourUrl.embedHostAllowlist`, so navigation to
 it is allowed.
