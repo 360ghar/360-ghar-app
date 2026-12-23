@@ -286,7 +286,7 @@ class ApiClient {
           'kind': propertyId == null ? 'Session' : 'View',
           if (propertyId != null) 'property_id': int.parse(propertyId),
           ...CampaignTouch.take(),
-        'product': 'Ghar',
+          'product': 'Ghar',
           'platform': kIsWeb
               ? 'web'
               : switch (defaultTargetPlatform) {
