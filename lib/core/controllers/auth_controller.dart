@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ghar360/core/campaign_touch.dart';
 import 'package:ghar360/core/data/models/auth_status.dart';
 import 'package:ghar360/core/data/models/user_model.dart';
 import 'package:ghar360/core/firebase/analytics_service.dart';
@@ -138,7 +139,10 @@ class AuthController extends Notifier<AuthState> {
     if (!ref.mounted) return;
     if (user?.id == _accountId && (state.user != null || state.resolving)) return;
     final generation = ++_generation;
-    if (_accountId != null && _accountId != user?.id) _passwordRequired = false;
+    if (_accountId != null && _accountId != user?.id) {
+      CampaignTouch.clear();
+      _passwordRequired = false;
+    }
     _accountId = user?.id;
     _registeredToken = null;
     _client.cancelPendingRequests();
@@ -283,6 +287,7 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<bool> signOut() async {
+    CampaignTouch.clear();
     if (state.mutation.isLoading) return false;
     final generation = ++_generation;
     _client.cancelPendingRequests();

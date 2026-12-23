@@ -806,6 +806,120 @@
       "422"
     ]
   },
+  "GET /api/v1/customers/access": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/customers/activity": {
+    "body": null,
+    "query": {
+      "days": {
+        "maximum": 365,
+        "minimum": 0
+      },
+      "kind": {},
+      "offset": {
+        "maximum": 1000000,
+        "minimum": 0
+      },
+      "product": {},
+      "uid": {
+        "maximum": 9223372036854775807
+      }
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/customers/audit": {
+    "body": null,
+    "query": {
+      "offset": {
+        "maximum": 1000000,
+        "minimum": 0
+      },
+      "uid": {
+        "maximum": 9223372036854775807
+      }
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/customers/directory": {
+    "body": null,
+    "query": {
+      "active": {},
+      "agent": {},
+      "budget": {
+        "maximum": 1000000000000,
+        "minimum": 0
+      },
+      "campaign": {},
+      "city": {},
+      "intent": {},
+      "joined_days": {
+        "maximum": 3650,
+        "minimum": 1
+      },
+      "offset": {
+        "maximum": 1000000,
+        "minimum": 0
+      },
+      "onboarded": {},
+      "platform": {},
+      "q": {},
+      "queue": {},
+      "sort": {},
+      "source": {},
+      "stage": {},
+      "verified": {}
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/customers/overview": {
+    "body": null,
+    "query": {
+      "days": {
+        "maximum": 365,
+        "minimum": 1
+      }
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/customers/profile/{uid}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/customers/reports": {
+    "body": null,
+    "query": {
+      "days": {
+        "maximum": 365,
+        "minimum": 1
+      }
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
   "GET /api/v1/dashboard/realtime": {
     "body": null,
     "query": {},
@@ -1599,6 +1713,39 @@
     "query": {},
     "responses": [
       "302",
+      "422"
+    ]
+  },
+  "GET /api/v1/operations/{section}": {
+    "body": null,
+    "query": {
+      "agent": {
+        "maximum": 9223372036854775807,
+        "minimum": 1
+      },
+      "city": {},
+      "end": {},
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      },
+      "offset": {
+        "maximum": 1000000,
+        "minimum": 0
+      },
+      "platform": {},
+      "product": {},
+      "q": {},
+      "source": {},
+      "start": {},
+      "state": {},
+      "target": {
+        "maximum": 9223372036854775807,
+        "minimum": 1
+      }
+    },
+    "responses": [
+      "200",
       "422"
     ]
   },
@@ -3300,6 +3447,30 @@
       "422"
     ]
   },
+  "POST /api/v1/customers/actions": {
+    "body": "CustomerAction",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "POST /api/v1/customers/brief/{uid}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "POST /api/v1/customers/events": {
+    "body": "Touch",
+    "query": {},
+    "responses": [
+      "204",
+      "422"
+    ]
+  },
   "POST /api/v1/data-hub/admin/scraper/{scraper_name}/trigger": {
     "body": "",
     "query": {},
@@ -3562,6 +3733,14 @@
   },
   "POST /api/v1/notifications/send/typed/user": {
     "body": "TypedUserNotification",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "POST /api/v1/operations": {
+    "body": "Operation",
     "query": {},
     "responses": [
       "200",

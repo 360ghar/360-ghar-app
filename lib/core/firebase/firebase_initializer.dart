@@ -100,13 +100,29 @@ Future<void> _showBackgroundNotification(
 
 class FirebaseInitializer {
   static bool _initialized = false;
+  static final _measurementReady = Completer<void>();
+  static bool Function(String)? _consent;
+
+  static Future<bool> allowCustomerMeasurement() async {
+    await _measurementReady.future.timeout(const Duration(seconds: 30));
+    return isFirebaseReady &&
+        RemoteConfigService.analyticsEnabled &&
+        (_consent?.call(StorageKeys.consentAnalytics) ?? false);
+  }
 
   static bool get isFirebaseEnabled => FirebaseRuntimeState.isEnabled;
   static bool get isFirebaseReady => FirebaseRuntimeState.isReady;
 
   static Future<void> init({bool Function(String)? readConsent}) async {
     if (_initialized) return;
+    try {
+      await _initialize(readConsent: readConsent);
+    } finally {
+      if (!_measurementReady.isCompleted) _measurementReady.complete();
+    }
+  }
 
+  static Future<void> _initialize({bool Function(String)? readConsent}) async {
     final config = AppConfig.isInitialized ? AppConfig.instance : null;
     final shouldInit = config?.firebaseEnabled ?? true;
     FirebaseRuntimeState.isEnabled = shouldInit;
@@ -194,6 +210,7 @@ class FirebaseInitializer {
       // Default allow until an explicit choice, as before the migration.
       bool consent(String key) => readConsent?.call(key) ?? true;
 
+      _consent = readConsent;
       final analyticsOn =
           RemoteConfigService.analyticsEnabled && consent(StorageKeys.consentAnalytics);
       final perfOn =
