@@ -268,6 +268,39 @@ void main() {
     expect(state().entries, isEmpty);
   });
 
+  test('legacy swipe drafts drop first-party media but preserve pending operations', () async {
+    final action = await pending();
+    final scope = h.container.read(storageScopeProvider);
+    final snapshot = (await h.database.readDraft(scope: scope, key: 'swipe_history_v1'))!;
+    final entry = Map<String, dynamic>.from((snapshot['entries'] as List).single as Map);
+    await h.database.writeDraft(
+      scope: scope,
+      key: 'swipe_history_v1',
+      value: {
+        ...snapshot,
+        'entries': [
+          {
+            ...entry,
+            'property': {
+              ...Map<String, dynamic>.from(entry['property'] as Map),
+              'virtual_tour_url': 'https://tours.360ghar.com/embed/old',
+              'tour_cover_pano_url': 'https://media.example.com/old.jpg',
+            },
+          },
+        ],
+      },
+    );
+    h.container.invalidate(swipeHistoryProvider);
+    await hydrate();
+    final restored = state().entries[1]!;
+    expect(restored.property.virtualTourUrl, isNull);
+    expect(restored.property.tourCoverPanoUrl, isNull);
+    expect(restored.operationId, action.operationId);
+    expect(restored.phase, SwipePhase.pending);
+    expect((await queue.list()).single.operationId, action.operationId);
+    expect(state().excluded, contains(1));
+  });
+
   test('discard keeps unresolved exclusion and survives provider reconstruction', () async {
     final action = await pending();
     expect(await history().discardPending(action), true);

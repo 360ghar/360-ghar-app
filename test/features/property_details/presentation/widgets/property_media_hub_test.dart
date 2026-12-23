@@ -10,6 +10,7 @@ import 'package:ghar360/core/data/models/property_image_model.dart';
 import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/design/paper/knife_icons.dart';
 import 'package:ghar360/core/utils/image_cache_service.dart';
+import 'package:ghar360/core/widgets/common/robust_network_image.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/property_media_hub.dart';
 import '../../../../helpers/image_test_cache.dart';
 import '../../../../helpers/knife_finders.dart';
@@ -224,13 +225,19 @@ void main() {
       );
       await tester.pump();
       expect(find.text('360° Virtual Tour'), findsOneWidget);
-      expect(
-        tester.widgetList<Image>(find.byType(Image)).any((widget) {
-          final provider = widget.image;
-          return provider is ResizeImage && provider.imageProvider == const NetworkImage(cover);
-        }),
-        isTrue,
-      );
+      final coverImage = find.byWidgetPredicate((widget) {
+        if (widget is! Image) return false;
+        final provider = widget.image;
+        return provider is ResizeImage && provider.imageProvider == const NetworkImage(cover);
+      });
+      final image = tester.widget<Image>(coverImage);
+      final context = tester.element(coverImage);
+      const frame = SizedBox();
+      expect(image.frameBuilder!(context, frame, null, false), isA<ColoredBox>());
+      expect(image.frameBuilder!(context, frame, 0, false), same(frame));
+      final fallback = image.errorBuilder!(context, StateError('revoked'), null);
+      expect(fallback, isA<RobustNetworkImage>());
+      expect((fallback as RobustNetworkImage).imageUrl, photo);
       expect(cache.displayed, contains(photo));
       expect(cache.displayed, isNot(contains(cover)));
       expect(cache.prefetched, isNot(contains(cover)));

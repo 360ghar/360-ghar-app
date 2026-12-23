@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import 'package:ghar360/core/data/models/auth_status.dart';
 import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/providers/app_database_provider.dart';
 import 'package:ghar360/core/providers/auth_providers.dart';
+import 'package:ghar360/core/providers/deep_link_provider.dart';
 import 'package:ghar360/core/providers/network_providers.dart';
 import 'package:ghar360/core/providers/pending_actions_provider.dart';
 import 'package:ghar360/core/routes/app_pages.dart';
@@ -33,12 +35,19 @@ import '../../helpers/location_test_harness.dart';
 import '../../helpers/property_screen_harness.dart' show ScreenHistory;
 import '../../helpers/visits_test_support.dart' show SeededPendingActions, SeededVisitsController;
 
+class _Links extends Fake implements AppLinks {
+  @override
+  Future<Uri?> getInitialLink() async => null;
+  @override
+  Stream<Uri> get uriLinkStream => const Stream.empty();
+}
+
 class _PublicDetail extends PropertyDetailsController {
   _PublicDetail(super.propertyId, this.initial);
-  final PropertyDetailsState initial;
+  final PropertyDetailsState Function() initial;
   void emit(PropertyDetailsState next) => state = next;
   @override
-  PropertyDetailsState build() => initial;
+  PropertyDetailsState build() => initial();
 }
 
 void main() {
@@ -57,6 +66,7 @@ void main() {
     container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
+        appLinksProvider.overrideWithValue(_Links()),
         storageScopeProvider.overrideWith(() => LocationScopeNotifier(database)),
         authProvider.overrideWith(() => auth.session),
         authRepositoryProvider.overrideWithValue(auth.repository),
@@ -68,7 +78,7 @@ void main() {
         ),
         pendingActionsProvider.overrideWith(SeededPendingActions.new),
         for (final id in [1, 42, 99])
-          propertyDetailsProvider(id).overrideWith(() => _PublicDetail(id, detail)),
+          propertyDetailsProvider(id).overrideWith(() => _PublicDetail(id, () => detail)),
       ],
     );
   });
@@ -148,6 +158,8 @@ void main() {
   group('verified property tour links', () {
     const target = 'https://tours.360ghar.com/embed/tour-42';
     const route = '/property/42?tour=1';
+    final retryTour = find.byKey(const ValueKey('qa.property_details.retry_tour'));
+    final tourFailure = find.text('Virtual tour could not be loaded');
     PropertyDetailsState listing({
       String? url = target,
       String? id = 'tour-42',
@@ -182,6 +194,82 @@ void main() {
       expect(Uri.parse(login!).queryParameters['from'], route);
     });
 
+    testWidgets('a mounted detail is reloaded before the linked tour opens', (tester) async {
+      detail = listing();
+      final previous = container.listen(propertyDetailsProvider(42), (_, _) {});
+      expect(previous.read().property!.tourId, 'tour-42');
+      detail = const PropertyDetailsState();
+      await pump(tester, route);
+      await tester.pump();
+      expect(lastWebViewController, isNull);
+      expect(previous.read().busy, isTrue);
+      const replacement = 'https://tours.360ghar.com/embed/replacement';
+      final notifier = container.read(propertyDetailsProvider(42).notifier) as _PublicDetail;
+      notifier.emit(listing(id: 'replacement', url: replacement));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(lastWebViewController!.lastLoadedUri, Uri.parse(replacement));
+      previous.close();
+      await unmount(tester);
+    });
+
+    for (final failed in [true, false]) {
+      testWidgets('another native link reopens the current tour (first failed $failed)', (
+        tester,
+      ) async {
+        detail = listing();
+        await pump(tester, '/property/42');
+        final links = container.read(deepLinkServiceProvider);
+        final uri = Uri.parse('https://360ghar.com/property/42/virtual-tour');
+        Future<void> open() async {
+          await links.handle(uri);
+          await tester.pump();
+          await tester.pump();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+        }
+
+        await open();
+        final first = lastWebViewController!;
+        expect(first.lastLoadedUri, Uri.parse(target));
+        if (failed) {
+          lastNavigationDelegate!.webResourceErrorCallback!(FakeWebResourceError());
+        } else {
+          router.pop();
+        }
+        await tester.pumpAndSettle();
+        expect(router.state.uri.toString(), route);
+        expect(retryTour, failed ? findsOneWidget : findsNothing);
+        const replacement = 'https://tours.360ghar.com/embed/new';
+        detail = listing(id: 'new', url: replacement);
+        await open();
+        expect(lastWebViewController, isNot(same(first)));
+        expect(lastWebViewController!.lastLoadedUri, Uri.parse(replacement));
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(retryTour, findsNothing);
+        await unmount(tester);
+      });
+    }
+
+    testWidgets('an embed that recovers before the frame ends cancels a delayed pop', (
+      tester,
+    ) async {
+      detail = listing();
+      await pump(tester, '/property/42');
+      router.push(tourRouteLocation(tour)!, extra: const {'popOnLoadError': true});
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      final web = lastWebViewController!;
+      web.simulateJavaScriptMessage('GharTourLoadSignal', 'failed');
+      web.simulateJavaScriptMessage('GharTourLoadSignal', 'loaded');
+      await tester.pumpAndSettle();
+      expect(find.byType(TourView), findsOneWidget);
+      expect(tourFailure, findsNothing);
+      await unmount(tester);
+    });
+
     for (final fail in [false, true]) {
       testWidgets('waits for fresh data and consumes once (load failure $fail)', (tester) async {
         detail = listing(stale: true);
@@ -206,6 +294,98 @@ void main() {
         await tester.pump();
         expect(find.byType(TourView), findsNothing);
         expect(tester.widget<PropertyDetailsView>(find.byType(PropertyDetailsView)).propertyId, 42);
+        expect(tourFailure, fail ? findsOneWidget : findsNothing);
+        expect(retryTour, fail ? findsOneWidget : findsNothing);
+        await unmount(tester);
+      });
+    }
+
+    testWidgets('timeout keeps the listing and allows repeated retries until recovery', (
+      tester,
+    ) async {
+      detail = listing();
+      await pump(tester, route);
+      await tester.pump();
+      final first = lastWebViewController!;
+      await tester.pump(const Duration(seconds: 21));
+      await tester.pumpAndSettle();
+      expect(find.byType(PropertyDetailsView), findsOneWidget);
+      expect(tourFailure, findsOneWidget);
+      expect(retryTour, findsOneWidget);
+
+      await tester.ensureVisible(retryTour);
+      await tester.tap(retryTour);
+      await tester.tap(retryTour);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(lastWebViewController, isNot(same(first)));
+      expect(lastWebViewController!.lastLoadedUri, Uri.parse(target));
+      lastNavigationDelegate!.webResourceErrorCallback!(FakeWebResourceError());
+      await tester.pumpAndSettle();
+      expect(find.byType(TourView), findsNothing);
+      expect(tourFailure, findsOneWidget);
+      expect(retryTour, findsOneWidget);
+
+      await tester.tap(retryTour);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      lastNavigationDelegate!.pageFinishedCallback!(target);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(PropertyDetailsView), findsOneWidget);
+      expect(tourFailure, findsNothing);
+      expect(retryTour, findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('the gallery can also retry a failed verified tour', (tester) async {
+      tester.view.physicalSize = const Size(800, 2600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      detail = listing();
+      await pump(tester, route);
+      await tester.pump();
+      lastNavigationDelegate!.webResourceErrorCallback!(FakeWebResourceError());
+      await tester.pumpAndSettle();
+      expect(tourFailure, findsOneWidget);
+      await tester.tap(find.text('360° Virtual Tour'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(TourView), findsOneWidget);
+      lastNavigationDelegate!.pageFinishedCallback!(target);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(tourFailure, findsNothing);
+      expect(retryTour, findsNothing);
+      await unmount(tester);
+    });
+
+    for (final change in ['account', 'unlinked', 'stale', 'replacement']) {
+      testWidgets('invalidates a failed tour retry after a change ($change)', (tester) async {
+        detail = listing();
+        await pump(tester, route);
+        await tester.pump();
+        lastNavigationDelegate!.webResourceErrorCallback!(FakeWebResourceError());
+        await tester.pumpAndSettle();
+        expect(retryTour, findsOneWidget);
+        final oldRetry = tester.widget<TextButton>(retryTour).onPressed!;
+        final notifier = container.read(propertyDetailsProvider(42).notifier) as _PublicDetail;
+        switch (change) {
+          case 'account':
+            (container.read(storageScopeProvider.notifier) as LocationScopeNotifier).change('next');
+          case 'unlinked':
+            notifier.emit(listing(id: null));
+          case 'stale':
+            notifier.emit(listing(stale: true));
+          case 'replacement':
+            notifier.emit(listing(id: 'new', url: 'https://tours.360ghar.com/embed/new'));
+        }
+        oldRetry();
+        await tester.pumpAndSettle();
+        expect(find.byType(TourView), findsNothing);
+        expect(retryTour, findsNothing);
+        expect(tourFailure, findsNothing);
         await unmount(tester);
       });
     }

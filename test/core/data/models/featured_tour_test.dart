@@ -11,8 +11,8 @@ void main() {
     'virtual_tour_url': url,
     'tour_cover_pano_url': cover,
   });
-  test('latest selection replaces, falls back, then disappears without stale cover', () {
-    for (final id in ['A', 'B', 'A', 'C', 'B', 'A', null]) {
+  test('each response exposes only its matching tour and omits it from snapshots', () {
+    for (final id in ['A', 'B', null]) {
       final property = listing(id, id == null ? null : '$host/$id');
       expect(property.hasVirtualTour, id != null);
       expect(property.galleryCover, id == null ? null : cover);
@@ -27,6 +27,8 @@ void main() {
     expect(property.galleryCover, isNull);
     expect(property.hasVirtualTour, isTrue);
     expect(property.toStorableJson()['virtual_tour_url'], external);
+    expect(PropertyModel.fromSnapshot(property.toJson()).galleryTourUrl, external);
+    expect(PropertyModel.fromSnapshot(property.toJson()).tourId, isNull);
   });
   test('bad first-party URLs and mismatched identities cannot show stale media', () {
     for (final url in [

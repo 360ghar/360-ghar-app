@@ -83,7 +83,7 @@ class AppDatabase {
 
   /// Version of the JSON shapes stored in the cache table. A row written under another version
   /// reads as a miss. Bump it with any change to a model that is cached.
-  static const cacheSchemaVersion = 2;
+  static const cacheSchemaVersion = 3;
 
   /// A draft not saved for this long is deleted when it is read.
   static const draftRetention = Duration(days: 30);

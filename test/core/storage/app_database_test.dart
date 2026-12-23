@@ -306,6 +306,20 @@ void main() {
     });
   });
 
+  test('version 2 entries containing revoked tour media are cache misses', () async {
+    final now = DateTime.now().toUtc();
+    final scope = database.activateScope(environment: 'test');
+    await database.writeCache(
+      scope: scope,
+      key: 'property:42',
+      value: {'virtual_tour_url': 'https://tours.360ghar.com/embed/old'},
+      schemaVersion: 2,
+      freshUntil: now.add(const Duration(minutes: 5)),
+      expiresAt: now.add(const Duration(days: 1)),
+    );
+    expect(await database.readCache(scope: scope, key: 'property:42'), isNull);
+  });
+
   test(
     'cache separates accounts, rejects old leases, and exposes stale content before expiry',
     () async {

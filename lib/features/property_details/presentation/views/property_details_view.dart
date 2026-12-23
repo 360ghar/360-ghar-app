@@ -37,6 +37,7 @@ import 'package:ghar360/features/properties/application/swipe_history.dart';
 import 'package:ghar360/features/property_details/presentation/controllers/property_details_controller.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/create_tour_card.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/fullscreen_photo_gallery.dart';
+import 'package:ghar360/features/property_details/presentation/widgets/illustrated_tour_link.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/property_details_amenities_grid.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/property_details_bottom_bar.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/property_details_image_gallery.dart';
@@ -52,11 +53,13 @@ class PropertyDetailsView extends ConsumerStatefulWidget {
     super.key,
     required this.propertyId,
     this.initialProperty,
+    this.onRetryTour,
     this.embedded = false,
     this.showBookingBar = true,
   });
   final int propertyId;
   final PropertyModel? initialProperty;
+  final VoidCallback? onRetryTour;
 
   /// Shown as the detail pane of a list screen: one column, no back button.
   final bool embedded;
@@ -99,7 +102,9 @@ class _PropertyDetailsViewState extends ConsumerState<PropertyDetailsView> {
       refreshing: state.busy,
       stale: state.stale,
       failure: state.failure,
+      illustration: illustratedTourFor(widget.propertyId, state, key: ObjectKey(scope)),
       onRetry: retry,
+      onRetryTour: widget.onRetryTour,
       embedded: widget.embedded,
       showBookingBar: widget.showBookingBar,
     );
@@ -113,7 +118,9 @@ class _PropertyContentView extends ConsumerStatefulWidget {
     required this.refreshing,
     required this.stale,
     required this.failure,
+    required this.illustration,
     required this.onRetry,
+    required this.onRetryTour,
     required this.embedded,
     required this.showBookingBar,
   });
@@ -122,7 +129,9 @@ class _PropertyContentView extends ConsumerStatefulWidget {
   final bool refreshing;
   final bool stale;
   final AppException? failure;
+  final IllustratedTourLink? illustration;
   final Future<void> Function() onRetry;
+  final VoidCallback? onRetryTour;
 
   final PropertyModel property;
 
@@ -490,6 +499,14 @@ class _PropertyContentViewState extends ConsumerState<_PropertyContentView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (widget.onRetryTour case final retryTour?) ...[
+          InlineRetryBanner(
+            identifier: 'qa.property_details.retry_tour',
+            message: context.l10n.text('tour_unavailable_body'),
+            onRetry: retryTour,
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
         // A failed refresh keeps the listing; the retry scrolls with it so it
         // never takes fixed space from a small screen.
         if (failure != null) ...[
@@ -531,10 +548,12 @@ class _PropertyContentViewState extends ConsumerState<_PropertyContentView> {
             key: _mediaKey,
             child: PropertyMediaHub(
               property: property,
+              onRetryTour: widget.onRetryTour,
               googleMapsApiKey: AppConfig.instance.googlePlacesApiKey,
             ),
           ),
           gap,
+          if (widget.illustration case final illustration?) ...[illustration, gap],
         ],
         // Owner only, and outside the media block so an owner with no media
         // sees it. On one column, _buildDetailSections runs in a LayoutBuilder

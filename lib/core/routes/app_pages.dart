@@ -170,7 +170,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             final id = positivePropertyId(state.pathParameters['id']);
             if (id == null) return const RouteNotFoundView();
             if (state.uri.queryParameters['tour'] == '1') {
-              return LinkedPropertyTour(key: ValueKey(id), propertyId: id);
+              final intent = state.extra is int ? state.extra as int : 0;
+              return LinkedPropertyTour(key: ValueKey((id, intent)), propertyId: id);
             }
             return PropertyDetailsView(propertyId: id);
           },

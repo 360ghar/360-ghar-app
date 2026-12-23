@@ -27,10 +27,16 @@ import 'package:video_player/video_player.dart';
 /// Horizontal media experience strip — photos, 360°, video, floor plan, street view.
 /// No eager WebViews; tours navigate to [AppRoutes.tour] like Discover.
 class PropertyMediaHub extends StatelessWidget {
-  const PropertyMediaHub({super.key, required this.property, this.googleMapsApiKey});
+  const PropertyMediaHub({
+    super.key,
+    required this.property,
+    this.googleMapsApiKey,
+    this.onRetryTour,
+  });
 
   final PropertyModel property;
   final String? googleMapsApiKey;
+  final VoidCallback? onRetryTour;
 
   /// Gallery photos only; floor plans (`image_category == 'floor_plan'`) have their own tile.
   List<String> get _images => PropertyDetailsImageGallery.imagesOf(property);
@@ -60,6 +66,7 @@ class PropertyMediaHub extends StatelessWidget {
           icon: KnifeIcon.tour,
           thumbnail: cover ?? property.mainImage,
           revocable: cover != null,
+          fallback: cover == null ? null : property.mainImage,
         ),
       );
     }
@@ -131,6 +138,8 @@ class PropertyMediaHub extends StatelessWidget {
       case _MediaKind.photos:
         _openFullscreenGallery(context, _images, 0);
       case _MediaKind.tour:
+        // A gallery retry also clears the linked-tour error on success.
+        if (onRetryTour case final retry?) return retry();
         final url = property.galleryTourUrl;
         if (url != null) {
           context.push(AppRoutes.tour, extra: url);
@@ -274,6 +283,17 @@ class _MediaExperienceCard extends StatelessWidget {
     final design = context.design;
     final text = Theme.of(context).textTheme;
     final badge = data.badge;
+    final placeholder = ColoredBox(color: design.slip);
+    final fallback = switch (data.fallback) {
+      final url? when url.isNotEmpty && url != data.thumbnail => RobustNetworkImage(
+        imageUrl: url,
+        fit: BoxFit.cover,
+        memCacheWidth: 400,
+        placeholder: placeholder,
+        errorWidget: placeholder,
+      ),
+      _ => placeholder,
+    };
     // Each thumbnail is a print with a hand-cut edge.
     final print = CutBorder(seed: 'media-${data.kind.name}', amp: 1.5);
     return Semantics(
@@ -301,24 +321,18 @@ class _MediaExperienceCard extends StatelessWidget {
                             data.thumbnail,
                             cacheWidth: 400,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => ColoredBox(color: design.slip),
+                            // Some providers never send byte progress. Keep
+                            // the placeholder until a frame is decoded.
+                            frameBuilder: (_, child, frame, _) =>
+                                frame == null ? placeholder : child,
+                            errorBuilder: (_, _, _) => fallback,
                           )
                         : RobustNetworkImage(
                             imageUrl: data.thumbnail,
                             fit: BoxFit.cover,
                             memCacheWidth: 400,
-                            placeholder: ColoredBox(color: design.slip),
-                            errorWidget: switch (data.fallback) {
-                              final url? when url.isNotEmpty && url != data.thumbnail =>
-                                RobustNetworkImage(
-                                  imageUrl: url,
-                                  fit: BoxFit.cover,
-                                  memCacheWidth: 400,
-                                  placeholder: ColoredBox(color: design.slip),
-                                  errorWidget: ColoredBox(color: design.slip),
-                                ),
-                              _ => ColoredBox(color: design.slip),
-                            },
+                            placeholder: placeholder,
+                            errorWidget: fallback,
                           ),
                   ),
                 ),

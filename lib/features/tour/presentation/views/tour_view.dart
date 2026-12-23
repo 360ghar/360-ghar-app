@@ -14,6 +14,10 @@ import 'package:ghar360/core/widgets/paper/paper_vignette.dart';
 import 'package:ghar360/core/widgets/paper/scene_header_sliver.dart';
 import 'package:go_router/go_router.dart';
 
+/// Ordinary Back returns no result. Only verified links hand a failure back
+/// to the property page for an inline retry.
+enum TourViewResult { loadFailed }
+
 /// The native WebView and its timers belong to the mounted media widget.
 class TourView extends StatelessWidget {
   const TourView({super.key, required this.url, this.title, this.popOnLoadError = false});
@@ -102,16 +106,15 @@ class TourView extends StatelessWidget {
                           child: TourWebView(
                             key: ValueKey(validated),
                             tourUrl: validated,
-                            onErrorChanged: (failed) {
-                              if (!failed || !popOnLoadError) return;
-                              WidgetsBinding.instance.addPostFrameCallback((_) {
-                                if (context.mounted &&
-                                    ModalRoute.isCurrentOf(context) == true &&
-                                    context.canPop()) {
-                                  context.pop();
-                                }
-                              });
-                            },
+                            onPersistentError: !popOnLoadError
+                                ? null
+                                : () {
+                                    if (context.mounted &&
+                                        ModalRoute.isCurrentOf(context) == true &&
+                                        context.canPop()) {
+                                      context.pop(TourViewResult.loadFailed);
+                                    }
+                                  },
                             backgroundColor: design.surface,
                             bodyBackgroundCss: dark ? '#000' : '#fff',
                             applyPageChromeStyles: true,

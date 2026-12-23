@@ -99,9 +99,11 @@ swipe exclusions. A cached summary may seed details but is not authoritative.
 
 Two version numbers apply. `AppDatabase.schemaVersion` (2) is the SQLite table
 layout. Upgrade to 2 empties the `cache` table. `AppDatabase.cacheSchemaVersion`
-(2) is the shape of the JSON in a cache row. Bump it with any change to a cached
+(3) is the shape of the JSON in a cache row. Bump it with any change to a cached
 response model. A row written under another version reads as a miss, so a 304
-never replays a body in the old shape.
+never replays a body in the old shape. Version 3 invalidates snapshots that
+could restore a revoked tour. Swipe drafts keep their pending actions and
+strip first-party playback, tour IDs and covers on read.
 
 The server marks authenticated property responses `Cache-Control: private,
 no-store` and still sends an ETag. The client honors `no-store`: such a response

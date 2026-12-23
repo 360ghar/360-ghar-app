@@ -663,6 +663,10 @@ const appMessages = <String, Map<String, String>>{
     'what_are_you_looking_for': 'What are you looking for?',
     // Tour
     'virtual_tour_title': '360° Virtual Tour',
+    'illustrated_tour_title': 'Illustrated 360° tour',
+    'illustrated_tour_body':
+        'Explore a 3D model based on this floor plan. The interiors and furniture are illustrative.',
+    'illustrated_tour_action': 'Open tour in browser',
     'fullscreen_mode': 'Fullscreen Mode',
     'loading_virtual_tour': 'Loading 360° Tour...',
     'tour_unavailable_title': '360° Tour Unavailable',
@@ -1686,6 +1690,10 @@ const appMessages = <String, Map<String, String>>{
     'what_are_you_looking_for': 'आप क्या खोज रहे हैं?',
     // Tour
     'virtual_tour_title': '360° वर्चुअल टूर',
+    'illustrated_tour_title': 'चित्रित 360° टूर',
+    'illustrated_tour_body':
+        'इस फ़्लोर प्लान पर बना 3D मॉडल देखें। सजावट और फ़र्नीचर केवल उदाहरण के लिए हैं।',
+    'illustrated_tour_action': 'ब्राउज़र में टूर खोलें',
     'fullscreen_mode': 'पूर्ण-स्क्रीन मोड',
     'loading_virtual_tour': '360° टूर लोड हो रहा है...',
     'tour_unavailable_title': '360° टूर अनुपलब्ध',

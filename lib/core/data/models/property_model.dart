@@ -353,15 +353,24 @@ class PropertyModel {
 
   Map<String, dynamic> toJson() => _$PropertyModelToJson(this);
 
+  /// Swipe drafts outlive cache versions. Apply the same revocation policy
+  /// when restoring a draft that an older app may have written.
+  factory PropertyModel.fromSnapshot(Map<String, dynamic> json) =>
+      PropertyModel.fromJson(_stripTour({...json}));
+
+  static Map<String, dynamic> _stripTour(Map<String, dynamic> json) {
+    json.remove('tour_id');
+    json.remove('tour_cover_pano_url');
+    final url = json['virtual_tour_url'];
+    if (url is String && TourUrl.isToursHost(url)) json.remove('virtual_tour_url');
+    return json;
+  }
+
   /// The copy that is safe to keep on the device: no phone number of the owner, the agent or
   /// the company. The server marks property responses `private, no-store`.
   Map<String, dynamic> toStorableJson() {
-    final json = toJson();
+    final json = _stripTour(toJson());
     json.remove('owner_contact');
-    // First-party releases can be revoked while this snapshot is offline.
-    json.remove('tour_id');
-    json.remove('tour_cover_pano_url');
-    if (TourUrl.isToursHost(virtualTourUrl ?? '')) json.remove('virtual_tour_url');
     final agentJson = json['agent'];
     if (agentJson is Map<String, dynamic>) agentJson.remove('contact_number');
     return json;
