@@ -198,12 +198,19 @@ void main() {
       await database.writePreference('language_code', 'hi');
       final raw = await databaseFactoryFfi.openDatabase(databasePath);
       await raw.insert('preferences', {'key': 'themeMode', 'value': '{invalid'});
+      await raw.insert('preferences', {'key': 'consent_analytics', 'value': '{invalid'});
       await raw.close();
 
       await reopen();
 
       expect(database.readPreference<String>('themeMode'), isNull);
       expect(database.readPreference<String>('language_code'), 'hi', reason: 'other rows load');
+      expect(database.readConsent('consent_analytics'), isFalse);
+      expect(database.readConsent('consent_performance'), isTrue);
+      await database.writePreference('consent_analytics', 'true');
+      expect(database.readConsent('consent_analytics'), isFalse);
+      await database.writePreference('consent_analytics', true);
+      expect(database.readConsent('consent_analytics'), isTrue);
       final verify = await databaseFactoryFfi.openDatabase(databasePath);
       final rows = await verify.query('preferences', where: "key = 'themeMode'");
       expect(rows.single['value'], '{invalid', reason: 'the source row is not deleted');

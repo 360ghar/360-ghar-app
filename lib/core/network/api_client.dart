@@ -281,20 +281,26 @@ class ApiClient {
 
   Future<void> _recordTouch(String? propertyId, String scope, int generation) async {
     Map<String, String> tags = const {};
+    var sessionReserved = false;
     try {
       if (!await FirebaseInitializer.allowCustomerMeasurement()) {
         CampaignTouch.clear();
         return;
       }
       _ensureCurrentRequest(scope, generation);
-      tags = CampaignTouch.reserve();
+      // Measurement must never refresh credentials or trigger sign-out.
+      final auth = _authProvider.cachedAuthHeader;
+      if (auth == null || !auth.containsKey('Authorization')) return;
       if (propertyId == null) {
-        if (_reportedScope == scope && tags.isEmpty) return;
+        if (_reportedScope == scope) return;
         _reportedScope = scope;
+        sessionReserved = true;
       }
-      final response = await post(
-        '/customers/events',
-        notifyUnauthorized: false,
+      tags = CampaignTouch.reserve();
+      final response = await _dispatchRequest(
+        'POST',
+        _buildUrl('/customers/events', null),
+        headers: {'Content-Type': 'application/json', 'Accept': 'application/json', ...auth},
         body: {
           'kind': propertyId == null ? 'Session' : 'View',
           if (propertyId != null) 'property_id': int.parse(propertyId),
@@ -311,11 +317,11 @@ class ApiClient {
       );
       if (response.statusCode >= 200 && response.statusCode < 300) {
         CampaignTouch.acknowledge(tags);
-      } else if (generation == _requestGeneration && propertyId == null) {
+      } else if (generation == _requestGeneration && sessionReserved) {
         _reportedScope = null;
       }
     } catch (_) {
-      if (generation == _requestGeneration && propertyId == null) _reportedScope = null;
+      if (generation == _requestGeneration && sessionReserved) _reportedScope = null;
       DebugLogger.debug('Customer measurement unavailable');
     } finally {
       CampaignTouch.release(tags);

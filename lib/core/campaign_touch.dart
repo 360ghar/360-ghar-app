@@ -51,7 +51,11 @@ abstract final class CampaignTouch {
 
   static Map<String, String> reserve() {
     final result = _pending;
-    if (_reserved || result == null || _expires?.isAfter(DateTime.now()) != true) return {};
+    if (_expires?.isAfter(DateTime.now()) != true) {
+      clear();
+      return {};
+    }
+    if (_reserved || result == null) return {};
     _reserved = true;
     return result;
   }
