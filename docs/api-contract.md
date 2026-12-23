@@ -141,6 +141,8 @@ can return a fallback. The app uses a cover only when an HTTPS first-party
 playback URL matches the linked ID. External providers retain their own URL.
 
 `PropertyModel.toStorableJson()` omits first-party playback, tour ID and cover URL from property snapshots.
+The revocable cover is decoded in memory on mobile and bypasses the shared
+listing photo disk cache. No prior files are deleted.
 For a guest browsing Explore, the separate ETag cache can store the full response body
 in SQLite, including both fields. A `no-store` response prevents both writes and removes
 the previous response and snapshot for that query.

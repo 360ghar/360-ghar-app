@@ -52,12 +52,14 @@ class PropertyMediaHub extends StatelessWidget {
       );
     }
     if (property.hasVirtualTour) {
+      final cover = property.galleryCover;
       tiles.add(
         _MediaTileData(
           kind: _MediaKind.tour,
           label: context.l10n.text('virtual_tour_title'),
           icon: KnifeIcon.tour,
-          thumbnail: property.galleryCover ?? property.mainImage,
+          thumbnail: cover ?? property.mainImage,
+          revocable: cover != null,
         ),
       );
     }
@@ -223,6 +225,7 @@ class _MediaTileData {
     required this.icon,
     required this.thumbnail,
     this.badge,
+    this.revocable = false,
     this.fallback,
   });
 
@@ -231,6 +234,7 @@ class _MediaTileData {
   final KnifeIcon icon;
   final String thumbnail;
   final String? badge;
+  final bool revocable;
 
   /// Shown when [thumbnail] fails to load.
   final String? fallback;
@@ -290,23 +294,32 @@ class _MediaExperienceCard extends StatelessWidget {
                   child: SizedBox(
                     height: photoHeight,
                     width: width,
-                    child: RobustNetworkImage(
-                      imageUrl: data.thumbnail,
-                      fit: BoxFit.cover,
-                      memCacheWidth: 400,
-                      placeholder: ColoredBox(color: design.slip),
-                      errorWidget: switch (data.fallback) {
-                        final url? when url.isNotEmpty && url != data.thumbnail =>
-                          RobustNetworkImage(
-                            imageUrl: url,
+                    // A release cover can be revoked. Keep it out of the
+                    // persistent cache used for ordinary listing photos.
+                    child: data.revocable
+                        ? Image.network(
+                            data.thumbnail,
+                            cacheWidth: 400,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => ColoredBox(color: design.slip),
+                          )
+                        : RobustNetworkImage(
+                            imageUrl: data.thumbnail,
                             fit: BoxFit.cover,
                             memCacheWidth: 400,
                             placeholder: ColoredBox(color: design.slip),
-                            errorWidget: ColoredBox(color: design.slip),
+                            errorWidget: switch (data.fallback) {
+                              final url? when url.isNotEmpty && url != data.thumbnail =>
+                                RobustNetworkImage(
+                                  imageUrl: url,
+                                  fit: BoxFit.cover,
+                                  memCacheWidth: 400,
+                                  placeholder: ColoredBox(color: design.slip),
+                                  errorWidget: ColoredBox(color: design.slip),
+                                ),
+                              _ => ColoredBox(color: design.slip),
+                            },
                           ),
-                        _ => ColoredBox(color: design.slip),
-                      },
-                    ),
                   ),
                 ),
                 const SizedBox(height: 8),

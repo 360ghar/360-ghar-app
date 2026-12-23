@@ -9,7 +9,9 @@ import 'package:ghar360/core/config/app_config.dart';
 import 'package:ghar360/core/data/models/property_image_model.dart';
 import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/design/paper/knife_icons.dart';
+import 'package:ghar360/core/utils/image_cache_service.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/property_media_hub.dart';
+import '../../../../helpers/image_test_cache.dart';
 import '../../../../helpers/knife_finders.dart';
 import '../../../../helpers/provider_test_app.dart';
 
@@ -195,6 +197,45 @@ void main() {
   }
 
   group('PropertyMediaHub', () {
+    testWidgets('revocable covers bypass disk caching while listing photos keep it', (
+      tester,
+    ) async {
+      const photo = 'https://example.invalid/ordinary-listing.jpg';
+      const cover = 'https://example.invalid/release-1.jpg';
+      final cache = ImageTestCache();
+      const property = PropertyModel(
+        id: 77,
+        title: 'Tour home',
+        basePrice: 3000000,
+        propertyType: PropertyType.apartment,
+        purpose: PropertyPurpose.buy,
+        mainImageUrl: photo,
+        tourId: 'T',
+        virtualTourUrl: 'https://tours.360ghar.com/embed/T',
+        tourCoverPanoUrl: cover,
+        isAvailable: true,
+        viewCount: 0,
+        likeCount: 0,
+        interestCount: 0,
+      );
+      await tester.pumpProviderApp(
+        const Scaffold(body: PropertyMediaHub(property: property)),
+        overrides: [imageCacheServiceProvider.overrideWithValue(cache.service)],
+      );
+      await tester.pump();
+      expect(find.text('360° Virtual Tour'), findsOneWidget);
+      expect(
+        tester.widgetList<Image>(find.byType(Image)).any((widget) {
+          final provider = widget.image;
+          return provider is ResizeImage && provider.imageProvider == const NetworkImage(cover);
+        }),
+        isTrue,
+      );
+      expect(cache.displayed, contains(photo));
+      expect(cache.displayed, isNot(contains(cover)));
+      expect(cache.prefetched, isNot(contains(cover)));
+    });
+
     testWidgets('renders media section header and photos tile', (tester) async {
       await pumpWidget(tester, PropertyMediaHub(property: _propertyWithGalleryImages()));
 
