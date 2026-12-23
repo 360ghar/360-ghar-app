@@ -115,7 +115,14 @@ class FirebaseInitializer {
 
   static Future<void> init({bool Function(String)? readConsent}) async {
     if (_initialized) return;
+    try {
+      await _initialize(readConsent: readConsent);
+    } finally {
+      if (!_measurementReady.isCompleted) _measurementReady.complete();
+    }
+  }
 
+  static Future<void> _initialize({bool Function(String)? readConsent}) async {
     final config = AppConfig.isInitialized ? AppConfig.instance : null;
     final shouldInit = config?.firebaseEnabled ?? true;
     FirebaseRuntimeState.isEnabled = shouldInit;
@@ -204,7 +211,6 @@ class FirebaseInitializer {
       bool consent(String key) => readConsent?.call(key) ?? true;
 
       _consent = readConsent;
-      if (!_measurementReady.isCompleted) _measurementReady.complete();
       final analyticsOn =
           RemoteConfigService.analyticsEnabled && consent(StorageKeys.consentAnalytics);
       final perfOn =

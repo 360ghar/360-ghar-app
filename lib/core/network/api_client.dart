@@ -280,13 +280,14 @@ class ApiClient {
   String? _reportedScope;
 
   Future<void> _recordTouch(String? propertyId, String scope, int generation) async {
+    Map<String, String> tags = const {};
     try {
       if (!await FirebaseInitializer.allowCustomerMeasurement()) {
         CampaignTouch.clear();
         return;
       }
       _ensureCurrentRequest(scope, generation);
-      final tags = CampaignTouch.peek();
+      tags = CampaignTouch.reserve();
       if (propertyId == null) {
         if (_reportedScope == scope && tags.isEmpty) return;
         _reportedScope = scope;
@@ -316,6 +317,8 @@ class ApiClient {
     } catch (_) {
       if (generation == _requestGeneration && propertyId == null) _reportedScope = null;
       DebugLogger.debug('Customer measurement unavailable');
+    } finally {
+      CampaignTouch.release(tags);
     }
   }
 
