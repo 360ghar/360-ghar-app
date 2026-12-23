@@ -57,7 +57,7 @@ class PropertyMediaHub extends StatelessWidget {
           kind: _MediaKind.tour,
           label: context.l10n.text('virtual_tour_title'),
           icon: KnifeIcon.tour,
-          thumbnail: property.mainImage,
+          thumbnail: property.galleryCover ?? property.mainImage,
         ),
       );
     }
@@ -129,7 +129,7 @@ class PropertyMediaHub extends StatelessWidget {
       case _MediaKind.photos:
         _openFullscreenGallery(context, _images, 0);
       case _MediaKind.tour:
-        final url = TourUrl.validate(property.virtualTourUrl);
+        final url = property.galleryTourUrl;
         if (url != null) {
           context.push(AppRoutes.tour, extra: url);
         } else {

@@ -72,7 +72,7 @@ class SwipeCardDetailsSection extends StatelessWidget {
             ],
             _ExpandableDescription(description: property.description),
             const SizedBox(height: AppSpacing.lg),
-            if (property.virtualTourUrl?.isNotEmpty == true) ...[
+            if (property.hasVirtualTour) ...[
               SectionTitle(l10n.text('virtual_tour_title')),
               _TourPreview(property: property),
               const SizedBox(height: AppSpacing.lg),
@@ -171,7 +171,7 @@ class _TourPreview extends StatelessWidget {
       label: context.l10n.text('tap_to_load_virtual_tour'),
       excludeSemantics: true,
       child: GestureDetector(
-        onTap: () => context.push(AppRoutes.tour, extra: property.virtualTourUrl),
+        onTap: () => context.push(AppRoutes.tour, extra: property.galleryTourUrl),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(AppBorderRadius.md),
           child: SizedBox(
