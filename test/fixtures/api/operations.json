@@ -2421,6 +2421,31 @@
       "422"
     ]
   },
+  "GET /api/v1/properties/landing-counts": {
+    "body": null,
+    "query": {
+      "city": {}
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/properties/locality-inventory": {
+    "body": null,
+    "query": {
+      "cursor": {},
+      "include_total": {},
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      }
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
   "GET /api/v1/properties/me": {
     "body": null,
     "query": {
