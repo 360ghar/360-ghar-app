@@ -168,6 +168,14 @@
       "422"
     ]
   },
+  "DELETE /api/v1/tours/{tour_id}/share-links/{link_id}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "204",
+      "422"
+    ]
+  },
   "DELETE /api/v1/tours/{tour_id}/worlds/{world_id}": {
     "body": null,
     "query": {},
@@ -260,6 +268,24 @@
       "422"
     ]
   },
+  "GET /api/v1/admin/tours/credits/{user_id}/ledger": {
+    "body": null,
+    "query": {
+      "cursor": {},
+      "include_total": {},
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      },
+      "period": {},
+      "reason": {}
+    },
+    "responses": [
+      "200",
+      "403",
+      "422"
+    ]
+  },
   "GET /api/v1/admin/tours/entitlements/{user_id}": {
     "body": null,
     "query": {},
@@ -317,6 +343,22 @@
     "responses": [
       "200",
       "403",
+      "422"
+    ]
+  },
+  "GET /api/v1/admin/tours/{tour_id}/preview": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/admin/tours/{tour_id}/preview/media/{resource}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
       "422"
     ]
   },
@@ -2427,6 +2469,14 @@
       "422"
     ]
   },
+  "GET /api/v1/public/tours/{tour_id}/media/{generation}/{resource}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
   "GET /api/v1/public/tours/{tour_id}/scenes": {
     "body": null,
     "query": {
@@ -2668,6 +2718,14 @@
       "422"
     ]
   },
+  "GET /api/v1/tours/{tour_id}/preview/media/{resource}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
   "GET /api/v1/tours/{tour_id}/qr-code": {
     "body": null,
     "query": {
@@ -2682,6 +2740,21 @@
     ]
   },
   "GET /api/v1/tours/{tour_id}/scenes": {
+    "body": null,
+    "query": {
+      "cursor": {},
+      "include_total": {},
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      }
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/tours/{tour_id}/share-links": {
     "body": null,
     "query": {
       "cursor": {},
@@ -3978,6 +4051,22 @@
       "422"
     ]
   },
+  "POST /api/v1/tours/{tour_id}/atlas": {
+    "body": "AtlasDraft",
+    "query": {},
+    "responses": [
+      "202",
+      "422"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/builds": {
+    "body": "",
+    "query": {},
+    "responses": [
+      "202",
+      "422"
+    ]
+  },
   "POST /api/v1/tours/{tour_id}/duplicate": {
     "body": null,
     "query": {},
@@ -4002,9 +4091,18 @@
       "422"
     ]
   },
+  "POST /api/v1/tours/{tour_id}/floor-plans/{floor_plan_id}/analyze": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "202",
+      "422"
+    ]
+  },
   "POST /api/v1/tours/{tour_id}/plan-model/confirm": {
     "body": null,
     "query": {
+      "expected_updated_at": {},
       "floor_index": {
         "maximum": 200,
         "minimum": 0
@@ -4013,6 +4111,15 @@
     "responses": [
       "200",
       "404",
+      "409",
+      "422"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/plan-model/parse": {
+    "body": "ParsePlan",
+    "query": {},
+    "responses": [
+      "200",
       "422"
     ]
   },
@@ -4065,6 +4172,30 @@
     "query": {},
     "responses": [
       "200",
+      "422"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/share-links": {
+    "body": "NewShareLink",
+    "query": {},
+    "responses": [
+      "201",
+      "422"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/staging": {
+    "body": "StageRoom",
+    "query": {},
+    "responses": [
+      "202",
+      "422"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/street-view": {
+    "body": "StreetViewPublish",
+    "query": {},
+    "responses": [
+      "201",
       "422"
     ]
   },
@@ -4450,6 +4581,14 @@
   },
   "PUT /api/v1/properties/{property_id}": {
     "body": "PropertyUpdate",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "PUT /api/v1/properties/{property_id}/featured-tour": {
+    "body": "FeaturedChoice",
     "query": {},
     "responses": [
       "200",

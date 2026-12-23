@@ -5,7 +5,7 @@ import 'package:ghar360/core/translations/app_localizations.dart';
 import 'package:ghar360/features/assistant/presentation/widgets/paper_note.dart';
 
 /// The l10n key of the line shown while one assistant tool runs. Every tool the backend registers
-/// has an entry (`tool-names.json`, 52 names); a tool with no specific line shows the generic
+/// has an entry (`tool-names.json`, 53 names); a tool with no specific line shows the generic
 /// `assistant_tool_executing`. A name this app does not know gets the generic line too.
 const toolLabelKeys = <String, String>{
   'admin_system_status': 'assistant_tool_executing',
@@ -36,6 +36,7 @@ const toolLabelKeys = <String, String>{
   'discovery_search': 'assistant_tool_searching_properties',
   'discovery_shortlist': 'assistant_tool_executing',
   'discovery_swipe': 'assistant_tool_executing',
+  'get_property_tours': 'assistant_tool_loading_tours',
   'owner_dashboard_overview': 'assistant_tool_loading_dashboard',
   'owner_leases_get': 'assistant_tool_loading_lease',
   'owner_leases_list': 'assistant_tool_loading_lease',
