@@ -100,9 +100,7 @@ class _AppEffectsState extends ConsumerState<AppEffects> with WidgetsBindingObse
   Future<void> _initializeNotifications() async {
     try {
       final database = ref.read(appDatabaseProvider);
-      await FirebaseInitializer.init(
-        readConsent: (key) => database.readPreference<bool>(key) ?? true,
-      );
+      await FirebaseInitializer.init(readConsent: database.readConsent);
       if (!mounted || !FirebaseInitializer.isFirebaseReady) return;
       PushNotificationsService.onNotificationTap = (payload) {
         if (!mounted) return;

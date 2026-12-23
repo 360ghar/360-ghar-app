@@ -194,6 +194,7 @@ class AppDatabase {
         } on FormatException catch (error, stack) {
           // The row stays on disk. The key reads as unset (its documented default) until a write
           // replaces it, so one bad row never blocks startup.
+          preferences[key] = null;
           DebugLogger.warning('Preference row is not JSON; reading it as unset', key, stack);
         }
       }
@@ -206,6 +207,9 @@ class AppDatabase {
       );
     }
   }
+
+  /// Only a genuinely absent choice uses the SDK default. Corruption fails closed.
+  bool readConsent(String key) => !_preferences.containsKey(key) || _preferences[key] == true;
 
   /// Synchronous startup reads from a snapshot hydrated before runApp.
   T? readPreference<T>(String key) {

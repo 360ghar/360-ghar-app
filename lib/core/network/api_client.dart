@@ -3,7 +3,9 @@ import 'dart:convert';
 
 import 'package:firebase_performance/firebase_performance.dart' as fp;
 import 'package:flutter/foundation.dart';
+import 'package:ghar360/core/campaign_touch.dart';
 import 'package:ghar360/core/config/app_config.dart';
+import 'package:ghar360/core/firebase/firebase_initializer.dart';
 import 'package:ghar360/core/network/api_error.dart';
 import 'package:ghar360/core/network/api_paths.dart';
 import 'package:ghar360/core/network/api_response.dart';
@@ -275,6 +277,57 @@ class ApiClient {
     }
   }
 
+  String? _reportedScope;
+
+  Future<void> _recordTouch(String? propertyId, String scope, int generation) async {
+    Map<String, String> tags = const {};
+    var sessionReserved = false;
+    try {
+      if (!await FirebaseInitializer.allowCustomerMeasurement()) {
+        CampaignTouch.clear();
+        return;
+      }
+      _ensureCurrentRequest(scope, generation);
+      // Measurement must never refresh credentials or trigger sign-out.
+      final auth = _authProvider.cachedAuthHeader;
+      if (auth == null || !auth.containsKey('Authorization')) return;
+      if (propertyId == null) {
+        if (_reportedScope == scope) return;
+        _reportedScope = scope;
+        sessionReserved = true;
+      }
+      tags = CampaignTouch.reserve();
+      final response = await _dispatchRequest(
+        'POST',
+        _buildUrl('/customers/events', null),
+        headers: {'Content-Type': 'application/json', 'Accept': 'application/json', ...auth},
+        body: {
+          'kind': propertyId == null ? 'Session' : 'View',
+          if (propertyId != null) 'property_id': int.parse(propertyId),
+          ...tags,
+          'product': 'Ghar',
+          'platform': kIsWeb
+              ? 'web'
+              : switch (defaultTargetPlatform) {
+                  TargetPlatform.android => 'android',
+                  TargetPlatform.iOS => 'ios',
+                  _ => 'other',
+                },
+        },
+      );
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        CampaignTouch.acknowledge(tags);
+      } else if (generation == _requestGeneration && sessionReserved) {
+        _reportedScope = null;
+      }
+    } catch (_) {
+      if (generation == _requestGeneration && sessionReserved) _reportedScope = null;
+      DebugLogger.debug('Customer measurement unavailable');
+    } finally {
+      CampaignTouch.release(tags);
+    }
+  }
+
   Future<ApiResponse> _makeRequest(
     String method,
     String endpoint, {
@@ -377,6 +430,16 @@ class ApiClient {
             headers: headers,
           );
           _ensureCurrentRequest(scope, generation);
+          if (headers.containsKey('Authorization') &&
+              kReleaseMode &&
+              method == 'GET' &&
+              response.statusCode == 200) {
+            final path = Uri.parse(fullEndpoint).path;
+            final property = RegExp(r'/properties/(\d+)/?$').firstMatch(path);
+            if (path.endsWith('/users/profile') || property != null) {
+              unawaited(_recordTouch(property?.group(1), scope, generation));
+            }
+          }
           responseCodeForMetric = response.statusCode;
           if (httpMetric != null) {
             try {
@@ -917,6 +980,7 @@ class ApiClient {
 
   /// Called synchronously on an account transition before any new request.
   void cancelPendingRequests() {
+    _reportedScope = null;
     _requestGeneration++;
     _inflightGets.clear();
     for (final abort in _activeRequests) {
