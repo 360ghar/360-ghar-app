@@ -2312,6 +2312,115 @@
       "422"
     ]
   },
+  "GET /api/v1/properties/cards": {
+    "body": null,
+    "query": {
+      "age_max": {
+        "maximum": 500,
+        "minimum": 0
+      },
+      "amenities": {},
+      "area_max": {
+        "maximum": 1000000,
+        "minimum": 0
+      },
+      "area_min": {
+        "maximum": 1000000,
+        "minimum": 0
+      },
+      "available_from": {},
+      "bathrooms_max": {
+        "maximum": 50,
+        "minimum": 0
+      },
+      "bathrooms_min": {
+        "maximum": 50,
+        "minimum": 0
+      },
+      "bedrooms_max": {
+        "maximum": 50,
+        "minimum": 0
+      },
+      "bedrooms_min": {
+        "maximum": 50,
+        "minimum": 0
+      },
+      "check_in": {},
+      "check_out": {},
+      "city": {},
+      "cursor": {},
+      "exclude_swiped": {},
+      "features": {},
+      "floor_number_max": {
+        "maximum": 200,
+        "minimum": -5
+      },
+      "floor_number_min": {
+        "maximum": 200,
+        "minimum": -5
+      },
+      "furnishing": {},
+      "gender_preference": {},
+      "guests": {
+        "maximum": 20,
+        "minimum": 1
+      },
+      "has_lift": {},
+      "ids": {},
+      "include_total": {},
+      "kitchen_type": {},
+      "lat": {
+        "maximum": 90,
+        "minimum": -90
+      },
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      },
+      "lng": {
+        "maximum": 180,
+        "minimum": -180
+      },
+      "locality": {},
+      "move_in": {},
+      "parking_spaces_min": {
+        "maximum": 100,
+        "minimum": 0
+      },
+      "pincode": {},
+      "price_max": {
+        "maximum": 9999999999.99,
+        "minimum": 0
+      },
+      "price_min": {
+        "maximum": 9999999999.99,
+        "minimum": 0
+      },
+      "property_type": {},
+      "purpose": {},
+      "q": {},
+      "radius": {
+        "maximum": 100,
+        "minimum": 1
+      },
+      "semantic_search": {},
+      "sharing_type": {},
+      "society_type": {},
+      "society_vibe_tags": {},
+      "sort_by": {},
+      "status": {},
+      "sub_locality": {},
+      "ventilation_type": {},
+      "windows_min": {
+        "maximum": 100,
+        "minimum": 0
+      }
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
   "GET /api/v1/properties/me": {
     "body": null,
     "query": {
