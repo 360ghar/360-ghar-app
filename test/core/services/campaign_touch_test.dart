@@ -13,9 +13,12 @@ void main() {
     CampaignTouch.acknowledge(first);
     expect(CampaignTouch.reserve(), isEmpty);
     CampaignTouch.capture(Uri.parse('https://example.org/?ref=98765-43210'));
-    expect(CampaignTouch.reserve(), isNot(contains('referral')));
-    CampaignTouch.clear();
+    final second = CampaignTouch.reserve();
+    expect(second, {'source': 'Deep link'});
     CampaignTouch.release(first);
+    expect(CampaignTouch.reserve(), isEmpty);
+    CampaignTouch.clear();
+    CampaignTouch.release(second);
     expect(CampaignTouch.reserve(), isEmpty);
   });
 }
