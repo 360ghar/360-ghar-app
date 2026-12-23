@@ -10,7 +10,7 @@ abstract final class CampaignTouch {
       final value = link.queryParameters[key == 'referral' ? 'ref' : 'utm_$key']?.trim();
       if (value != null &&
           RegExp(r'^[a-zA-Z0-9_ .+-]{1,80}$').hasMatch(value) &&
-          !RegExp(r'\d{8}').hasMatch(value)) {
+          value.replaceAll(RegExp(r'\D'), '').length < 8) {
         labels[key] = value;
       }
     }

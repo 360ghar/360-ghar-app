@@ -5,7 +5,7 @@ import 'package:firebase_performance/firebase_performance.dart' as fp;
 import 'package:flutter/foundation.dart';
 import 'package:ghar360/core/campaign_touch.dart';
 import 'package:ghar360/core/config/app_config.dart';
-import 'package:ghar360/core/firebase/remote_config_service.dart';
+import 'package:ghar360/core/firebase/firebase_initializer.dart';
 import 'package:ghar360/core/network/api_error.dart';
 import 'package:ghar360/core/network/api_paths.dart';
 import 'package:ghar360/core/network/api_response.dart';
@@ -277,15 +277,27 @@ class ApiClient {
     }
   }
 
-  Future<void> _recordTouch(String? propertyId) async {
+  String? _reportedScope;
+
+  Future<void> _recordTouch(String? propertyId, String scope, int generation) async {
     try {
+      if (!await FirebaseInitializer.allowCustomerMeasurement()) {
+        CampaignTouch.take();
+        return;
+      }
+      _ensureCurrentRequest(scope, generation);
+      final tags = CampaignTouch.take();
+      if (propertyId == null) {
+        if (_reportedScope == scope && tags.isEmpty) return;
+        _reportedScope = scope;
+      }
       await post(
         '/customers/events',
         notifyUnauthorized: false,
         body: {
           'kind': propertyId == null ? 'Session' : 'View',
           if (propertyId != null) 'property_id': int.parse(propertyId),
-          ...CampaignTouch.take(),
+          ...tags,
           'product': 'Ghar',
           'platform': kIsWeb
               ? 'web'
@@ -296,7 +308,7 @@ class ApiClient {
                 },
         },
       );
-    } on Exception {
+    } catch (_) {
       DebugLogger.debug('Customer measurement unavailable');
     }
   }
@@ -406,12 +418,11 @@ class ApiClient {
           if (headers.containsKey('Authorization') &&
               kReleaseMode &&
               method == 'GET' &&
-              response.statusCode == 200 &&
-              RemoteConfigService.analyticsEnabled) {
+              response.statusCode == 200) {
             final path = Uri.parse(fullEndpoint).path;
             final property = RegExp(r'/properties/(\d+)/?$').firstMatch(path);
             if (path.endsWith('/users/profile') || property != null) {
-              unawaited(_recordTouch(property?.group(1)));
+              unawaited(_recordTouch(property?.group(1), scope, generation));
             }
           }
           responseCodeForMetric = response.statusCode;
@@ -954,6 +965,8 @@ class ApiClient {
 
   /// Called synchronously on an account transition before any new request.
   void cancelPendingRequests() {
+    if (_reportedScope != null) CampaignTouch.take();
+    _reportedScope = null;
     _requestGeneration++;
     _inflightGets.clear();
     for (final abort in _activeRequests) {
