@@ -15,6 +15,14 @@ void main() {
     ]) {
       test(link, () => expect(DeepLinkService.propertyPathForUri(Uri.parse(link)), '/property/42'));
     }
+    for (final host in ['360ghar.com', 'www.360ghar.com']) {
+      test('verified property tour at $host ignores supplied destination and credentials', () {
+        final link = Uri.parse(
+          'https://$host/property/42/virtual-tour?url=https://other.test&token=discard#detail',
+        );
+        expect(DeepLinkService.propertyPathForUri(link), '/property/42?tour=1');
+      });
+    }
     // `ghar360` links read like https links. The scheme is also the OAuth callback scheme, so a
     // callback host never reads as a property path.
     for (final link in [
@@ -32,6 +40,17 @@ void main() {
     }
     for (final link in [
       'https://evil.example/property/42',
+      'http://360ghar.com/property/42/virtual-tour',
+      'https://360ghar.com:80/property/42/virtual-tour',
+      'https://name@360ghar.com/property/42/virtual-tour',
+      'https://360ghar.com.evil.example/property/42/virtual-tour',
+      'https://tours.360ghar.com/property/42/virtual-tour',
+      'https://360ghar.com/p/42/virtual-tour',
+      'https://360ghar.com/property/42/virtual-tour/extra',
+      'https://360ghar.com/property/0/virtual-tour',
+      'https://360ghar.com/property/abc/virtual-tour',
+      'https://360ghar.com/property/9007199254740992/virtual-tour',
+      'ghar360://property/42/virtual-tour',
       'https://360ghar.com.evil.example/p/42',
       'ftp://360ghar.com/property/42',
       'ghar360://properties/42',

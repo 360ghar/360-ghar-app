@@ -32,6 +32,7 @@ import 'package:ghar360/features/profile/presentation/views/policy_page_view.dar
 import 'package:ghar360/features/profile/presentation/views/preferences_view.dart';
 import 'package:ghar360/features/profile/presentation/views/privacy_view.dart';
 import 'package:ghar360/features/profile/presentation/views/profile_view.dart';
+import 'package:ghar360/features/property_details/presentation/views/linked_property_tour.dart';
 import 'package:ghar360/features/property_details/presentation/views/property_details_view.dart';
 import 'package:ghar360/features/splash/presentation/controllers/splash_controller.dart';
 import 'package:ghar360/features/splash/presentation/views/splash_view.dart';
@@ -167,7 +168,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           path: path,
           builder: (_, state) {
             final id = positivePropertyId(state.pathParameters['id']);
-            return id == null ? const RouteNotFoundView() : PropertyDetailsView(propertyId: id);
+            if (id == null) return const RouteNotFoundView();
+            if (state.uri.queryParameters['tour'] == '1') {
+              return LinkedPropertyTour(key: ValueKey(id), propertyId: id);
+            }
+            return PropertyDetailsView(propertyId: id);
           },
         ),
       GoRoute(
@@ -184,7 +189,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final title =
               state.uri.queryParameters['title'] ??
               (extra is Map ? extra['title']?.toString() : null);
-          return url == null ? const RouteNotFoundView() : TourView(url: url, title: title);
+          return url == null
+              ? const RouteNotFoundView()
+              : TourView(
+                  url: url,
+                  title: title,
+                  popOnLoadError: extra is Map && extra['popOnLoadError'] == true,
+                );
         },
       ),
       GoRoute(

@@ -34,19 +34,23 @@ import '../../helpers/property_screen_harness.dart' show ScreenHistory;
 import '../../helpers/visits_test_support.dart' show SeededPendingActions, SeededVisitsController;
 
 class _PublicDetail extends PropertyDetailsController {
-  _PublicDetail(super.propertyId);
+  _PublicDetail(super.propertyId, this.initial);
+  final PropertyDetailsState initial;
+  void emit(PropertyDetailsState next) => state = next;
   @override
-  PropertyDetailsState build() => const PropertyDetailsState(phase: PropertyDetailPhase.failed);
+  PropertyDetailsState build() => initial;
 }
 
 void main() {
   late AuthFormHarness auth;
+  late PropertyDetailsState detail;
   late ProviderContainer container;
   late GoRouter router;
   late LocationTestDatabase database;
   const tour = 'https://kuula.co/share/example?logo=0&autorotate=1';
   setUp(() {
     installFakeWebViewPlatform();
+    detail = const PropertyDetailsState(phase: PropertyDetailPhase.failed);
     auth = AuthFormHarness();
     database = LocationTestDatabase();
     database.preferences['has_seen_onboarding'] = true;
@@ -64,7 +68,7 @@ void main() {
         ),
         pendingActionsProvider.overrideWith(SeededPendingActions.new),
         for (final id in [1, 42, 99])
-          propertyDetailsProvider(id).overrideWith(() => _PublicDetail(id)),
+          propertyDetailsProvider(id).overrideWith(() => _PublicDetail(id, detail)),
       ],
     );
   });
@@ -140,6 +144,117 @@ void main() {
       await unmount(tester);
     });
   }
+
+  group('verified property tour links', () {
+    const target = 'https://tours.360ghar.com/embed/tour-42';
+    const route = '/property/42?tour=1';
+    PropertyDetailsState listing({
+      String? url = target,
+      String? id = 'tour-42',
+      bool stale = false,
+    }) {
+      final row = pageItems(apiFixture('properties')['list_page']).first;
+      return PropertyDetailsState(
+        phase: PropertyDetailPhase.content,
+        stale: stale,
+        property: PropertyModel.fromJson({
+          ...row,
+          'id': 42,
+          'tour_id': id,
+          'virtual_tour_url': url,
+        }),
+      );
+    }
+
+    setUp(() {
+      AppConfig.initialize(
+        overrides: {'API_BASE_URL': 'https://test.invalid', 'GOOGLE_PLACES_API_KEY': ''},
+      );
+      addTearDown(AppConfig.resetForTest);
+    });
+
+    test('mandatory setup retains only the property and tour intent', () {
+      final login = authRedirect(
+        status: AuthStatus.requiresPasswordSetup,
+        onboardingComplete: true,
+        location: Uri.parse('$route&url=https://other.test'),
+      );
+      expect(Uri.parse(login!).queryParameters['from'], route);
+    });
+
+    for (final fail in [false, true]) {
+      testWidgets('waits for fresh data and consumes once (load failure $fail)', (tester) async {
+        detail = listing(stale: true);
+        await pump(tester, route);
+        expect(lastWebViewController, isNull);
+        final notifier = container.read(propertyDetailsProvider(42).notifier) as _PublicDetail;
+        notifier.emit(listing());
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(lastWebViewController?.lastLoadedUri, Uri.parse(target));
+        if (fail) {
+          lastNavigationDelegate!.webResourceErrorCallback!(FakeWebResourceError());
+        } else {
+          router.pop();
+        }
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        notifier.emit(listing());
+        await tester.pump();
+        await tester.pump();
+        expect(find.byType(TourView), findsNothing);
+        expect(tester.widget<PropertyDetailsView>(find.byType(PropertyDetailsView)).propertyId, 42);
+        await unmount(tester);
+      });
+    }
+
+    testWidgets('signed-in entry opens a current view link once', (tester) async {
+      auth.session.initial = AuthState(status: AuthStatus.authenticated, user: profile());
+      final view = target.replaceFirst('/embed/', '/view/');
+      detail = listing(url: view);
+      await pump(tester, route);
+      await tester.pump();
+      expect(lastWebViewController?.lastLoadedUri, Uri.parse(view));
+      expect(lastWebViewController?.loadRequestCalls, 1);
+      await unmount(tester);
+    });
+
+    testWidgets('an account change before navigation cancels the handoff', (tester) async {
+      detail = const PropertyDetailsState();
+      await pump(tester, route);
+      final notifier = container.read(propertyDetailsProvider(42).notifier) as _PublicDetail;
+      notifier.emit(listing());
+      (container.read(storageScopeProvider.notifier) as LocationScopeNotifier).change('next');
+      await tester.pump();
+      await tester.pump();
+      expect(lastWebViewController, isNull);
+      await unmount(tester);
+    });
+
+    for (final key in ['absent', 'external', 'unlinked', 'mismatch', 'failed', 'query', 'editor']) {
+      testWidgets('$key falls back to the property without opening a web page', (tester) async {
+        detail = switch (key) {
+          'absent' => listing(url: null),
+          'external' => listing(url: tour),
+          'query' => listing(url: '$target?token=discard'),
+          'editor' => listing(url: 'https://tours.360ghar.com/tours/tour-42/edit'),
+          'unlinked' => listing(id: null),
+          'mismatch' => listing(id: 'other'),
+          _ => detail,
+        };
+        await pump(tester, route);
+        final notifier = container.read(propertyDetailsProvider(42).notifier) as _PublicDetail;
+        notifier.emit(listing());
+        await tester.pump();
+        await tester.pump();
+        expect(lastWebViewController, isNull);
+        expect(tester.widget<PropertyDetailsView>(find.byType(PropertyDetailsView)).propertyId, 42);
+        await unmount(tester);
+      });
+    }
+  });
 
   testWidgets('guest can open a validated tour from extra and cold reconstruction', (tester) async {
     await pump(tester, '/tour', extra: {'url': tour, 'title': 'Public tour'});

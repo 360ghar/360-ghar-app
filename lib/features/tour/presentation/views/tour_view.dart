@@ -16,7 +16,8 @@ import 'package:go_router/go_router.dart';
 
 /// The native WebView and its timers belong to the mounted media widget.
 class TourView extends StatelessWidget {
-  const TourView({super.key, required this.url, this.title});
+  const TourView({super.key, required this.url, this.title, this.popOnLoadError = false});
+  final bool popOnLoadError;
   final String url;
   final String? title;
   void _back(BuildContext context) {
@@ -101,6 +102,16 @@ class TourView extends StatelessWidget {
                           child: TourWebView(
                             key: ValueKey(validated),
                             tourUrl: validated,
+                            onErrorChanged: (failed) {
+                              if (!failed || !popOnLoadError) return;
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (context.mounted &&
+                                    ModalRoute.isCurrentOf(context) == true &&
+                                    context.canPop()) {
+                                  context.pop();
+                                }
+                              });
+                            },
                             backgroundColor: design.surface,
                             bodyBackgroundCss: dark ? '#000' : '#fff',
                             applyPageChromeStyles: true,

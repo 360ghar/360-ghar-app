@@ -108,6 +108,13 @@ class DeepLinkService {
     } else if (scheme == 'https' || scheme == 'http') {
       if (host != '360ghar.com' && host != 'www.360ghar.com') return null;
       if (uri.hasPort && uri.port != 443 && uri.port != 80) return null;
+      // The OS also claims the site's /property/:id/virtual-tour page.
+      // Keep the number and the intent only. Never forward a supplied URL.
+      if (scheme == 'https' && uri.port == 443) {
+        final match = RegExp(r'^/property/([0-9]+)/virtual-tour$').firstMatch(uri.path);
+        final id = positivePropertyId(match?.group(1));
+        if (id != null) return '/property/$id?tour=1';
+      }
       path = uri.path;
     } else {
       return null;
