@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:ghar360/core/campaign_touch.dart';
 import 'package:ghar360/core/routes/app_routes.dart';
 import 'package:ghar360/core/routes/route_policy.dart';
 import 'package:ghar360/core/utils/debug_logger.dart';
@@ -77,7 +78,10 @@ class DeepLinkService {
       return;
     }
     final path = propertyPathForUri(uri);
-    if (path != null) navigate(path);
+    if (path != null) {
+      CampaignTouch.capture(uri);
+      navigate(path);
+    }
   }
 
   static bool isOAuthCallback(Uri uri) =>

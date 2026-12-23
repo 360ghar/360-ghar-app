@@ -3,7 +3,9 @@ import 'dart:convert';
 
 import 'package:firebase_performance/firebase_performance.dart' as fp;
 import 'package:flutter/foundation.dart';
+import 'package:ghar360/core/campaign_touch.dart';
 import 'package:ghar360/core/config/app_config.dart';
+import 'package:ghar360/core/firebase/remote_config_service.dart';
 import 'package:ghar360/core/network/api_error.dart';
 import 'package:ghar360/core/network/api_paths.dart';
 import 'package:ghar360/core/network/api_response.dart';
@@ -275,6 +277,30 @@ class ApiClient {
     }
   }
 
+  Future<void> _recordTouch(String? propertyId) async {
+    try {
+      await post(
+        '/customers/events',
+        notifyUnauthorized: false,
+        body: {
+          'kind': propertyId == null ? 'Session' : 'View',
+          if (propertyId != null) 'property_id': int.parse(propertyId),
+          ...CampaignTouch.take(),
+        'product': 'Ghar',
+          'platform': kIsWeb
+              ? 'web'
+              : switch (defaultTargetPlatform) {
+                  TargetPlatform.android => 'android',
+                  TargetPlatform.iOS => 'ios',
+                  _ => 'other',
+                },
+        },
+      );
+    } on Exception {
+      DebugLogger.debug('Customer measurement unavailable');
+    }
+  }
+
   Future<ApiResponse> _makeRequest(
     String method,
     String endpoint, {
@@ -377,6 +403,17 @@ class ApiClient {
             headers: headers,
           );
           _ensureCurrentRequest(scope, generation);
+          if (headers.containsKey('Authorization') &&
+              kReleaseMode &&
+              method == 'GET' &&
+              response.statusCode == 200 &&
+              RemoteConfigService.analyticsEnabled) {
+            final path = Uri.parse(fullEndpoint).path;
+            final property = RegExp(r'/properties/(\d+)/?$').firstMatch(path);
+            if (path.endsWith('/users/profile') || property != null) {
+              unawaited(_recordTouch(property?.group(1)));
+            }
+          }
           responseCodeForMetric = response.statusCode;
           if (httpMetric != null) {
             try {
