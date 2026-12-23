@@ -282,16 +282,16 @@ class ApiClient {
   Future<void> _recordTouch(String? propertyId, String scope, int generation) async {
     try {
       if (!await FirebaseInitializer.allowCustomerMeasurement()) {
-        CampaignTouch.take();
+        CampaignTouch.clear();
         return;
       }
       _ensureCurrentRequest(scope, generation);
-      final tags = CampaignTouch.take();
+      final tags = CampaignTouch.peek();
       if (propertyId == null) {
         if (_reportedScope == scope && tags.isEmpty) return;
         _reportedScope = scope;
       }
-      await post(
+      final response = await post(
         '/customers/events',
         notifyUnauthorized: false,
         body: {
@@ -308,7 +308,13 @@ class ApiClient {
                 },
         },
       );
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        CampaignTouch.acknowledge(tags);
+      } else if (generation == _requestGeneration && propertyId == null) {
+        _reportedScope = null;
+      }
     } catch (_) {
+      if (generation == _requestGeneration && propertyId == null) _reportedScope = null;
       DebugLogger.debug('Customer measurement unavailable');
     }
   }
@@ -965,7 +971,6 @@ class ApiClient {
 
   /// Called synchronously on an account transition before any new request.
   void cancelPendingRequests() {
-    if (_reportedScope != null) CampaignTouch.take();
     _reportedScope = null;
     _requestGeneration++;
     _inflightGets.clear();

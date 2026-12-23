@@ -5,6 +5,16 @@ abstract final class CampaignTouch {
   static DateTime? _expires;
 
   static void capture(Uri link) {
+    try {
+      _capture(link);
+    } on FormatException {
+      // A malformed query must never block navigation.
+    } on ArgumentError {
+      // Invalid percent escapes are not campaign labels.
+    }
+  }
+
+  static void _capture(Uri link) {
     final labels = <String, String>{};
     for (final key in ['source', 'medium', 'campaign', 'term', 'content', 'referral']) {
       final value = link.queryParameters[key == 'referral' ? 'ref' : 'utm_$key']?.trim();
@@ -19,9 +29,17 @@ abstract final class CampaignTouch {
     _expires = DateTime.now().add(const Duration(minutes: 30));
   }
 
-  static Map<String, String> take() {
-    final result = _pending;
+  static void clear() {
     _pending = null;
+    _expires = null;
+  }
+
+  static void acknowledge(Map<String, String> sent) {
+    if (identical(sent, _pending)) clear();
+  }
+
+  static Map<String, String> peek() {
+    final result = _pending;
     if (result == null || _expires?.isAfter(DateTime.now()) != true) return {};
     return result;
   }
