@@ -1,9 +1,8 @@
-import 'dart:math';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ghar360/core/bootstrap/provider_policy.dart';
 import 'package:ghar360/core/utils/formatters.dart';
+import 'package:ghar360/features/tools/annuity.dart';
 
 class LoanEligibilityResult {
   const LoanEligibilityResult({
@@ -121,9 +120,7 @@ class LoanEligibilityController extends Notifier<LoanEligibilityState> {
       return;
     }
     final years = (60 - age).clamp(5, 30);
-    final rate = state.interestRate / 12 / 100;
-    final factor = pow(1 + rate, years * 12);
-    final principal = maxEmi * (factor - 1) / (rate * factor);
+    final principal = maxEmi * annuityFactor(state.interestRate, years * 12);
     if (!principal.isFinite || principal < 0) {
       state = state.copyWith(validationKey: 'please_enter_valid_amounts');
       return;

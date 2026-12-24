@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ghar360/features/tools/presentation/controllers/emi_calculator_controller.dart';
+import 'package:ghar360/features/tools/presentation/controllers/loan_eligibility_controller.dart';
 
 void main() {
   late ProviderContainer container;
@@ -401,7 +402,7 @@ void main() {
     test('an absurd interest rate is rejected by the non-finite guard', () {
       final controller = createController();
       controller.updateInputs(principal: '5000000');
-      controller.updateInputs(rate: '1e308'); // pow() overflows -> NaN
+      controller.updateInputs(rate: '1e308'); // The monthly payment overflows.
       controller.updateInputs(tenure: '20');
 
       controller.calculate();
@@ -428,6 +429,52 @@ void main() {
     });
 
     // ── The EMI formula itself is correct and must stay that way ──────────
+
+    test('tenure in years is capped before conversion to months can overflow', () {
+      final controller = createController();
+      for (final years in ['51', '4611686018427387905', '9223372036854775807']) {
+        controller.updateInputs(principal: '1000000', rate: '8.5', tenure: years);
+        controller.calculate();
+        expect(readState().result, isNull);
+        expect(readState().validationField, 'tenure');
+      }
+    });
+
+    test('a positive rate never pays back less than principal across supported months', () {
+      final controller = createController()..setTenureInYears(false);
+      for (var months = 1; months <= EmiCalculatorController.maxTenureMonths; months++) {
+        var previous = 0.0;
+        for (final rate in ['1e-18', '0.000000000001', '1e-9', '0.01', '8.5', '20']) {
+          controller.updateInputs(principal: '1000000', rate: rate, tenure: '$months');
+          controller.calculate();
+          final result = readState().result!;
+          expect(result.totalInterest, greaterThanOrEqualTo(0));
+          expect(result.monthlyEmi, greaterThanOrEqualTo(previous));
+          previous = result.monthlyEmi;
+        }
+      }
+    });
+
+    test('an eligible loan returns to the same monthly payment', () {
+      container.listen(loanEligibilityProvider, (_, _) {});
+      final eligibility = container.read(loanEligibilityProvider.notifier);
+      final emi = createController();
+      for (final age in [18, 30, 39, 52, 60, 80]) {
+        eligibility.updateInputs(income: '80000', age: '$age', existingEmi: '2000');
+        for (final rate in [1e-12, 0.01, 7.5, 11.25, 25.0]) {
+          eligibility.setInterestRate(rate);
+          eligibility.calculate();
+          final result = container.read(loanEligibilityProvider).result!;
+          emi.updateInputs(
+            principal: '${result.maxLoanAmount}',
+            rate: '$rate',
+            tenure: '${result.maxTenure}',
+          );
+          emi.calculate();
+          expect(readState().monthlyEmi, closeTo(result.eligibleEmi, 1e-7));
+        }
+      }
+    });
 
     test('EMI matches P*r*(1+r)^n / ((1+r)^n - 1) exactly', () {
       final controller = createController();

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ghar360/core/bootstrap/provider_policy.dart';
 import 'package:ghar360/core/utils/formatters.dart';
+import 'package:ghar360/features/tools/annuity.dart';
 
 class EmiCalculatorResult {
   const EmiCalculatorResult({
@@ -93,16 +94,17 @@ class EmiCalculatorController extends Notifier<EmiCalculatorState> {
       );
       return;
     }
-    final months = state.tenureInYears ? tenure * 12 : tenure;
-    if (months <= 0 || months > maxTenureMonths) {
+    // Check the cap before converting years to avoid integer overflow.
+    final monthsPerUnit = state.tenureInYears ? 12 : 1;
+    if (tenure > maxTenureMonths ~/ monthsPerUnit) {
       state = state.copyWith(validationKey: 'tenure_max_years', validationField: 'tenure');
       return;
     }
-    final monthlyRate = annualRate / 12 / 100;
-    final factor = pow(1 + monthlyRate, months);
-    final emi = principal * monthlyRate * factor / (factor - 1);
-    final total = emi * months;
-    if (!emi.isFinite || !total.isFinite) {
+    final months = tenure * monthsPerUnit;
+    final emi = principal / annuityFactor(annualRate, months);
+    // At near-zero rates, floating-point rounding can lose the last cent.
+    final total = max(principal, emi * months);
+    if (!Formatters.isPositiveFinite(emi) || !total.isFinite) {
       state = state.copyWith(validationKey: 'please_enter_valid_amounts');
       return;
     }
