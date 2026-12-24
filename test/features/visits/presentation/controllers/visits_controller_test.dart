@@ -305,6 +305,53 @@ void main() {
       ),
     ).called(1);
   });
+  for (final change in ['booking', 'cancellation', 'reconciliation']) {
+    test('a $change replaces a list load that started before it', () async {
+      await load([visitFixture()]);
+      final booked = visitFixture(id: 2);
+      final cancelled = visitFixture(status: VisitStatus.cancelled);
+      final action = PendingAction(
+        operationId: 'op',
+        scopeKey: null,
+        kind: 'visit',
+        payload: const {},
+        createdAt: DateTime.utc(2024),
+        status: PendingActionStatus.needsReconciliation,
+      );
+      when(
+        () => repo.scheduleVisit(
+          propertyId: 100,
+          scheduledDate: any(named: 'scheduledDate'),
+          specialRequirements: null,
+        ),
+      ).thenAnswer((_) async => VisitConfirmed(booked));
+      when(() => repo.cancelVisit(1, reason: 'reason')).thenAnswer((_) async => cancelled);
+      when(() => repo.reconcile(action)).thenAnswer((_) async => booked);
+      final before = Completer<VisitsPayload>();
+      when(() => repo.fetchVisitsSummary(cursor: null, limit: 25)).thenAnswer((_) => before.future);
+      final refresh = getController().refreshVisits();
+
+      final changed = change == 'cancellation' ? [cancelled] : [booked, visitFixture()];
+      when(
+        () => repo.fetchVisitsSummary(cursor: null, limit: 25),
+      ).thenAnswer((_) async => VisitsPayload(visits: changed, hasMore: false));
+      switch (change) {
+        case 'booking':
+          await getController().bookVisit(100, DateTime.now().add(const Duration(days: 1)));
+        case 'cancellation':
+          await getController().cancelVisit(1, reason: 'reason');
+        default:
+          await getController().reconcile(action);
+      }
+      before.complete(VisitsPayload(visits: [visitFixture()], hasMore: false));
+      await refresh;
+      await settle();
+
+      expect(state().visits.map((v) => v.id), changed.map((v) => v.id));
+      expect(state().visits.first.status, changed.first.status);
+      expect(state().phase, VisitLoadPhase.content);
+    });
+  }
   test('booking failure does not replace screen failure or discard visits', () async {
     await load([visitFixture()]);
     when(

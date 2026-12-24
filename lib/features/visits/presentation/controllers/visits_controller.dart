@@ -203,6 +203,13 @@ class VisitsController extends Notifier<VisitsState> {
   }
 
   Future<void> refreshVisits() => loadVisits();
+
+  /// The answer of a load that started before a change can lack it, so a new load replaces it.
+  void _reloadAfterChange() {
+    _listInFlight = false;
+    unawaited(loadVisits());
+  }
+
   Future<void> loadMoreVisits() async {
     final cursor = state.nextCursor;
     if (!_signedIn ||
@@ -306,7 +313,7 @@ class VisitsController extends Notifier<VisitsState> {
     state = state.copyWith(booking: AsyncData(result));
     if (result is VisitConfirmed) {
       state = state.copyWith(visits: _deduplicate([result.visit, ...state.visits]));
-      unawaited(loadVisits());
+      _reloadAfterChange();
     }
     return result;
   }
@@ -363,7 +370,7 @@ class VisitsController extends Notifier<VisitsState> {
         ],
         mutations: {...state.mutations, id: const AsyncData(true)},
       );
-      unawaited(loadVisits());
+      _reloadAfterChange();
       return true;
     } catch (error, stack) {
       if (_active(generation)) {
@@ -379,7 +386,9 @@ class VisitsController extends Notifier<VisitsState> {
     final generation = _generation;
     final visit = await ref.read(visitsRepositoryProvider).reconcile(action);
     if (!_active(generation)) return false;
-    if (visit != null) state = state.copyWith(visits: _deduplicate([visit, ...state.visits]));
-    return visit != null;
+    if (visit == null) return false;
+    state = state.copyWith(visits: _deduplicate([visit, ...state.visits]));
+    _reloadAfterChange();
+    return true;
   }
 }
