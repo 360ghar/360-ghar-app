@@ -390,6 +390,7 @@
     "discovery_search",
     "discovery_shortlist",
     "discovery_swipe",
+    "get_property_tours",
     "owner_dashboard_overview",
     "owner_leases_get",
     "owner_leases_list",

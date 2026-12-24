@@ -1,10 +1,9 @@
 """Check the 360 Tours store URLs of a dart-define payload before a build.
 
 A store URL that is set must be an https URL with a host, a valid port, no user
-info and no whitespace or control character. The app shows a store button only
-for such a value (`TourUrl.validate` in lib/core/utils/tour_url.dart and
-`ToursAppLink.storeUri` in lib/core/utils/tours_app_link.dart). An empty value
-hides the button and is not an error.
+info and no whitespace or control character. This build-time check is
+stricter than ToursAppLink.storeUri at runtime. Dart can normalize whitespace
+that this check rejects. An empty value hides the button and is valid.
 
 The callers run `python3 - <<'PY'` from the app root and import this file:
 .github/workflows/build.yml, .github/workflows/release-ios.yml and

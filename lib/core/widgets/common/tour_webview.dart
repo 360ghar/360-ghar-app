@@ -28,6 +28,9 @@ class TourWebView extends StatefulWidget {
   final ValueChanged<bool>? onLoadingChanged;
   final ValueChanged<bool>? onErrorChanged;
 
+  /// Used by verified links that return to the listing on a lasting failure.
+  final VoidCallback? onPersistentError;
+
   const TourWebView({
     super.key,
     required this.tourUrl,
@@ -38,6 +41,7 @@ class TourWebView extends StatefulWidget {
     this.showDefaultError = true,
     this.onLoadingChanged,
     this.onErrorChanged,
+    this.onPersistentError,
   });
 
   @override
@@ -232,7 +236,19 @@ class _TourWebViewState extends State<TourWebView> with WidgetsBindingObserver {
     if (!mounted) return;
     if (_hasError == value) return;
     setState(() => _hasError = value);
-    widget.onErrorChanged?.call(value);
+    _notifyError(value);
+  }
+
+  void _notifyError(bool failed) {
+    widget.onErrorChanged?.call(failed);
+    if (!failed || widget.onPersistentError == null) return;
+    final generation = _loadGeneration;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // A late embed load can recover in the same frame as the watchdog.
+      if (mounted && generation == _loadGeneration && _hasError) {
+        widget.onPersistentError?.call();
+      }
+    });
   }
 
   void _initialize() {
@@ -250,7 +266,7 @@ class _TourWebViewState extends State<TourWebView> with WidgetsBindingObserver {
       _isLoading = false;
       _hasError = true;
       widget.onLoadingChanged?.call(false);
-      widget.onErrorChanged?.call(true);
+      _notifyError(true);
       return;
     }
 
@@ -357,7 +373,7 @@ class _TourWebViewState extends State<TourWebView> with WidgetsBindingObserver {
       _isLoading = false;
       _hasError = true;
       widget.onLoadingChanged?.call(false);
-      widget.onErrorChanged?.call(true);
+      _notifyError(true);
     }
   }
 

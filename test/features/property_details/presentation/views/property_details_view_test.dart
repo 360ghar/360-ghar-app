@@ -24,9 +24,11 @@ import 'package:ghar360/features/property_details/presentation/controllers/prope
 import 'package:ghar360/features/property_details/presentation/views/property_details_view.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/create_tour_card.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/fullscreen_photo_gallery.dart';
+import 'package:ghar360/features/property_details/presentation/widgets/illustrated_tour_link.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/property_details_section_nav.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/property_media_hub.dart';
 import 'package:ghar360/features/visits/presentation/controllers/visits_controller.dart';
+import '../../../../helpers/api_fixtures.dart';
 import '../../../../helpers/knife_finders.dart';
 import '../../../../helpers/profile_test_harness.dart' show ProfileTestSession, profile;
 import '../../../../helpers/provider_test_app.dart';
@@ -146,14 +148,14 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpProviderApp(
-      PropertyDetailsView(propertyId: 100, initialProperty: seed, embedded: embedded),
+      PropertyDetailsView(propertyId: detail.propertyId, initialProperty: seed, embedded: embedded),
       textScale: textScale,
       locale: locale,
       theme: theme,
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
         storageScopeProvider.overrideWith(() => scope),
-        propertyDetailsProvider(100).overrideWith(() => detail),
+        propertyDetailsProvider(detail.propertyId).overrideWith(() => detail),
         swipeHistoryProvider.overrideWith(() => swipes),
         visitsProvider.overrideWith(() => visits),
         pendingActionsProvider.overrideWith(SeededPendingActions.new),
@@ -163,6 +165,116 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 2));
   }
+
+  group('illustrated tour links', () {
+    const cloud = 'https://res.cloudinary.com/ddbhzlzy1/image/upload';
+    const path = '360ghar/360ghar/seed/hc_properties';
+    const godrej = '$path/00142-godrej-air-sector-85-2bhk-apartment';
+    const escala = '$path/00123-m3m-escala-sector-67-3bhk-apartment';
+    PropertyModel listing(int id, [Map<String, dynamic> changes = const {}]) =>
+        PropertyModel.fromJson({
+          ...fullPropertyJson,
+          'id': id,
+          'status': 'available',
+          'city': 'Gurugram',
+          'property_type': 'apartment',
+          if (id == 114) ...{
+            'title': 'Godrej Air — 2BHK Apartment in Sector 85',
+            'locality': 'Sector 85',
+            'bedrooms': 2,
+            'area_sqft': 1135,
+            'floor_plan_url': '$cloud/v1782286211/$godrej/floor_plan.jpg',
+            'main_image_url': '$cloud/v1782286211/$godrej/listing_images/living_room.jpg',
+          } else ...{
+            'title': 'M3M Escala — 3BHK Apartment in Sector 67',
+            'locality': 'Sector 67',
+            'bedrooms': 3,
+            'area_sqft': 1685,
+            'floor_plan_url': '$cloud/v1782286209/$escala/floor_plan.jpg',
+            'main_image_url': '$cloud/v1782286207/$escala/listing_images/living_room.jpg',
+          },
+          ...changes,
+        });
+
+    PropertyDetailsState current(PropertyModel property) =>
+        PropertyDetailsState(property: property, phase: PropertyDetailPhase.content);
+
+    test('only fresh, available, unchanged sources without tour metadata qualify', () {
+      expect(illustratedTourFor(99, current(listing(99))), isNull);
+      expect(illustratedTourFor(114, current(listing(96))), isNull);
+      for (final change in [
+        {'status': 'sold'},
+        {'is_available': false},
+        {'city': 'Delhi'},
+        {'locality': 'Sector 67'},
+        {'title': 'Other listing'},
+        {'bedrooms': 3},
+        {'area_sqft': 987},
+        {'floor_plan_url': '$cloud/v1782286212/$godrej/floor_plan.jpg'},
+        {'main_image_url': null},
+        {'tour_id': 'managed'},
+        {'tour_cover_pano_url': 'https://example.com/cover.jpg'},
+        {'virtual_tour_url': 'https://kuula.co/share/example'},
+      ]) {
+        expect(
+          illustratedTourFor(114, current(listing(114, change))),
+          isNull,
+          reason: change.keys.single,
+        );
+      }
+    });
+
+    for (final id in [114, 96]) {
+      testWidgets('listing $id opens only its fixed illustration after a fresh load', (
+        tester,
+      ) async {
+        const channel = MethodChannel('plugins.flutter.io/url_launcher');
+        final urls = <String>[];
+        final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          urls.add((call.arguments as Map)['url'] as String);
+          return urls.length > 1;
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+        final property = listing(id);
+        detail = DetailController(id, const PropertyDetailsState());
+        final hindi = id == 96;
+        await pump(
+          tester,
+          seed: property,
+          locale: hindi ? const Locale('hi', 'IN') : const Locale('en', 'US'),
+          size: hindi ? const Size(320, 900) : const Size(800, 2200),
+          theme: hindi ? AppDesignTheme.dark() : AppDesignTheme.light(),
+          textScale: hindi ? 2 : 1,
+        );
+        expect(find.byType(IllustratedTourLink), findsNothing);
+        detail.replace(current(property));
+        await tester.pump();
+        expect(find.text(hindi ? 'चित्रित 360° टूर' : 'Illustrated 360° tour'), findsOneWidget);
+        expect(find.text(hindi ? '360° वर्चुअल टूर' : '360° Virtual Tour'), findsNothing);
+        expect(urls, isEmpty);
+        final open = find.byKey(const ValueKey('qa.property_details.open_illustration'));
+        await tester.ensureVisible(open);
+        await tester.pumpAndSettle();
+        await tester.tap(open);
+        await tester.pumpAndSettle();
+        final retry = find.byKey(const ValueKey('qa.property_details.retry_illustration'));
+        expect(retry, findsOneWidget);
+        await tester.ensureVisible(retry);
+        await tester.pumpAndSettle();
+        await tester.tap(retry);
+        await tester.pumpAndSettle();
+        expect(urls, List.filled(2, 'https://tours.360ghar.com/showcase/$id'));
+        expect(retry, findsNothing);
+        expect(open, findsOneWidget);
+        detail.replace(
+          PropertyDetailsState(property: property, phase: PropertyDetailPhase.content, stale: true),
+        );
+        await tester.pump();
+        expect(find.byType(IllustratedTourLink), findsNothing);
+      });
+    }
+  });
 
   testWidgets('loading has back navigation and one loading state', (tester) async {
     detail = DetailController(100, const PropertyDetailsState());
@@ -585,6 +697,35 @@ void main() {
 
       expect(launched, ['https://api.360ghar.com/tours/create/100']);
       expect(find.text('Unable to open link'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a linked tour without a playback URL keeps the owner action and photos', (
+      tester,
+    ) async {
+      final body = asObject(apiFixture('properties')['detail']);
+      expect(body['tour_id'], isNotNull);
+      expect(body['tour_cover_pano_url'], isNotNull);
+      expect(body['virtual_tour_url'], isNull);
+      final property = PropertyModel.fromJson(body);
+      detail = DetailController(
+        property.id,
+        PropertyDetailsState(property: property, phase: PropertyDetailPhase.content),
+      );
+
+      await pump(tester, session: user(7));
+      expect(
+        find.descendant(of: find.byType(PropertyMediaHub), matching: find.text('Photos')),
+        findsOneWidget,
+      );
+      expect(find.text('360° Virtual Tour'), findsNothing);
+      expect(card, findsOneWidget);
+
+      await tester.ensureVisible(action);
+      await tester.pump();
+      await tester.tap(action);
+      await tester.pump();
+      expect(launched, ['https://api.360ghar.com/tours/create/1']);
       expect(tester.takeException(), isNull);
     });
 

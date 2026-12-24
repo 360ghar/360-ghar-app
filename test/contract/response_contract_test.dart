@@ -228,6 +228,28 @@ void main() {
       ]);
     });
 
+    test('property list and detail ignore a linked tour ID and cover without a playback URL', () {
+      const fields = ['virtual_tour_url', 'tour_id', 'tour_cover_pano_url'];
+      final fixtures = apiFixture('properties');
+      final samples = {
+        'Property': _first(fixtures['list_page']),
+        'PropertyDetail': asObject(fixtures['detail']),
+      };
+      for (final entry in samples.entries) {
+        expect(asObject(_schemas[entry.key])['nullable'], containsAll(fields));
+        expect(entry.value.keys, containsAll(fields));
+        expect(entry.value['tour_id'], allOf(isA<String>(), isNotEmpty));
+        expect(entry.value['tour_cover_pano_url'], startsWith('https://'));
+        expect(entry.value['virtual_tour_url'], isNull);
+        final property = PropertyModel.fromJson(entry.value);
+        expect(property.virtualTourUrl, isNull);
+        expect(property.hasVirtualTour, isFalse);
+        final stored = property.toStorableJson();
+        expect(stored, isNot(contains('tour_id')));
+        expect(stored, isNot(contains('tour_cover_pano_url')));
+      }
+    });
+
     test('the price field follows the purpose', () {
       final page = UnifiedPropertyResponse.fromJson(
         asObject(apiFixture('properties')['list_page']),

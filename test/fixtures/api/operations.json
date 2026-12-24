@@ -55,6 +55,15 @@
       "422"
     ]
   },
+  "DELETE /api/v1/data-hub/watchlist/{project_id}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "204",
+      "422",
+      "503"
+    ]
+  },
   "DELETE /api/v1/faqs/{faq_id}": {
     "body": null,
     "query": {},
@@ -159,6 +168,23 @@
       "422"
     ]
   },
+  "DELETE /api/v1/tours/{tour_id}/share-links/{link_id}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "204",
+      "422"
+    ]
+  },
+  "DELETE /api/v1/tours/{tour_id}/worlds/{world_id}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "204",
+      "404",
+      "422"
+    ]
+  },
   "DELETE /api/v1/upload/media/{media_id}": {
     "body": null,
     "query": {},
@@ -222,6 +248,118 @@
     "query": {},
     "responses": [
       "200"
+    ]
+  },
+  "GET /api/v1/admin/content/review": {
+    "body": null,
+    "query": {
+      "cursor": {},
+      "entity_type": {},
+      "include_total": {},
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      },
+      "locale": {},
+      "review_status": {}
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/admin/tours/credits/{user_id}/ledger": {
+    "body": null,
+    "query": {
+      "cursor": {},
+      "include_total": {},
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      },
+      "period": {},
+      "reason": {}
+    },
+    "responses": [
+      "200",
+      "403",
+      "422"
+    ]
+  },
+  "GET /api/v1/admin/tours/entitlements/{user_id}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "403",
+      "404",
+      "422"
+    ]
+  },
+  "GET /api/v1/admin/tours/jobs": {
+    "body": null,
+    "query": {
+      "cursor": {},
+      "include_total": {},
+      "job_type": {},
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      },
+      "queue": {},
+      "status": {},
+      "tour_id": {},
+      "user_id": {
+        "maximum": 2147483647
+      }
+    },
+    "responses": [
+      "200",
+      "403",
+      "422"
+    ]
+  },
+  "GET /api/v1/admin/tours/jobs/{job_id}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "403",
+      "404",
+      "422"
+    ]
+  },
+  "GET /api/v1/admin/tours/moderation": {
+    "body": null,
+    "query": {
+      "cursor": {},
+      "include_total": {},
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      },
+      "status": {}
+    },
+    "responses": [
+      "200",
+      "403",
+      "422"
+    ]
+  },
+  "GET /api/v1/admin/tours/{tour_id}/preview": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/admin/tours/{tour_id}/preview/media/{resource}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422"
     ]
   },
   "GET /api/v1/agent/conversations": {
@@ -388,6 +526,31 @@
         "maximum": 100,
         "minimum": 1
       }
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/ai/credits": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/ai/jobs": {
+    "body": null,
+    "query": {
+      "cursor": {},
+      "include_total": {},
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      },
+      "status": {},
+      "tour_id": {}
     },
     "responses": [
       "200",
@@ -638,6 +801,30 @@
       "422"
     ]
   },
+  "GET /api/v1/content/manifest": {
+    "body": null,
+    "query": {
+      "entity_type": {},
+      "limit": {
+        "maximum": 20000,
+        "minimum": 1
+      }
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/content/{entity_type}/{slug}": {
+    "body": null,
+    "query": {
+      "locale": {}
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
   "GET /api/v1/custom-domains": {
     "body": null,
     "query": {
@@ -656,6 +843,120 @@
   "GET /api/v1/custom-domains/{domain_id}": {
     "body": null,
     "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/customers/access": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/customers/activity": {
+    "body": null,
+    "query": {
+      "days": {
+        "maximum": 365,
+        "minimum": 0
+      },
+      "kind": {},
+      "offset": {
+        "maximum": 1000000,
+        "minimum": 0
+      },
+      "product": {},
+      "uid": {
+        "maximum": 9223372036854775807
+      }
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/customers/audit": {
+    "body": null,
+    "query": {
+      "offset": {
+        "maximum": 1000000,
+        "minimum": 0
+      },
+      "uid": {
+        "maximum": 9223372036854775807
+      }
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/customers/directory": {
+    "body": null,
+    "query": {
+      "active": {},
+      "agent": {},
+      "budget": {
+        "maximum": 1000000000000,
+        "minimum": 0
+      },
+      "campaign": {},
+      "city": {},
+      "intent": {},
+      "joined_days": {
+        "maximum": 3650,
+        "minimum": 1
+      },
+      "offset": {
+        "maximum": 1000000,
+        "minimum": 0
+      },
+      "onboarded": {},
+      "platform": {},
+      "q": {},
+      "queue": {},
+      "sort": {},
+      "source": {},
+      "stage": {},
+      "verified": {}
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/customers/overview": {
+    "body": null,
+    "query": {
+      "days": {
+        "maximum": 365,
+        "minimum": 1
+      }
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/customers/profile/{uid}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/customers/reports": {
+    "body": null,
+    "query": {
+      "days": {
+        "maximum": 365,
+        "minimum": 1
+      }
+    },
     "responses": [
       "200",
       "422"
@@ -779,7 +1080,8 @@
     },
     "responses": [
       "200",
-      "422"
+      "422",
+      "503"
     ]
   },
   "GET /api/v1/data-hub/builders/{slug}": {
@@ -787,7 +1089,8 @@
     "query": {},
     "responses": [
       "200",
-      "422"
+      "422",
+      "503"
     ]
   },
   "GET /api/v1/data-hub/circle-rates": {
@@ -839,6 +1142,42 @@
       "422"
     ]
   },
+  "GET /api/v1/data-hub/developers": {
+    "body": null,
+    "query": {
+      "cursor": {},
+      "include_total": {},
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      },
+      "order_by": {},
+      "q": {}
+    },
+    "responses": [
+      "200",
+      "422",
+      "503"
+    ]
+  },
+  "GET /api/v1/data-hub/developers/{slug}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422",
+      "503"
+    ]
+  },
+  "GET /api/v1/data-hub/developers/{slug}/score": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422",
+      "503"
+    ]
+  },
   "GET /api/v1/data-hub/gazette": {
     "body": null,
     "query": {
@@ -864,12 +1203,140 @@
       "422"
     ]
   },
+  "GET /api/v1/data-hub/map/projects": {
+    "body": null,
+    "query": {
+      "max_lat": {
+        "maximum": 90,
+        "minimum": -90
+      },
+      "max_lng": {
+        "maximum": 180,
+        "minimum": -180
+      },
+      "min_lat": {
+        "maximum": 90,
+        "minimum": -90
+      },
+      "min_lng": {
+        "maximum": 180,
+        "minimum": -180
+      }
+    },
+    "responses": [
+      "200",
+      "422",
+      "503"
+    ]
+  },
+  "GET /api/v1/data-hub/market-pulse": {
+    "body": null,
+    "query": {
+      "city": {}
+    },
+    "responses": [
+      "200",
+      "422",
+      "503"
+    ]
+  },
+  "GET /api/v1/data-hub/micro-markets": {
+    "body": null,
+    "query": {
+      "city": {}
+    },
+    "responses": [
+      "200",
+      "422",
+      "503"
+    ]
+  },
+  "GET /api/v1/data-hub/micro-markets/{city}/{slug}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422",
+      "503"
+    ]
+  },
   "GET /api/v1/data-hub/neighbourhood/{listing_id}": {
     "body": null,
     "query": {},
     "responses": [
       "200",
       "422"
+    ]
+  },
+  "GET /api/v1/data-hub/projects": {
+    "body": null,
+    "query": {
+      "cursor": {},
+      "developer_slug": {},
+      "district": {},
+      "include_total": {},
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      },
+      "max_units": {
+        "minimum": 0
+      },
+      "min_units": {
+        "minimum": 0
+      },
+      "q": {},
+      "stage": {}
+    },
+    "responses": [
+      "200",
+      "422",
+      "503"
+    ]
+  },
+  "GET /api/v1/data-hub/projects/{slug}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422",
+      "503"
+    ]
+  },
+  "GET /api/v1/data-hub/projects/{slug}/documents": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422",
+      "503"
+    ]
+  },
+  "GET /api/v1/data-hub/projects/{slug}/faq": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422",
+      "503"
+    ]
+  },
+  "GET /api/v1/data-hub/projects/{slug}/nearby": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422",
+      "503"
+    ]
+  },
+  "GET /api/v1/data-hub/projects/{slug}/price-history": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422",
+      "503"
     ]
   },
   "GET /api/v1/data-hub/rera-projects": {
@@ -886,7 +1353,8 @@
     },
     "responses": [
       "200",
-      "422"
+      "422",
+      "503"
     ]
   },
   "GET /api/v1/data-hub/rera-projects/verify/{rera_number}": {
@@ -894,7 +1362,17 @@
     "query": {},
     "responses": [
       "200",
-      "422"
+      "422",
+      "503"
+    ]
+  },
+  "GET /api/v1/data-hub/watchlist": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422",
+      "503"
     ]
   },
   "GET /api/v1/data-hub/zoning": {
@@ -1264,6 +1742,47 @@
       "include_total": {},
       "limit": {
         "maximum": 100,
+        "minimum": 1
+      }
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/og/{kind}/{slug}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "302",
+      "422"
+    ]
+  },
+  "GET /api/v1/operations/{section}": {
+    "body": null,
+    "query": {
+      "agent": {
+        "maximum": 9223372036854775807,
+        "minimum": 1
+      },
+      "city": {},
+      "end": {},
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      },
+      "offset": {
+        "maximum": 1000000,
+        "minimum": 0
+      },
+      "platform": {},
+      "product": {},
+      "q": {},
+      "source": {},
+      "start": {},
+      "state": {},
+      "target": {
+        "maximum": 9223372036854775807,
         "minimum": 1
       }
     },
@@ -1793,6 +2312,140 @@
       "422"
     ]
   },
+  "GET /api/v1/properties/cards": {
+    "body": null,
+    "query": {
+      "age_max": {
+        "maximum": 500,
+        "minimum": 0
+      },
+      "amenities": {},
+      "area_max": {
+        "maximum": 1000000,
+        "minimum": 0
+      },
+      "area_min": {
+        "maximum": 1000000,
+        "minimum": 0
+      },
+      "available_from": {},
+      "bathrooms_max": {
+        "maximum": 50,
+        "minimum": 0
+      },
+      "bathrooms_min": {
+        "maximum": 50,
+        "minimum": 0
+      },
+      "bedrooms_max": {
+        "maximum": 50,
+        "minimum": 0
+      },
+      "bedrooms_min": {
+        "maximum": 50,
+        "minimum": 0
+      },
+      "check_in": {},
+      "check_out": {},
+      "city": {},
+      "cursor": {},
+      "exclude_swiped": {},
+      "features": {},
+      "floor_number_max": {
+        "maximum": 200,
+        "minimum": -5
+      },
+      "floor_number_min": {
+        "maximum": 200,
+        "minimum": -5
+      },
+      "furnishing": {},
+      "gender_preference": {},
+      "guests": {
+        "maximum": 20,
+        "minimum": 1
+      },
+      "has_lift": {},
+      "ids": {},
+      "include_total": {},
+      "kitchen_type": {},
+      "lat": {
+        "maximum": 90,
+        "minimum": -90
+      },
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      },
+      "lng": {
+        "maximum": 180,
+        "minimum": -180
+      },
+      "locality": {},
+      "move_in": {},
+      "parking_spaces_min": {
+        "maximum": 100,
+        "minimum": 0
+      },
+      "pincode": {},
+      "price_max": {
+        "maximum": 9999999999.99,
+        "minimum": 0
+      },
+      "price_min": {
+        "maximum": 9999999999.99,
+        "minimum": 0
+      },
+      "property_type": {},
+      "purpose": {},
+      "q": {},
+      "radius": {
+        "maximum": 100,
+        "minimum": 1
+      },
+      "semantic_search": {},
+      "sharing_type": {},
+      "society_type": {},
+      "society_vibe_tags": {},
+      "sort_by": {},
+      "status": {},
+      "sub_locality": {},
+      "ventilation_type": {},
+      "windows_min": {
+        "maximum": 100,
+        "minimum": 0
+      }
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/properties/landing-counts": {
+    "body": null,
+    "query": {
+      "city": {}
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/properties/locality-inventory": {
+    "body": null,
+    "query": {
+      "cursor": {},
+      "include_total": {},
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      }
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
   "GET /api/v1/properties/me": {
     "body": null,
     "query": {
@@ -1945,6 +2598,14 @@
     "query": {
       "track": {}
     },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/public/tours/{tour_id}/media/{generation}/{resource}": {
+    "body": null,
+    "query": {},
     "responses": [
       "200",
       "422"
@@ -2169,6 +2830,36 @@
       "422"
     ]
   },
+  "GET /api/v1/tours/{tour_id}/location": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/tours/{tour_id}/plan-model": {
+    "body": null,
+    "query": {
+      "floor_index": {
+        "maximum": 200,
+        "minimum": 0
+      }
+    },
+    "responses": [
+      "200",
+      "404",
+      "422"
+    ]
+  },
+  "GET /api/v1/tours/{tour_id}/preview/media/{resource}": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
   "GET /api/v1/tours/{tour_id}/qr-code": {
     "body": null,
     "query": {
@@ -2194,6 +2885,37 @@
     },
     "responses": [
       "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/tours/{tour_id}/share-links": {
+    "body": null,
+    "query": {
+      "cursor": {},
+      "include_total": {},
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      }
+    },
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "GET /api/v1/tours/{tour_id}/worlds": {
+    "body": null,
+    "query": {
+      "cursor": {},
+      "include_total": {},
+      "limit": {
+        "maximum": 100,
+        "minimum": 1
+      }
+    },
+    "responses": [
+      "200",
+      "404",
       "422"
     ]
   },
@@ -2462,6 +3184,14 @@
       "422"
     ]
   },
+  "PATCH /api/v1/admin/content/{block_id}/status": {
+    "body": "ContentStatusUpdate",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
   "PATCH /api/v1/agents/{agent_id}/availability": {
     "body": "AgentAvailabilityUpdate",
     "query": {},
@@ -2550,11 +3280,64 @@
       "422"
     ]
   },
+  "PATCH /api/v1/tours/{tour_id}/location": {
+    "body": "TourLocationPatch",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
   "PATCH /api/v1/upload/media/{media_id}": {
     "body": "MediaUpdateRequest",
     "query": {},
     "responses": [
       "200",
+      "422"
+    ]
+  },
+  "POST /api/v1/admin/content/market-digest": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "POST /api/v1/admin/content/run": {
+    "body": "ContentRunRequest",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "POST /api/v1/admin/imagery/run": {
+    "body": "ImageryRunRequest",
+    "query": {},
+    "responses": [
+      "200",
+      "422",
+      "429"
+    ]
+  },
+  "POST /api/v1/admin/tours/credits/{user_id}/adjust": {
+    "body": "AdminCreditAdjust",
+    "query": {},
+    "responses": [
+      "201",
+      "403",
+      "404",
+      "422"
+    ]
+  },
+  "POST /api/v1/admin/tours/{tour_id}/moderation": {
+    "body": "AdminTourModerationRequest",
+    "query": {},
+    "responses": [
+      "200",
+      "403",
+      "404",
       "422"
     ]
   },
@@ -2601,12 +3384,31 @@
       "422"
     ]
   },
+  "POST /api/v1/ai/legal-draft": {
+    "body": "",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "POST /api/v1/ai/listing-draft": {
+    "body": "ListingDraftRequest",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
   "POST /api/v1/ai/scenes/{scene_id}/hotspots": {
     "body": null,
     "query": {},
     "responses": [
       "200",
-      "422"
+      "402",
+      "409",
+      "422",
+      "429"
     ]
   },
   "POST /api/v1/ai/tours/generate": {
@@ -2614,7 +3416,9 @@
     "query": {},
     "responses": [
       "200",
-      "422"
+      "402",
+      "422",
+      "429"
     ]
   },
   "POST /api/v1/ai/tours/{tour_id}/analyze": {
@@ -2622,7 +3426,20 @@
     "query": {},
     "responses": [
       "200",
-      "422"
+      "402",
+      "422",
+      "429"
+    ]
+  },
+  "POST /api/v1/ai/tours/{tour_id}/assemble": {
+    "body": "TourAssembleRequest",
+    "query": {},
+    "responses": [
+      "202",
+      "402",
+      "409",
+      "422",
+      "429"
     ]
   },
   "POST /api/v1/ai/tours/{tour_id}/connect-spatial": {
@@ -2630,7 +3447,9 @@
     "query": {},
     "responses": [
       "200",
-      "422"
+      "402",
+      "422",
+      "429"
     ]
   },
   "POST /api/v1/ai/tours/{tour_id}/descriptions": {
@@ -2638,7 +3457,9 @@
     "query": {},
     "responses": [
       "200",
-      "422"
+      "402",
+      "422",
+      "429"
     ]
   },
   "POST /api/v1/auth/delete-account": {
@@ -2802,7 +3623,7 @@
     ]
   },
   "POST /api/v1/capture-sessions/{session_id}/complete": {
-    "body": null,
+    "body": "",
     "query": {},
     "responses": [
       "200",
@@ -2833,12 +3654,37 @@
       "422"
     ]
   },
-  "POST /api/v1/data-hub/admin/scraper/{scraper_name}/trigger": {
+  "POST /api/v1/customers/actions": {
+    "body": "CustomerAction",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "POST /api/v1/customers/brief/{uid}": {
     "body": null,
     "query": {},
     "responses": [
       "200",
       "422"
+    ]
+  },
+  "POST /api/v1/customers/events": {
+    "body": "Touch",
+    "query": {},
+    "responses": [
+      "204",
+      "422"
+    ]
+  },
+  "POST /api/v1/data-hub/admin/scraper/{scraper_name}/trigger": {
+    "body": "",
+    "query": {},
+    "responses": [
+      "200",
+      "422",
+      "503"
     ]
   },
   "POST /api/v1/data-hub/auctions/alerts": {
@@ -2873,8 +3719,26 @@
       "422"
     ]
   },
+  "POST /api/v1/data-hub/watchlist": {
+    "body": "WatchlistItemCreate",
+    "query": {},
+    "responses": [
+      "201",
+      "409",
+      "422",
+      "503"
+    ]
+  },
   "POST /api/v1/design-studio/generate": {
     "body": "ImageGenRequest",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "POST /api/v1/design-studio/stage": {
+    "body": "StageRequest",
     "query": {},
     "responses": [
       "200",
@@ -2931,6 +3795,14 @@
   },
   "POST /api/v1/flatmates/listings/{listing_id}/society-tags/votes": {
     "body": "SocietyTagVoteCreate",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "POST /api/v1/flatmates/maintenance/pause-stale-listings": {
+    "body": null,
     "query": {},
     "responses": [
       "200",
@@ -3068,6 +3940,14 @@
   },
   "POST /api/v1/notifications/send/typed/user": {
     "body": "TypedUserNotification",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "POST /api/v1/operations": {
+    "body": "Operation",
     "query": {},
     "responses": [
       "200",
@@ -3228,6 +4108,14 @@
       "422"
     ]
   },
+  "POST /api/v1/properties/nl-search": {
+    "body": "NLSearchRequest",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
   "POST /api/v1/public/tours/{tour_id}/events": {
     "body": "TourEventPayload",
     "query": {},
@@ -3252,12 +4140,24 @@
       "422"
     ]
   },
+  "POST /api/v1/scenes/{scene_id}/preprocess": {
+    "body": "ScenePreprocessOptions",
+    "query": {},
+    "responses": [
+      "202",
+      "404",
+      "409",
+      "422"
+    ]
+  },
   "POST /api/v1/scenes/{scene_id}/stitch": {
     "body": "SceneStitchRequest",
     "query": {},
     "responses": [
       "202",
-      "422"
+      "402",
+      "422",
+      "429"
     ]
   },
   "POST /api/v1/swipes": {
@@ -3285,6 +4185,22 @@
       "422"
     ]
   },
+  "POST /api/v1/tours/{tour_id}/atlas": {
+    "body": "AtlasDraft",
+    "query": {},
+    "responses": [
+      "202",
+      "422"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/builds": {
+    "body": "",
+    "query": {},
+    "responses": [
+      "202",
+      "422"
+    ]
+  },
   "POST /api/v1/tours/{tour_id}/duplicate": {
     "body": null,
     "query": {},
@@ -3309,8 +4225,48 @@
       "422"
     ]
   },
+  "POST /api/v1/tours/{tour_id}/floor-plans/{floor_plan_id}/analyze": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "202",
+      "422"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/plan-model/confirm": {
+    "body": null,
+    "query": {
+      "expected_updated_at": {},
+      "floor_index": {
+        "maximum": 200,
+        "minimum": 0
+      }
+    },
+    "responses": [
+      "200",
+      "404",
+      "409",
+      "422"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/plan-model/parse": {
+    "body": "ParsePlan",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
   "POST /api/v1/tours/{tour_id}/publish": {
     "body": null,
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/scene-positions/confirm": {
+    "body": "ScenePositionsConfirm",
     "query": {},
     "responses": [
       "200",
@@ -3325,6 +4281,26 @@
       "422"
     ]
   },
+  "POST /api/v1/tours/{tour_id}/scenes/from-upload": {
+    "body": "SceneFromUpload",
+    "query": {},
+    "responses": [
+      "202",
+      "404",
+      "409",
+      "422",
+      "429",
+      "503"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/scenes/from-uploads": {
+    "body": "SceneBatchFromUpload",
+    "query": {},
+    "responses": [
+      "202",
+      "422"
+    ]
+  },
   "POST /api/v1/tours/{tour_id}/scenes/reorder": {
     "body": "SceneReorder",
     "query": {},
@@ -3333,11 +4309,86 @@
       "422"
     ]
   },
+  "POST /api/v1/tours/{tour_id}/share-links": {
+    "body": "NewShareLink",
+    "query": {},
+    "responses": [
+      "201",
+      "422"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/staging": {
+    "body": "StageRoom",
+    "query": {},
+    "responses": [
+      "202",
+      "422"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/street-view": {
+    "body": "StreetViewPublish",
+    "query": {},
+    "responses": [
+      "201",
+      "422"
+    ]
+  },
   "POST /api/v1/tours/{tour_id}/unpublish": {
     "body": null,
     "query": {},
     "responses": [
       "200",
+      "422"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/uploads": {
+    "body": "TourUploadCreate",
+    "query": {},
+    "responses": [
+      "201",
+      "404",
+      "422",
+      "503"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/uploads/abort": {
+    "body": "TourUploadAbort",
+    "query": {},
+    "responses": [
+      "204",
+      "404",
+      "422",
+      "503"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/uploads/complete": {
+    "body": "TourUploadComplete",
+    "query": {},
+    "responses": [
+      "200",
+      "404",
+      "409",
+      "422",
+      "503"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/uploads/refresh": {
+    "body": "TourUploadRefresh",
+    "query": {},
+    "responses": [
+      "200",
+      "404",
+      "422",
+      "503"
+    ]
+  },
+  "POST /api/v1/tours/{tour_id}/worlds": {
+    "body": "TourWorldCreate",
+    "query": {},
+    "responses": [
+      "201",
+      "404",
+      "409",
       "422"
     ]
   },
@@ -3479,6 +4530,19 @@
       "422"
     ]
   },
+  "POST /api/v1/webhooks/gpu/events": {
+    "body": "GpuEvent",
+    "query": {},
+    "responses": [
+      "200",
+      "401",
+      "404",
+      "409",
+      "422",
+      "429",
+      "503"
+    ]
+  },
   "POST /mcp/oauth/consent": {
     "body": null,
     "query": {},
@@ -3508,6 +4572,16 @@
     "query": {},
     "responses": [
       "200",
+      "422"
+    ]
+  },
+  "PUT /api/v1/admin/tours/entitlements/{user_id}": {
+    "body": "AdminEntitlementUpdate",
+    "query": {},
+    "responses": [
+      "200",
+      "403",
+      "404",
       "422"
     ]
   },
@@ -3647,6 +4721,14 @@
       "422"
     ]
   },
+  "PUT /api/v1/properties/{property_id}/featured-tour": {
+    "body": "FeaturedChoice",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
   "PUT /api/v1/swipes/{swipe_id}/toggle": {
     "body": null,
     "query": {},
@@ -3665,6 +4747,31 @@
   },
   "PUT /api/v1/tours/{tour_id}/floor-plans/{floor_plan_id}/markers": {
     "body": "",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "PUT /api/v1/tours/{tour_id}/plan-model": {
+    "body": "PlanModelPut",
+    "query": {},
+    "responses": [
+      "200",
+      "404",
+      "422"
+    ]
+  },
+  "PUT /api/v1/tours/{tour_id}/property": {
+    "body": "TourPropertyLinkPut",
+    "query": {},
+    "responses": [
+      "200",
+      "422"
+    ]
+  },
+  "PUT /api/v1/tours/{tour_id}/scene-positions": {
+    "body": "ScenePositionsPut",
     "query": {},
     "responses": [
       "200",

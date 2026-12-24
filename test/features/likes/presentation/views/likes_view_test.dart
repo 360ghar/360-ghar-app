@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ghar360/core/data/models/likes_segment.dart';
+import 'package:ghar360/core/data/models/property_model.dart';
+import 'package:ghar360/core/providers/network_providers.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/core/widgets/common/property_list_card.dart';
 import 'package:ghar360/core/widgets/paper/paper_vignette.dart';
@@ -14,11 +16,23 @@ import 'package:ghar360/features/properties/application/swipe_history.dart';
 import '../../../../helpers/property_query_test_support.dart';
 import '../../../../helpers/property_screen_harness.dart';
 
+// The card's void callback discards the future that includes the SQLite write.
+class _RecordingHistory extends ScreenHistory {
+  late final Future<bool> recorded;
+
+  @override
+  Future<bool> record(PropertyModel property, bool isLiked, {bool restored = false}) {
+    recorded = super.record(property, isLiked, restored: restored);
+    return recorded;
+  }
+}
+
 void main() {
   Future<PropertyScreenHarness> setup(
     WidgetTester tester, {
     PropertyPageState? liked,
     PropertyPageState? passed,
+    ScreenHistory Function()? historyFactory,
     Size size = const Size(390, 844),
     double scale = 1,
     bool dark = false,
@@ -27,6 +41,7 @@ void main() {
     final data = (await tester.runAsync(PropertyQueryHarness.create))!;
     final h = PropertyScreenHarness(
       data,
+      historyFactory: historyFactory,
       pages: {PropertyFeed.liked: ?liked, PropertyFeed.passed: ?passed},
     );
     await h.pump(tester, const LikesView(), size: size, scale: scale, dark: dark, locale: locale);
@@ -100,12 +115,23 @@ void main() {
   testWidgets('favorite toggle sends the current property and keeps tap state safe', (
     tester,
   ) async {
-    final h = await setup(tester, liked: content([1]));
+    // SwipeHistory creates its write queue in the constructor. Keep that queue
+    // in the real async zone with SQLite so it can progress during runAsync.
+    final history = (await tester.runAsync(() async => _RecordingHistory()))!;
+    final h = await setup(tester, liked: content([1]), historyFactory: () => history);
     final card = tester.widget<PropertyListCard>(find.byType(PropertyListCard));
-    card.onFavouriteToggle();
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.runAsync(() async {
+      card.onFavouriteToggle();
+      expect(await history.recorded, isTrue);
+      final draft = await h.data.database.readDraft(
+        scope: h.container.read(storageScopeProvider),
+        key: 'swipe_history_v1',
+      );
+      expect(draft?['excluded'], [1]);
+    });
     await tester.pump();
     expect(h.data.swipes.mutations, [(id: 1, liked: true)]);
+    expect(h.container.read(swipeHistoryProvider).entries[1]?.phase, SwipePhase.confirmed);
     await h.close(tester);
   });
   testWidgets('property card routes to the numeric details URL', (tester) async {

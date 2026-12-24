@@ -22,12 +22,19 @@ final deepLinkServiceProvider = Provider<DeepLinkService>((ref) {
   final links = ref.watch(appLinksProvider);
   final auth = ref.watch(authRepositoryProvider);
   final router = ref.watch(appRouterProvider);
+  var tourIntent = 0;
   final service = DeepLinkService(
     initialLink: links.getInitialLink,
     links: links.uriLinkStream,
     completeOAuth: auth.completeOAuthFromUri,
     navigate: (path) {
-      if (router.state.uri.toString() != path) router.go(path);
+      if (Uri.parse(path).queryParameters['tour'] == '1') {
+        // Each verified OS link is a new intent, including a repeated link
+        // after Back. Keep this sequence out of the shareable URL.
+        router.go(path, extra: ++tourIntent);
+      } else if (router.state.uri.toString() != path) {
+        router.go(path);
+      }
     },
     oauthState: (state) {
       if (ref.mounted) ref.read(oauthCallbackProvider.notifier).update(state);

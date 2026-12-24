@@ -62,7 +62,9 @@ class PropertyDetailsController extends Notifier<PropertyDetailsState> {
           .readCache(scope: scope, key: 'property:$propertyId');
       if (!_active(generation)) return;
       if (cache?.value is Map) {
-        final property = PropertyModel.fromJson(Map<String, dynamic>.from(cache!.value! as Map));
+        final property = PropertyModel.fromSnapshot(
+          Map<String, dynamic>.from(cache!.value! as Map),
+        );
         if (property.id == propertyId) {
           state = PropertyDetailsState(
             property: property,

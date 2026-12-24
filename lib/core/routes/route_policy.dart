@@ -97,6 +97,9 @@ String? safeReturnLocation(String? value) {
     return tourRouteLocation(uri.queryParameters['url'], title: uri.queryParameters['title']);
   }
   final query = <String, String>{};
+  if (isPublicPropertyPath(uri.path) && uri.queryParameters['tour'] == '1') {
+    query['tour'] = '1';
+  }
   if (uri.path == AppRoutes.propertyDetails) {
     final id = positivePropertyId(uri.queryParameters['id']);
     if (id == null) return null;

@@ -305,6 +305,18 @@ void main() {
       return container;
     }
 
+    // The controller restores SQLite before it asks for the first page.
+    // Hold that request so we can inspect the restored rows before replacement.
+    ({Future<void> started, Completer<ConversationsPage> response}) pauseRefresh() {
+      final started = Completer<void>();
+      final response = Completer<ConversationsPage>();
+      when(() => repository.getConversations()).thenAnswer((_) {
+        started.complete();
+        return response.future;
+      });
+      return (started: started.future, response: response);
+    }
+
     test('a repeat visit shows the cached first page while it revalidates', () async {
       when(() => repository.getConversations()).thenAnswer(
         (_) async => ConversationsPage(
@@ -317,12 +329,11 @@ void main() {
       await first.read(assistantHistoryProvider.notifier).loadConversations();
       first.dispose();
 
-      final network = Completer<ConversationsPage>();
-      when(() => repository.getConversations()).thenAnswer((_) => network.future);
+      final refresh = pauseRefresh();
       final second = visit();
       addTearDown(second.dispose);
       final load = second.read(assistantHistoryProvider.notifier).loadConversations();
-      await pumpEventQueue();
+      await refresh.started;
 
       var state = second.read(assistantHistoryProvider);
       expect(state.conversations.map((c) => c.title), ['Chat 1', 'Chat 2']);
@@ -330,7 +341,7 @@ void main() {
       expect(state.status, HistoryLoadStatus.refreshing);
       expect(state.nextCursor, 'next');
 
-      network.complete(ConversationsPage(items: [_conversation(3)], hasMore: false));
+      refresh.response.complete(ConversationsPage(items: [_conversation(3)], hasMore: false));
       await load;
       state = second.read(assistantHistoryProvider);
       expect(state.conversations.map((c) => c.id), [3]);
@@ -366,15 +377,15 @@ void main() {
       expect(await first.read(assistantHistoryProvider.notifier).deleteConversation(1), isTrue);
       first.dispose();
 
-      when(
-        () => repository.getConversations(),
-      ).thenAnswer((_) => Completer<ConversationsPage>().future);
+      final refresh = pauseRefresh();
       final second = visit();
       addTearDown(second.dispose);
-      unawaited(second.read(assistantHistoryProvider.notifier).loadConversations());
-      await pumpEventQueue();
+      final load = second.read(assistantHistoryProvider.notifier).loadConversations();
+      await refresh.started;
 
       expect(second.read(assistantHistoryProvider).conversations.map((c) => c.id), [2]);
+      refresh.response.complete(ConversationsPage(items: [_conversation(2)], hasMore: false));
+      await load;
     });
   });
 }

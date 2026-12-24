@@ -1,6 +1,7 @@
 import 'package:ghar360/core/data/models/property_image_model.dart';
 import 'package:ghar360/core/data/models/wire_enums.dart';
 import 'package:ghar360/core/utils/indian_currency.dart';
+import 'package:ghar360/core/utils/tour_url.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 export 'package:ghar360/core/data/models/wire_enums.dart'
@@ -208,6 +209,10 @@ class PropertyModel {
   final List<String>? videoUrls;
   @JsonKey(name: 'virtual_tour_url')
   final String? virtualTourUrl;
+  @JsonKey(name: 'tour_id')
+  final String? tourId;
+  @JsonKey(name: 'tour_cover_pano_url')
+  final String? tourCoverPanoUrl;
   @JsonKey(name: 'google_street_view_url')
   final String? googleStreetViewUrl;
   @JsonKey(name: 'floor_plan_url')
@@ -320,6 +325,8 @@ class PropertyModel {
     this.videoTourUrl,
     this.videoUrls,
     this.virtualTourUrl,
+    this.tourId,
+    this.tourCoverPanoUrl,
     this.googleStreetViewUrl,
     this.floorPlanUrl,
     required this.isAvailable,
@@ -346,10 +353,23 @@ class PropertyModel {
 
   Map<String, dynamic> toJson() => _$PropertyModelToJson(this);
 
+  /// Swipe drafts outlive cache versions. Apply the same revocation policy
+  /// when restoring a draft that an older app may have written.
+  factory PropertyModel.fromSnapshot(Map<String, dynamic> json) =>
+      PropertyModel.fromJson(_stripTour({...json}));
+
+  static Map<String, dynamic> _stripTour(Map<String, dynamic> json) {
+    json.remove('tour_id');
+    json.remove('tour_cover_pano_url');
+    final url = json['virtual_tour_url'];
+    if (url is String && TourUrl.isToursHost(url)) json.remove('virtual_tour_url');
+    return json;
+  }
+
   /// The copy that is safe to keep on the device: no phone number of the owner, the agent or
   /// the company. The server marks property responses `private, no-store`.
   Map<String, dynamic> toStorableJson() {
-    final json = toJson();
+    final json = _stripTour(toJson());
     json.remove('owner_contact');
     final agentJson = json['agent'];
     if (agentJson is Map<String, dynamic>) agentJson.remove('contact_number');
@@ -605,7 +625,35 @@ class PropertyModel {
   List<PropertyAmenity> get amenitiesData => amenities ?? [];
 
   // Virtual tour convenience methods
-  bool get hasVirtualTour => virtualTourUrl?.isNotEmpty == true;
+  bool get hasVirtualTour => galleryTourUrl != null;
+
+  String? get galleryTourUrl {
+    final url = TourUrl.validate(virtualTourUrl);
+    if (url == null || !TourUrl.isToursHost(url)) return url;
+    final uri = Uri.parse(url);
+    if (uri.host != TourUrl.toursHost || uri.scheme != 'https' || uri.port != 443) return null;
+    if (tourId != null &&
+        (tourId!.isEmpty ||
+            uri.pathSegments.length != 2 ||
+            !const {'view', 'embed'}.contains(uri.pathSegments.first) ||
+            uri.pathSegments.last != tourId)) {
+      return null;
+    }
+    return url;
+  }
+
+  String? get galleryCover {
+    final play = galleryTourUrl;
+    final cover = TourUrl.validate(tourCoverPanoUrl);
+    if (tourId == null ||
+        play == null ||
+        !TourUrl.isToursHost(play) ||
+        cover == null ||
+        Uri.parse(cover).scheme != 'https') {
+      return null;
+    }
+    return cover;
+  }
 
   // Contact convenience methods
   /// The number to call about this listing. For the owner and admins it is the owner's number.

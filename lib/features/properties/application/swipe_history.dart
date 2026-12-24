@@ -140,7 +140,7 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
         for (final raw in value?['entries'] is List ? value!['entries'] as List : const []) {
           try {
             final item = Map<String, dynamic>.from(raw as Map);
-            final property = PropertyModel.fromJson(
+            final property = PropertyModel.fromSnapshot(
               Map<String, dynamic>.from(item['property'] as Map),
             );
             entries[property.id] = SwipeEntry(

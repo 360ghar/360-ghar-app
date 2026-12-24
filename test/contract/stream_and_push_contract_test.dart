@@ -223,12 +223,13 @@ void main() {
     final registered = (assistant['tool_names'] as List).cast<String>();
 
     test('every tool the backend registers has a line, and the table names no other tool', () {
-      expect(registered, hasLength(52));
+      expect(registered, hasLength(53));
       expect(registered.toSet().difference(toolLabelKeys.keys.toSet()), isEmpty);
       expect(toolLabelKeys.keys.toSet().difference(registered.toSet()), isEmpty);
     });
 
     test('a tool that fetches a thing is not labelled as a different thing', () {
+      expect(toolLabelKeys['get_property_tours'], 'assistant_tool_loading_tours');
       expect(toolLabelKeys['bookings_cancel'], 'assistant_tool_executing');
       expect(toolLabelKeys['tenant_maintenance_list'], 'assistant_tool_executing');
       expect(toolLabelKeys['owner_properties_update'], 'assistant_tool_executing');

@@ -2,6 +2,15 @@
   "AgentChatRequest": {
     "extra_forbidden": true,
     "properties": {
+      "context": {
+        "nullable": true,
+        "properties": [
+          "id",
+          "slug",
+          "type"
+        ],
+        "type": "object"
+      },
       "conversation_id": {
         "nullable": true,
         "type": "integer"
@@ -450,6 +459,12 @@
       },
       "time_slot_label": {
         "maxLength": 64,
+        "nullable": true,
+        "type": "string"
+      },
+      "tour_id": {
+        "maxLength": 36,
+        "minLength": 1,
         "nullable": true,
         "type": "string"
       },

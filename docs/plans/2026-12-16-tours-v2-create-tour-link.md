@@ -782,3 +782,23 @@ its own commit; the lane report gives it.
   Store buttons show when the release sets `TOURS_APP_STORE_URL` and
   `TOURS_PLAY_STORE_URL`.
 - `VERIFICATION_LOG.md`: list the NOT-RUN items above.
+
+## Incoming virtual tour links
+
+Android and iOS property associations can deliver the public website path
+`https://360ghar.com/property/{id}/virtual-tour` to this app. Accept only
+HTTPS on the exact main site or its www host and a positive property ID.
+Discard incoming query strings and fragments. Preserve the intent as
+`/property/{id}?tour=1` through any required account setup.
+
+The property remains under the viewer. Open only a fresh matching listing's
+first-party `/embed/{id}` or `/view/{id}` with its linked tour ID and no
+query or fragment. Never launch an external tour automatically. Back or a
+reported WebView load failure returns to the property. A missing link,
+failed listing read, stale cache, account change or property mismatch must
+not open a WebView. Rebuilding the property does not replay the intent.
+
+Run `flutter test test/core/services/deep_link_service_test.dart
+test/core/routes/app_router_lifecycle_test.dart`. These tests use fake
+platform delegates. Verify real Universal Links, Android App Links and
+WebGL touch input separately on physical devices.
