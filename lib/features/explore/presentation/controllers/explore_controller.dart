@@ -124,10 +124,12 @@ class ExploreController extends Notifier<ExploreMapState> {
   List<PropertyModel> get properties => ref.read(propertyQueryProvider(PropertyFeed.explore)).items;
   LatLng get currentCenter => state.center;
   double get currentZoom => state.zoom;
-  double get currentRadius =>
-      (ref.read(propertyFiltersProvider).forPage(PageType.explore).radiusKm ?? 10)
-          .clamp(5, 50)
-          .toDouble();
+  double get currentRadius => ref
+      .read(propertyFiltersProvider)
+      .forPage(PageType.explore)
+      .effectiveRadiusKm
+      .clamp(5, 50)
+      .toDouble();
   PropertyModel? get selectedProperty {
     for (final property in properties) {
       if (property.id == state.selectedId) return property;

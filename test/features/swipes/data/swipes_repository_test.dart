@@ -8,10 +8,12 @@ import 'package:ghar360/core/network/api_client.dart';
 import 'package:ghar360/core/providers/network_providers.dart';
 import 'package:ghar360/core/storage/storage_failure.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
+import 'package:ghar360/features/properties/data/datasources/properties_remote_datasource.dart';
 import 'package:ghar360/features/swipes/data/swipes_repository.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/property_query_test_support.dart';
+import '../../../helpers/seeded_cases.dart';
 import '../../../helpers/test_data.dart';
 
 class SwipeApi extends Mock implements ApiClient {}
@@ -277,10 +279,61 @@ void main() {
               ),
             ).captured.single
             as Map;
-    expect(query['lat'], '28.61');
-    expect(query['lng'], '77.2');
+    // Without `radius` the backend searches 5 km, while the app shows 10 km.
+    expect(query['radius'], '10');
+    expect(query['lat'], '28.610000');
+    expect(query['lng'], '77.200000');
     expect(query['cursor'], 'page2');
     expect(query['is_liked'], 'true');
+  });
+  test('saved homes are searched with the same query as the property feed', () async {
+    when(() => api.signedIn).thenReturn(true);
+    when(
+      () => api.get(
+        any(),
+        queryParams: any(named: 'queryParams'),
+        useCache: any(named: 'useCache'),
+        requireAuth: any(named: 'requireAuth'),
+      ),
+    ).thenAnswer((_) async => ApiResponse(statusCode: 200, body: testPropertyPage(), headers: {}));
+    await forSeededCases((random) async {
+      final filters = UnifiedFilterModel(
+        radiusKm: random.nextBool() ? null : random.nextDouble() * 150,
+        purpose: random.nextBool() ? 'rent' : null,
+        priceMin: random.nextBool() ? random.nextInt(100000).toDouble() : null,
+        propertyType: random.nextBool() ? ['apartment', 'house'] : null,
+      );
+      final latitude = random.nextDouble() * 180 - 90;
+      final longitude = random.nextDouble() * 360 - 180;
+      final limit = random.nextInt(150);
+      final cursor = random.nextBool() ? 'page${random.nextInt(9)}' : null;
+      await PropertiesRemoteDatasource(api).fetchProperties(
+        filters: filters,
+        latitude: latitude,
+        longitude: longitude,
+        radiusKm: filters.radiusKm ?? 10,
+        cursor: cursor,
+        limit: limit,
+      );
+      await repository.getSwipeHistoryProperties(
+        filters: filters,
+        latitude: latitude,
+        longitude: longitude,
+        cursor: cursor,
+        limit: limit,
+      );
+      final queries = verify(
+        () => api.get(
+          any(),
+          queryParams: captureAny(named: 'queryParams'),
+          useCache: any(named: 'useCache'),
+          requireAuth: any(named: 'requireAuth'),
+        ),
+      ).captured;
+      expect(queries, hasLength(2));
+      expect(queries.last, queries.first);
+      expect(queries.last, contains('radius'));
+    });
   });
   for (final body in [
     'invalid',

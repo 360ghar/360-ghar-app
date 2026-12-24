@@ -331,7 +331,7 @@ class _RadiusNote extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final radius = ref.watch(
-      propertyFiltersProvider.select((state) => state.forPage(_page).radiusKm ?? 10),
+      propertyFiltersProvider.select((state) => state.forPage(_page).effectiveRadiusKm),
     );
     return Text(
       context.l10n.text(

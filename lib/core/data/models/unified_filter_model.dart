@@ -104,7 +104,7 @@ class UnifiedFilterModel {
 
   factory UnifiedFilterModel.initial() {
     return const UnifiedFilterModel(
-      radiusKm: 10.0,
+      radiusKm: defaultRadiusKm,
       // Default to 'buy' when no user preference is set
       purpose: 'buy',
       sortBy: null,
@@ -121,6 +121,10 @@ class UnifiedFilterModel {
   /// Radius the backend accepts, in whole kilometres.
   static const minRadiusKm = 1;
   static const maxRadiusKm = 100;
+
+  /// The radius the app shows and sends when the user has not chosen one.
+  static const defaultRadiusKm = 10.0;
+  double get effectiveRadiusKm => radiusKm ?? defaultRadiusKm;
 
   /// The radius to send: whole kilometres, kept between [minRadiusKm] and [maxRadiusKm].
   static int apiRadiusKm(double km) => km.round().clamp(minRadiusKm, maxRadiusKm);
@@ -196,6 +200,26 @@ class UnifiedFilterModel {
     return ListingSharingType.fromJson(normalized)?.wire;
   }
 
+  /// The query of one page of `GET /properties` or `GET /swipes`, which take the same keys.
+  /// The radius is always sent with a location: without it the backend searches 5 km.
+  Map<String, dynamic> toPageQueryParams({
+    required int limit,
+    String? cursor,
+    double? latitude,
+    double? longitude,
+    double? radiusKm,
+  }) => {
+    'limit': limit.clamp(1, 100).toString(),
+    // Omit `cursor` on the first page; the backend treats absence as page 1.
+    if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+    if (latitude != null && longitude != null) ...{
+      'lat': latitude.toStringAsFixed(6),
+      'lng': longitude.toStringAsFixed(6),
+      'radius': apiRadiusKm(radiusKm ?? effectiveRadiusKm).toString(),
+    },
+    ...toApiQueryParams(),
+  };
+
   Map<String, dynamic> toApiQueryParams() {
     final json = toJson();
     final mapped = <String, dynamic>{};
@@ -204,7 +228,7 @@ class UnifiedFilterModel {
       if (value == null) return;
 
       switch (key) {
-        // The backend reads the radius from `radius` (sent by the datasource)
+        // The backend reads the radius from `radius` (see [toPageQueryParams])
         // and has no `include_unavailable` parameter; sending them does nothing.
         case 'radius_km':
         case 'include_unavailable':

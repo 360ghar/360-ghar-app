@@ -177,37 +177,15 @@ class SwipesRepository implements SwipesPort {
         'limit=$limit, liked=$isLiked, filters=${filters.activeFilterCount} active',
       );
 
-      final queryParams = <String, dynamic>{'limit': limit.clamp(1, 100).toString()};
-      // Omit `cursor` on the first page; backend treats absence/null as page 1.
-      if (cursor != null && cursor.isNotEmpty) {
-        queryParams['cursor'] = cursor;
-      }
-
-      if (latitude != null) queryParams['lat'] = latitude.toString();
-      if (longitude != null) queryParams['lng'] = longitude.toString();
-      if (filters.radiusKm != null) {
-        queryParams['radius'] = UnifiedFilterModel.apiRadiusKm(filters.radiusKm!).toString();
-      }
-      // GET /swipes takes the same filter keys as GET /properties, so every filter applies.
-      final canonicalFilterParams = filters.toApiQueryParams();
-      canonicalFilterParams.forEach((key, value) {
-        if (value == null) return;
-        if (value is List) {
-          final cleanList = value
-              .where((item) => item != null && item.toString().trim().isNotEmpty)
-              .map((item) => item.toString().trim())
-              .toList();
-          if (cleanList.isNotEmpty) {
-            queryParams[key] = cleanList;
-          }
-          return;
-        }
-        final scalar = value.toString().trim();
-        if (scalar.isNotEmpty) {
-          queryParams[key] = scalar;
-        }
-      });
-      if (isLiked != null) queryParams['is_liked'] = isLiked.toString();
+      final queryParams = {
+        ...filters.toPageQueryParams(
+          limit: limit,
+          cursor: cursor,
+          latitude: latitude,
+          longitude: longitude,
+        ),
+        if (isLiked != null) 'is_liked': isLiked.toString(),
+      };
 
       DebugLogger.api('🔍 Fetching swipes with ApiClient');
       final apiResponse = await _apiClient.get(

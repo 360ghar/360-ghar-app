@@ -28,15 +28,16 @@ class PropertiesRemoteDatasource {
   }) async {
     DebugLogger.debug('Fetching properties with location and radius');
 
-    final queryParams = _buildQueryParams(
-      latitude: latitude,
-      longitude: longitude,
-      radiusKm: radiusKm,
-      filters: filters,
-      cursor: cursor,
-      limit: limit,
-      excludeSwiped: excludeSwiped,
-    );
+    final queryParams = {
+      ...filters.toPageQueryParams(
+        limit: limit,
+        cursor: cursor,
+        latitude: latitude,
+        longitude: longitude,
+        radiusKm: radiusKm,
+      ),
+      if (excludeSwiped) 'exclude_swiped': 'true',
+    };
 
     DebugLogger.debug('Property query fields: ${queryParams.keys.join(',')}');
 
@@ -83,16 +84,17 @@ class PropertiesRemoteDatasource {
     bool excludeSwiped = false,
     bool useCache = true,
   }) async {
-    final queryParams = _buildQueryParams(
-      latitude: latitude,
-      longitude: longitude,
-      radiusKm: radiusKm,
-      filters: filters,
-      cursor: cursor,
-      limit: limit,
-      searchQuery: query,
-      excludeSwiped: excludeSwiped,
-    );
+    final queryParams = {
+      ...(filters ?? const UnifiedFilterModel()).toPageQueryParams(
+        limit: limit,
+        cursor: cursor,
+        latitude: latitude,
+        longitude: longitude,
+        radiusKm: radiusKm,
+      ),
+      'q': query,
+      if (excludeSwiped) 'exclude_swiped': 'true',
+    };
 
     final response = await _apiClient.get(
       ApiPaths.properties,
@@ -101,63 +103,6 @@ class PropertiesRemoteDatasource {
       requireAuth: _apiClient.signedIn,
     );
     return _parsePropertiesResponse(response);
-  }
-
-  Map<String, dynamic> _buildQueryParams({
-    required String? cursor,
-    required int limit,
-    UnifiedFilterModel? filters,
-    double? latitude,
-    double? longitude,
-    double? radiusKm,
-    String? searchQuery,
-    bool excludeSwiped = false,
-  }) {
-    final queryParams = <String, dynamic>{'limit': limit.clamp(1, 100).toString()};
-    // Omit `cursor` on the first page; backend treats absence/null as page 1.
-    if (cursor != null && cursor.isNotEmpty) {
-      queryParams['cursor'] = cursor;
-    }
-
-    if (latitude != null && longitude != null) {
-      queryParams['lat'] = latitude.toStringAsFixed(6);
-      queryParams['lng'] = longitude.toStringAsFixed(6);
-      final effectiveRadius = radiusKm ?? filters?.radiusKm ?? 10.0;
-      queryParams['radius'] = UnifiedFilterModel.apiRadiusKm(effectiveRadius).toString();
-    }
-
-    if (searchQuery != null && searchQuery.trim().isNotEmpty) {
-      queryParams['q'] = searchQuery.trim();
-    }
-
-    if (excludeSwiped) {
-      queryParams['exclude_swiped'] = 'true';
-    }
-
-    if (filters != null) {
-      final filterMap = filters.toApiQueryParams();
-      filterMap.forEach((key, value) {
-        if (value == null) return;
-
-        if (value is List) {
-          final cleanList = value
-              .where((item) => item != null && item.toString().trim().isNotEmpty)
-              .map((item) => item.toString().trim())
-              .toList();
-          if (cleanList.isNotEmpty) {
-            queryParams[key] = cleanList;
-          }
-          return;
-        }
-
-        final stringValue = value.toString().trim();
-        if (stringValue.isNotEmpty) {
-          queryParams[key] = stringValue;
-        }
-      });
-    }
-
-    return queryParams;
   }
 
   PropertyModel _parseProperty(Map<String, dynamic> json) {

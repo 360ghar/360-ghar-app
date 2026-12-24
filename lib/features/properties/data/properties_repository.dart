@@ -33,7 +33,7 @@ class PropertiesRepository implements PropertiesPort {
         filters: filters,
         latitude: latitude,
         longitude: longitude,
-        radiusKm: (filters.radiusKm ?? radiusKm ?? 10.0),
+        radiusKm: filters.radiusKm ?? radiusKm ?? UnifiedFilterModel.defaultRadiusKm,
         cursor: cursor,
         limit: limit,
         excludeSwiped: excludeSwiped,

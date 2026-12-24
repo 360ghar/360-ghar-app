@@ -119,7 +119,7 @@ final propertyQueryInputProvider = Provider.family<String?, PropertyFeed>((ref, 
   if (location == null) return null;
   return jsonEncode({
     'filters': PropertyQuery._canonical(filters.toApiQueryParams()),
-    'radiusKm': UnifiedFilterModel.apiRadiusKm(filters.radiusKm ?? 10),
+    'radiusKm': UnifiedFilterModel.apiRadiusKm(filters.effectiveRadiusKm),
     'latitude': location.latitude,
     'longitude': location.longitude,
   });
@@ -169,10 +169,10 @@ class PropertyQuery extends Notifier<PropertyPageState> {
   }
 
   bool _current(int generation) => !_disposed && ref.mounted && generation == _generation;
-  // The radius is not in the query map (the datasource sends it as `radius`), so add it here.
+  // The radius is not in the query map (it is sent as `radius`), so add it here.
   String _filterKey(UnifiedFilterModel filters) => jsonEncode({
     'filters': _canonical(filters.toApiQueryParams()),
-    'radiusKm': UnifiedFilterModel.apiRadiusKm(filters.radiusKm ?? 10),
+    'radiusKm': UnifiedFilterModel.apiRadiusKm(filters.effectiveRadiusKm),
   });
   static Object? _canonical(Object? value) {
     if (value is Map) {
@@ -184,13 +184,13 @@ class PropertyQuery extends Notifier<PropertyPageState> {
   }
 
   /// Every input that changes the result, the radius included: it is not in the filter query
-  /// map, because the datasource sends it as `radius`.
+  /// map, because it is sent as `radius`.
   String _key(UnifiedFilterModel filters, LocationData location) => jsonEncode({
     'feed': feed.name,
     'filters': _canonical(filters.toApiQueryParams()),
     'latitude': location.latitude,
     'longitude': location.longitude,
-    'radiusKm': UnifiedFilterModel.apiRadiusKm(filters.radiusKm ?? 10),
+    'radiusKm': UnifiedFilterModel.apiRadiusKm(filters.effectiveRadiusKm),
     'limit': feed.pageSize,
     'excludeSwiped': feed == PropertyFeed.discover,
   });
@@ -361,7 +361,7 @@ class PropertyQuery extends Notifier<PropertyPageState> {
           filters: filters,
           latitude: location.latitude,
           longitude: location.longitude,
-          radiusKm: filters.radiusKm ?? 10,
+          radiusKm: filters.effectiveRadiusKm,
           cursor: cursor,
           limit: feed.pageSize,
           excludeSwiped: feed == PropertyFeed.discover,

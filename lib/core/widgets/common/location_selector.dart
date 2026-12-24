@@ -174,7 +174,7 @@ class _LocationPickerModalState extends ConsumerState<LocationPickerModal> {
     final searchController = ref.read(locationSearchProvider(widget.pageType).notifier);
     final location = ref.watch(propertyLocationProvider(widget.pageType));
     final filters = ref.watch(propertyFiltersProvider);
-    final radius = (_radius ?? filters.forPage(widget.pageType).radiusKm ?? 10)
+    final radius = (_radius ?? filters.forPage(widget.pageType).effectiveRadiusKm)
         .clamp(5.0, 50.0)
         .toDouble();
     final suggestions = PopularCity.buildSuggestionsList(search.query.trim(), search.suggestions);
