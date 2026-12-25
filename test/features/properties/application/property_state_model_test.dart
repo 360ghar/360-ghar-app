@@ -23,7 +23,8 @@ class SwipeServer extends Fake implements ApiClient {
   final stored = <int, bool>{};
   Random? faults;
 
-  /// Faults that come before the random ones: 0 none, 1 offline, 2 refused, 3 and 4 answer lost.
+  /// Faults that come before the random ones: 0 none, 1 offline, 2 refused, 3 and 4 answer lost,
+  /// 5 refused.
   final script = <int>[];
   @override
   Future<ApiResponse> post(
@@ -36,10 +37,12 @@ class SwipeServer extends Fake implements ApiClient {
   }) async {
     final id = body!['property_id'] as int;
     final liked = body['is_liked'] as bool;
-    final fault = script.isNotEmpty ? script.removeAt(0) : faults?.nextInt(6) ?? 0;
-    await Future<void>.delayed(Duration(milliseconds: faults?.nextInt(3) ?? 0));
+    final fault = script.isNotEmpty ? script.removeAt(0) : faults?.nextInt(7) ?? 0;
+    await Future<void>.delayed(Duration(milliseconds: faults?.nextInt(4) ?? 0));
     if (fault == 1) throw NetworkException('offline');
-    if (fault == 2) throw ApiException('Refused', statusCode: 422, code: 'VALIDATION_ERROR');
+    if (fault == 2 || fault == 5) {
+      throw ApiException('Refused', statusCode: 422, code: 'VALIDATION_ERROR');
+    }
     stored[id] = liked;
     if (fault == 3) throw NetworkException('answer lost');
     if (fault == 4) throw ServerException('after commit', statusCode: 503);
@@ -200,14 +203,28 @@ void main() {
           if (action.status != PendingActionStatus.confirmed && action.failureCode != 'SUPERSEDED')
             action,
       ];
-      void check(int id) {
+      Future<void> check(int id, {required bool restarts}) async {
         final entry = state().entries[id];
         if (entry == null) {
           expect(server.stored[id], isNull);
         } else if (entry.phase == SwipePhase.confirmed) {
           expect(entry.isLiked, server.stored[id]);
           expect(state().excluded.contains(id), !entry.restored);
+        } else {
+          final confirmed = (await queue.list())
+              .where((action) => action.status == PendingActionStatus.confirmed)
+              .map((action) => action.operationId);
+          expect(confirmed, isNot(contains(entry.operationId)), reason: 'it did reach the server');
         }
+        if (!restarts) return;
+        final shown = state();
+        await restart();
+        final after = state().entries[id];
+        expect(
+          (after?.isLiked, after?.phase, after?.restored),
+          (entry?.isLiked, entry?.phase, entry?.restored),
+        );
+        expect(state().excluded, shown.excluded);
       }
 
       var id = 0;
@@ -216,16 +233,18 @@ void main() {
         server.faults = random;
         for (var round = 0; round < 3; round++) {
           final work = <Future<bool>>[];
+          final saved = await unresolved();
           for (var step = random.nextInt(4); step >= 0; step--) {
-            final saved = await unresolved();
-            work.add(switch (random.nextInt(4)) {
+            work.add(switch (random.nextInt(5)) {
               0 => history().undo(id),
-              1 when saved.isNotEmpty => history().retryPending(saved.last),
+              1 || 2 when saved.isNotEmpty => history().retryPending(saved.last),
               _ => history().record(queryProperty(id), random.nextBool()),
             });
+            // The next step can start while the server works on this one.
+            await Future<void>.delayed(Duration(milliseconds: random.nextInt(3)));
           }
           await Future.wait(work);
-          check(id);
+          await check(id, restarts: random.nextBool());
         }
         server.faults = null;
         for (final action in await unresolved()) {
@@ -233,16 +252,12 @@ void main() {
         }
         expect(await unresolved(), isEmpty);
         expect(state().entries[id]?.phase, server.stored[id] == null ? null : SwipePhase.confirmed);
-        check(id);
-        final shown = state();
-        await restart();
-        expect(state().entries[id]?.isLiked, shown.entries[id]?.isLiked);
-        expect(state().entries[id]?.restored, shown.entries[id]?.restored);
-        expect(state().excluded, shown.excluded);
+        await check(id, restarts: true);
       }
 
-      // Seeds that once failed: a retry confirmed a refused swipe, and the app did not show it.
-      for (final seed in [20266239, 20261261, 20271259, 20281253]) {
+      // Seeds that fail when a known bug is put back: a retry confirms a refused swipe and the app
+      // does not show it (first two), a rollback is not saved, a rollback goes too far back.
+      for (final seed in [20261229, 20261230, 20261336, 20261236]) {
         await forSeededCases(swipes, count: 1, seed: seed);
       }
       await forSeededCases(swipes, count: 10);
