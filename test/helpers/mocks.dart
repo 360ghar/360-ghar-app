@@ -53,7 +53,7 @@ class MockApiClient extends Mock implements ApiClient {}
 /// signInWithEmailPassword, sendEmailOtp, verifyEmailOtp, startAddPhone,
 /// addAndVerifyPhone, updateUserPassword, signOut, waitForAccessToken,
 /// currentUser, currentSession, onAuthStateChange, isGoogleSignInConfigured,
-/// isAppleSignInSupported, isOAuthRedirectUri, completeOAuthFromUri,
+/// isAppleSignInSupported, completeOAuthFromUri,
 /// lastAuthMethodStore.
 class MockAuthRepository extends Mock implements AuthRepository {}
 

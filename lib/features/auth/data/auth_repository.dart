@@ -8,6 +8,7 @@ import 'package:ghar360/core/config/app_config.dart';
 import 'package:ghar360/core/network/api_client.dart';
 import 'package:ghar360/core/network/api_paths.dart';
 import 'package:ghar360/core/network/auth_header_provider.dart';
+import 'package:ghar360/core/routes/app_routes.dart';
 import 'package:ghar360/core/storage/app_database.dart';
 import 'package:ghar360/core/utils/debug_logger.dart';
 import 'package:ghar360/features/auth/data/auth_method.dart';
@@ -36,9 +37,6 @@ class AuthRepository {
   final SupabaseClient _supabase;
   final ApiClient _api;
   final AuthHeaderProvider _authHeaderProvider;
-  static const oauthRedirectUrl = 'ghar360://login-callback';
-  static const oauthRedirectScheme = 'ghar360';
-  static const oauthRedirectHost = 'login-callback';
   final LastAuthMethodStore _lastAuthMethodStore;
   bool _googleInitialized = false;
 
@@ -227,21 +225,13 @@ class AuthRepository {
     DebugLogger.auth('Starting Google sign-in via Supabase OAuth redirect');
     final started = await _supabase.auth.signInWithOAuth(
       OAuthProvider.google,
-      redirectTo: oauthRedirectUrl,
+      redirectTo: AppRoutes.oauthRedirectUrl,
       authScreenLaunchMode: LaunchMode.externalApplication,
     );
     if (!started) {
       throw const AuthException('Could not start Google sign-in.');
     }
     // Session is completed later when the redirect deep link returns.
-  }
-
-  /// True when [uri] is the Google OAuth redirect callback.
-  bool isOAuthRedirectUri(Uri uri) {
-    return uri.scheme == oauthRedirectScheme &&
-        (uri.host == oauthRedirectHost ||
-            uri.path == '/$oauthRedirectHost' ||
-            uri.path == oauthRedirectHost);
   }
 
   /// Exchanges the OAuth redirect [uri] for a Supabase session. Called from the
@@ -363,7 +353,7 @@ class AuthRepository {
       email: email,
       data: data,
       shouldCreateUser: true,
-      emailRedirectTo: oauthRedirectUrl,
+      emailRedirectTo: AppRoutes.oauthRedirectUrl,
     );
   }
 
@@ -382,7 +372,7 @@ class AuthRepository {
     return _supabase.auth.signInWithOtp(
       email: email,
       shouldCreateUser: false,
-      emailRedirectTo: oauthRedirectUrl,
+      emailRedirectTo: AppRoutes.oauthRedirectUrl,
     );
   }
 

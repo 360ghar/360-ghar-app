@@ -338,16 +338,16 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  Future<bool> updateUserProfile(Map<String, dynamic> profileData) async {
+  Future<bool> updateUserProfile(Map<String, dynamic> profileData) =>
+      _saveProfile(AuthMutation.updateProfile, () => _profiles.updateUserProfile(profileData));
+
+  Future<bool> _saveProfile(AuthMutation kind, Future<UserModel> Function() save) async {
     if (state.mutation.isLoading) return false;
     final generation = _generation;
     final scope = ref.read(storageScopeProvider);
-    state = state.copyWith(
-      mutationKind: AuthMutation.updateProfile,
-      mutation: const AsyncLoading(),
-    );
+    state = state.copyWith(mutationKind: kind, mutation: const AsyncLoading());
     try {
-      final user = await _profiles.updateUserProfile(profileData);
+      final user = await save();
       if (!_isCurrent(generation)) return false;
       if (user.supabaseUserId != _accountId) {
         throw AuthenticationException('Profile account did not match.', code: 'ACCOUNT_MISMATCH');
@@ -396,31 +396,8 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<bool> updateProfileImage(String imagePath) async {
-    if (state.mutation.isLoading || _accountId == null) return false;
-    final generation = _generation;
-    final scope = ref.read(storageScopeProvider);
-    state = state.copyWith(mutationKind: AuthMutation.updateAvatar, mutation: const AsyncLoading());
-    try {
-      final user = await _profiles.updateProfileImage(imagePath);
-      if (!_isCurrent(generation)) return false;
-      if (user.supabaseUserId != _accountId) {
-        throw AuthenticationException('Profile account did not match.', code: 'ACCOUNT_MISMATCH');
-      }
-      state = state.copyWith(
-        user: user,
-        status: _statusFor(user),
-        stale: false,
-        error: null,
-        mutation: const AsyncData(null),
-      );
-      await _cacheProfile(user, scope, generation);
-      return _isCurrent(generation);
-    } catch (error, stack) {
-      if (_isCurrent(generation)) {
-        state = state.copyWith(mutation: AsyncError(authFailure(error), stack));
-      }
-      return false;
-    }
+    if (_accountId == null) return false;
+    return _saveProfile(AuthMutation.updateAvatar, () => _profiles.updateProfileImage(imagePath));
   }
 
   /// Called only after the required purpose preference has been saved.

@@ -428,34 +428,6 @@ void main() {
     });
   });
 
-  group('AuthRepository.isOAuthRedirectUri', () {
-    late AuthRepository repository;
-
-    setUp(() {
-      repository = AuthRepository(
-        supabaseClient: Supabase.instance.client,
-        database: database,
-        apiClient: MockApiClient(),
-      );
-    });
-
-    test('returns true for the canonical redirect URI', () {
-      expect(repository.isOAuthRedirectUri(Uri.parse('ghar360://login-callback')), isTrue);
-    });
-
-    test('returns true when host matches even with a trailing path segment', () {
-      expect(repository.isOAuthRedirectUri(Uri.parse('ghar360://login-callback/extra')), isTrue);
-    });
-
-    test('returns false for a different scheme', () {
-      expect(repository.isOAuthRedirectUri(Uri.parse('https://login-callback')), isFalse);
-    });
-
-    test('returns false for a different host', () {
-      expect(repository.isOAuthRedirectUri(Uri.parse('ghar360://other-host')), isFalse);
-    });
-  });
-
   // -------------------------------------------------------------------------
   // Platform config gates: isGoogleSignInConfigured / isAppleSignInSupported.
   // These depend on AppConfig.instance and defaultTargetPlatform, both of
@@ -1166,27 +1138,6 @@ void main() {
       );
 
       await expectLater(repository.signInWithApple(), throwsA(anything));
-    });
-  });
-
-  group('AuthRepository.isOAuthRedirectUri path variants', () {
-    late AuthRepository repository;
-
-    setUp(() {
-      repository = AuthRepository(
-        supabaseClient: Supabase.instance.client,
-        database: database,
-        apiClient: MockApiClient(),
-      );
-    });
-
-    test('returns true when path is /login-callback', () {
-      expect(repository.isOAuthRedirectUri(Uri.parse('ghar360:///login-callback')), isTrue);
-    });
-
-    test('returns true when path is login-callback without leading slash', () {
-      // path segment equality against host-less path style.
-      expect(repository.isOAuthRedirectUri(Uri(scheme: 'ghar360', path: 'login-callback')), isTrue);
     });
   });
 }
