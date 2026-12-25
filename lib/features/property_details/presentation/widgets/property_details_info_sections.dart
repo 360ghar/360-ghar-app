@@ -57,11 +57,9 @@ class PropertyDetailsPricingSection extends StatelessWidget {
     final perSqft = property.pricePerSqft;
     final facts = switch (property.purpose) {
       PropertyPurpose.rent => [
-        Fact(
-          KnifeIcon.rupee,
-          rupees(property.monthlyRent ?? property.basePrice),
-          l10n.text('monthly_rent'),
-        ),
+        // base_price is the sale price, so a rental without a monthly rent has no rent row.
+        if (property.monthlyRent case final rent?)
+          Fact(KnifeIcon.rupee, rupees(rent), l10n.text('monthly_rent')),
         if (deposit != null) Fact(KnifeIcon.shield, rupees(deposit), l10n.text('security_deposit')),
         if (maintenance != null)
           Fact(KnifeIcon.receipt, rupees(maintenance), l10n.text('maintenance')),

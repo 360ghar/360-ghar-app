@@ -167,10 +167,10 @@ void main() {
       expect(find.text('₹5,000'), findsOneWidget);
     });
 
-    testWidgets('uses basePrice as monthly rent when monthlyRent is null', (tester) async {
+    testWidgets('shows no rent row when a rental has no monthly rent', (tester) async {
       final property = const PropertyModel(
         id: 6,
-        title: 'Rent Fallback',
+        title: 'Rental Without Rent',
         basePrice: 25000,
         propertyType: PropertyType.apartment,
         purpose: PropertyPurpose.rent,
@@ -181,8 +181,8 @@ void main() {
       );
       await pumpWidget(tester, PropertyDetailsPricingSection(property: property));
 
-      expect(find.text('Monthly Rent'), findsOneWidget);
-      expect(find.text('₹25,000'), findsOneWidget);
+      expect(find.text('Monthly Rent'), findsNothing);
+      expect(find.text('₹25,000'), findsNothing);
     });
 
     testWidgets('shows no daily rate row when short stay has no rate', (tester) async {
