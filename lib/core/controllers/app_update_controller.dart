@@ -16,12 +16,13 @@ enum AppUpdateAction { update, remindLater }
 /// True when [candidate] is a numerically higher version than [installed].
 /// Reads the leading dotted digits (a `+build` suffix is ignored); null or unparseable is false.
 bool isVersionGreater(String? candidate, String installed) {
-  List<int>? parse(String? v) =>
-      RegExp(r'^\d+(\.\d+)*').stringMatch(v?.trim() ?? '')?.split('.').map(int.parse).toList();
+  // BigInt: a part of 19 digits or more would make int.parse throw.
+  List<BigInt>? parse(String? v) =>
+      RegExp(r'^\d+(\.\d+)*').stringMatch(v?.trim() ?? '')?.split('.').map(BigInt.parse).toList();
   final a = parse(candidate), b = parse(installed);
   if (a == null || b == null) return false;
   for (var i = 0; i < (a.length > b.length ? a.length : b.length); i++) {
-    final x = i < a.length ? a[i] : 0, y = i < b.length ? b[i] : 0;
+    final x = i < a.length ? a[i] : BigInt.zero, y = i < b.length ? b[i] : BigInt.zero;
     if (x != y) return x > y;
   }
   return false;

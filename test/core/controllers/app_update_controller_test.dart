@@ -11,6 +11,7 @@ import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/core/utils/storage_keys.dart';
 import 'package:ghar360/features/splash/data/app_update_platform.dart';
 import '../../helpers/app_update_test_harness.dart';
+import '../../helpers/seeded_cases.dart';
 
 void main() {
   late UpdateTestHarness harness;
@@ -264,5 +265,32 @@ void main() {
     expect(await action, isFalse);
     expect(harness.state.action.error, isA<TimeoutException>());
     expect(harness.state.prompt, isNotNull);
+  });
+
+  test('isVersionGreater is a strict order, and an unreadable version is never newer', () async {
+    await forSeededCases((random) async {
+      String version() {
+        const odd = ['', 'v1.2', 'latest', ' ', '.1', '99999999999999999999.1'];
+        if (random.nextInt(8) == 0) return odd[random.nextInt(odd.length)];
+        final parts = [for (var i = random.nextInt(4); i >= 0; i--) random.nextInt(4)];
+        return '${parts.join('.')}${random.nextInt(3) == 0 ? '+${random.nextInt(50)}' : ''}';
+      }
+
+      final a = version(), b = version(), c = version();
+      final readable = RegExp(r'^\d');
+      expect(isVersionGreater(a, a), isFalse);
+      expect(isVersionGreater(a, b) && isVersionGreater(b, a), isFalse, reason: '$a $b');
+      if (isVersionGreater(a, b) && isVersionGreater(b, c)) {
+        expect(isVersionGreater(a, c), isTrue, reason: '$a > $b > $c');
+      }
+      if (!readable.hasMatch(a) || !readable.hasMatch(b)) {
+        expect(isVersionGreater(a, b), isFalse, reason: '"$a" "$b"');
+      } else {
+        expect(isVersionGreater('$a.0+7', a), a.contains('+') ? anything : isFalse);
+        final next = a.split('+').first.split('.').map(BigInt.parse).toList();
+        next.last += BigInt.one;
+        expect(isVersionGreater(next.join('.'), a), isTrue, reason: a);
+      }
+    }, count: 2000);
   });
 }
