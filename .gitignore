@@ -10,6 +10,9 @@
 *.gs.bak
 GetStorage.gs
 GetStorage.bak
+
+# Diff images that a failed golden test writes
+test/**/failures/
 TestLastAuth.gs
 TestLastAuth.bak
 TestLastAuth/
