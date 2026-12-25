@@ -101,6 +101,9 @@ class FirebaseInitializer {
         (_consent?.call(StorageKeys.consentAnalytics) ?? false);
   }
 
+  @visibleForTesting
+  static void resetForTest() => _initialized = false;
+
   static bool get isFirebaseEnabled => FirebaseRuntimeState.isEnabled;
   static bool get isFirebaseReady => FirebaseRuntimeState.isReady;
 
@@ -181,43 +184,36 @@ class FirebaseInitializer {
       config?.firebaseIam ?? false,
     );
 
-    // Remote Config bootstrap with safe defaults
-    bool rcFetched = false;
-    try {
-      await RemoteConfigService.initializeAndFetch();
-      rcFetched = true;
-    } catch (e, st) {
-      DebugLogger.warning('Remote Config fetch failed; keeping env flags', e, st);
-    }
+    // The toggles come from Remote Config once a fetch has worked, now or in an earlier session.
+    // Until then its built-in defaults must not override the env flags.
+    final remote = await RemoteConfigService.initializeAndFetch();
 
-    // Apply Remote Config toggles post-fetch and honor user consent when available
+    // Default allow until an explicit choice, as before the migration. An opt-out always wins.
+    _consent = readConsent;
+    bool consent(String key) => readConsent?.call(key) ?? true;
     try {
-      if (!rcFetched) {
-        // Preserve env-based settings if RC not fetched
-        DebugLogger.debug('Skip RC toggles application (no fresh config)');
-        _initialized = true;
-        return;
-      }
-      // Default allow until an explicit choice, as before the migration.
-      bool consent(String key) => readConsent?.call(key) ?? true;
-
-      _consent = readConsent;
       final analyticsOn =
-          RemoteConfigService.analyticsEnabled && consent(StorageKeys.consentAnalytics);
+          (remote ? RemoteConfigService.analyticsEnabled : analyticsEnabled) &&
+          consent(StorageKeys.consentAnalytics);
       final perfOn =
-          RemoteConfigService.performanceEnabled && consent(StorageKeys.consentPerformance);
+          (remote ? RemoteConfigService.performanceEnabled : perfEnabled) &&
+          consent(StorageKeys.consentPerformance);
 
       await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(analyticsOn);
       await FirebasePerformance.instance.setPerformanceCollectionEnabled(perfOn);
-      await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
-        RemoteConfigService.crashlyticsEnabled,
+      if (remote) {
+        await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
+          RemoteConfigService.crashlyticsEnabled,
+        );
+        await FirebaseInAppMessaging.instance.setAutomaticDataCollectionEnabled(
+          RemoteConfigService.iamEnabled,
+        );
+      }
+      DebugLogger.startup(
+        'Collection (remote=$remote) → analytics=$analyticsOn, performance=$perfOn',
       );
-      await FirebaseInAppMessaging.instance.setAutomaticDataCollectionEnabled(
-        RemoteConfigService.iamEnabled,
-      );
-      DebugLogger.startup('Consent gating → analytics=$analyticsOn, performance=$perfOn');
     } catch (e, st) {
-      DebugLogger.warning('Failed applying Remote Config toggles', e, st);
+      DebugLogger.warning('Failed applying collection toggles', e, st);
     }
 
     // FCM background handler registration. Foreground permission prompt is opt-in.
@@ -225,7 +221,4 @@ class FirebaseInitializer {
 
     _initialized = true;
   }
-
-  /// No-op holder for future extensions
-  static void wireGlobalErrorHandlers() {}
 }

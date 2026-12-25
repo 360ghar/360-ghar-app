@@ -22,10 +22,6 @@ void main() {
       FirebaseRuntimeState.isReady = prevReady;
     });
 
-    test('forceFetch returns false when Firebase not ready', () async {
-      expect(await RemoteConfigService.forceFetch(), isFalse);
-    });
-
     test('initializeAndFetch is a no-op when Firebase not ready', () async {
       await expectLater(RemoteConfigService.initializeAndFetch(), completes);
     });
@@ -46,19 +42,6 @@ void main() {
     test('iamEnabled defaults to false', () {
       expect(RemoteConfigService.iamEnabled, isFalse);
     });
-
-    test('pushEnabled defaults to true', () {
-      expect(RemoteConfigService.pushEnabled, isTrue);
-    });
-
-    // Sampling ratios
-    test('perfHttpSampling defaults to 0.0', () {
-      expect(RemoteConfigService.perfHttpSampling, 0.0);
-    });
-
-    test('perfTraceSampling defaults to 0.0', () {
-      expect(RemoteConfigService.perfTraceSampling, 0.0);
-    });
   });
 
   group('RemoteConfigService getters are stable across calls', () {
@@ -67,19 +50,11 @@ void main() {
       FirebaseRuntimeState.isReady = false;
     });
 
-    test('repeated reads return the same default value', () {
-      final first = RemoteConfigService.perfHttpSampling;
-      final second = RemoteConfigService.perfHttpSampling;
-      expect(first, second);
-      expect(first, 0.0);
-    });
-
     test('all bool getters return consistent defaults', () {
       expect(RemoteConfigService.analyticsEnabled, isFalse);
       expect(RemoteConfigService.performanceEnabled, isFalse);
       expect(RemoteConfigService.crashlyticsEnabled, isTrue);
       expect(RemoteConfigService.iamEnabled, isFalse);
-      expect(RemoteConfigService.pushEnabled, isTrue);
     });
   });
 }

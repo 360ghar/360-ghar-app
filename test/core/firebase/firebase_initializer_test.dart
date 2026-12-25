@@ -45,19 +45,6 @@ void main() {
     });
   });
 
-  group('FirebaseInitializer.wireGlobalErrorHandlers', () {
-    test('is a no-op and does not throw', () {
-      expect(() => FirebaseInitializer.wireGlobalErrorHandlers(), returnsNormally);
-    });
-
-    test('can be called multiple times safely', () {
-      expect(() {
-        FirebaseInitializer.wireGlobalErrorHandlers();
-        FirebaseInitializer.wireGlobalErrorHandlers();
-      }, returnsNormally);
-    });
-  });
-
   group('FirebaseInitializer.init disabled path', () {
     late bool prevEnabled;
     late bool prevReady;

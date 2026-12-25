@@ -2,6 +2,8 @@
 // starts false, allowing the enabled init() path to run end-to-end with
 // mocked Firebase platform interfaces (no real Firebase / network).
 
+import 'dart:convert';
+
 import 'package:firebase_analytics_platform_interface/firebase_analytics_platform_interface.dart';
 import 'package:firebase_app_check_platform_interface/firebase_app_check_platform_interface.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -137,6 +139,8 @@ class _FakeRemoteConfig extends Fake
     with MockPlatformInterfaceMixin
     implements FirebaseRemoteConfigPlatform {
   final Map<String, Object?> _defaults = <String, Object?>{};
+  Object? fetchError;
+  final activated = <String, bool>{};
 
   @override
   FirebaseRemoteConfigPlatform delegateFor({required FirebaseApp app}) => this;
@@ -167,17 +171,22 @@ class _FakeRemoteConfig extends Fake
   }
 
   @override
-  Future<bool> fetchAndActivate() async => true;
+  Future<bool> fetchAndActivate() async => fetchError == null ? true : throw fetchError!;
 
   @override
   Future<void> ensureInitialized() async {}
 
   @override
-  Map<String, RemoteConfigValue> getAll() => <String, RemoteConfigValue>{};
+  Map<String, RemoteConfigValue> getAll() => {
+    for (final entry in _defaults.entries)
+      entry.key: RemoteConfigValue(utf8.encode('${entry.value}'), ValueSource.valueDefault),
+    for (final entry in activated.entries)
+      entry.key: RemoteConfigValue(utf8.encode('${entry.value}'), ValueSource.valueRemote),
+  };
 
   @override
   bool getBool(String key) {
-    final v = key == 'analytics_enabled' || key == 'performance_enabled' ? true : _defaults[key];
+    final v = activated[key] ?? _defaults[key];
     if (v is bool) return v;
     if (v is String) return v == 'true' || v == '1';
     return false;
@@ -212,9 +221,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   final core = _EmptyFirebaseCore();
-  late _FakeAnalytics analytics;
-  late _FakePerformance performance;
-  late _FakeCrashlytics crashlytics;
+  // The Firebase plugins keep the first platform instance they see, so these last for the file.
+  final analytics = _FakeAnalytics();
+  final performance = _FakePerformance();
+  final crashlytics = _FakeCrashlytics();
+  final remoteConfig = _FakeRemoteConfig();
   late bool prevEnabled;
   late bool prevReady;
 
@@ -229,12 +240,15 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
-    FirebaseCrashlyticsPlatform.instance = crashlytics = _FakeCrashlytics();
-    FirebaseAnalyticsPlatform.instance = analytics = _FakeAnalytics();
-    FirebasePerformancePlatform.instance = performance = _FakePerformance();
+    FirebaseCrashlyticsPlatform.instance = crashlytics..collectionChanges.clear();
+    FirebaseAnalyticsPlatform.instance = analytics..collectionChanges.clear();
+    FirebasePerformancePlatform.instance = performance..collectionChanges.clear();
     FirebaseInAppMessagingPlatform.instance = _FakeInAppMessaging();
     FirebaseAppCheckPlatform.instance = _FakeAppCheck();
-    FirebaseRemoteConfigPlatform.instance = _FakeRemoteConfig();
+    FirebaseRemoteConfigPlatform.instance = remoteConfig
+      ..fetchError = null
+      ..activated.clear();
+    FirebaseInitializer.resetForTest();
   });
 
   tearDown(() async {
@@ -258,6 +272,7 @@ void main() {
       },
     );
 
+    remoteConfig.activated.addAll({'analytics_enabled': true, 'performance_enabled': true});
     await FirebaseInitializer.init(readConsent: (key) => key == 'consent_analytics');
     expect(FirebaseInitializer.isFirebaseEnabled, isTrue);
     expect(FirebaseInitializer.isFirebaseReady, isTrue);
@@ -270,6 +285,43 @@ void main() {
     expect(core.initializations, 1);
     expect(analytics.collectionChanges, [false, true]);
     expect(FirebaseInitializer.isFirebaseReady, isTrue);
+  });
+
+  group('when Remote Config cannot be fetched', () {
+    setUp(() {
+      remoteConfig.fetchError = Exception('offline');
+      AppConfig.initialize(
+        overrides: {
+          'SUPABASE_URL': 'https://example.supabase.co',
+          'SUPABASE_PUBLISHABLE_KEY': 'test-key',
+          'FIREBASE_ENABLED': 'true',
+          'FIREBASE_CRASHLYTICS': 'false',
+          'FIREBASE_ANALYTICS': 'true',
+          'FIREBASE_PERFORMANCE': 'true',
+        },
+      );
+    });
+
+    test('a first run keeps the env flags instead of the built-in defaults', () async {
+      await FirebaseInitializer.init(readConsent: (_) => true);
+      expect(crashlytics.collectionEnabled, isFalse);
+      expect(analytics.collectionChanges.last, isTrue);
+      expect(performance.collectionChanges.last, isTrue);
+    });
+
+    test('an opt-out still wins over the env flags', () async {
+      await FirebaseInitializer.init(readConsent: (_) => false);
+      expect(analytics.collectionChanges.last, isFalse);
+      expect(performance.collectionChanges.last, isFalse);
+      expect(await FirebaseInitializer.allowCustomerMeasurement(), isFalse);
+    });
+
+    test('values activated in an earlier session still apply', () async {
+      remoteConfig.activated.addAll({'crashlytics_enabled': true, 'analytics_enabled': false});
+      await FirebaseInitializer.init(readConsent: (_) => true);
+      expect(crashlytics.collectionEnabled, isTrue);
+      expect(analytics.collectionChanges.last, isFalse);
+    });
   });
 
   test('background handler completes with notification payload', () async {

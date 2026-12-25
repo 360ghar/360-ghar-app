@@ -25,14 +25,6 @@ void main() {
       AnalyticsService.clearSessionState();
     });
 
-    test('RemoteConfig forceFetch and getters are safe defaults when Firebase not ready', () async {
-      final fetched = await RemoteConfigService.forceFetch();
-
-      expect(fetched, isFalse);
-      expect(RemoteConfigService.analyticsEnabled, isFalse);
-      expect(RemoteConfigService.pushEnabled, isTrue);
-    });
-
     test('Analytics logVital is a no-op when Firebase not ready', () async {
       await expectLater(
         AnalyticsService.logVital('unit_test_event', params: {'value': 1}),
@@ -50,12 +42,6 @@ void main() {
       expect(RemoteConfigService.performanceEnabled, isFalse);
       expect(RemoteConfigService.crashlyticsEnabled, isTrue);
       expect(RemoteConfigService.iamEnabled, isFalse);
-      expect(RemoteConfigService.pushEnabled, isTrue);
-    });
-
-    test('RemoteConfig sampling getters return 0.0 when not ready', () {
-      expect(RemoteConfigService.perfHttpSampling, 0.0);
-      expect(RemoteConfigService.perfTraceSampling, 0.0);
     });
 
     test('Analytics all event methods are no-ops when Firebase not ready', () async {
@@ -88,12 +74,6 @@ void main() {
 
     test('Analytics setUserId with null is a no-op when Firebase not ready', () async {
       await expectLater(AnalyticsService.setUserId(null), completes);
-    });
-
-    test('RemoteConfig forceFetch returns false even when enabled but not ready', () async {
-      FirebaseRuntimeState.isEnabled = true;
-      FirebaseRuntimeState.isReady = false;
-      expect(await RemoteConfigService.forceFetch(), isFalse);
     });
   });
 }

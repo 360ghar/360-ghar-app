@@ -13,16 +13,14 @@ class RemoteConfigService {
     'performance_enabled': false,
     'crashlytics_enabled': true,
     'iam_enabled': false,
-    'push_enabled': true,
-    // sampling ratios (0.0 - 1.0)
-    'perf_http_sampling': 0.0,
-    'perf_trace_sampling': 0.0,
   };
 
-  static Future<void> initializeAndFetch() async {
+  /// Whether the toggles below hold values from the server: from this fetch, or from an earlier
+  /// session when this one fails.
+  static Future<bool> initializeAndFetch() async {
     if (!FirebaseRuntimeState.isReady) {
       DebugLogger.debug('Remote Config init skipped: Firebase is not ready');
-      return;
+      return false;
     }
     try {
       await _rc.setDefaults(_defaults);
@@ -36,24 +34,14 @@ class RemoteConfigService {
       );
       await _rc.fetchAndActivate();
       DebugLogger.startup('Remote Config fetched.');
+      return true;
     } catch (e, st) {
       DebugLogger.warning('Remote Config init failed', e, st);
     }
-  }
-
-  /// Force-fetch Remote Config (bypasses cache interval)
-  /// Use this when you need the latest values immediately (e.g., on app resume)
-  static Future<bool> forceFetch() async {
-    if (!FirebaseRuntimeState.isReady) {
-      DebugLogger.debug('Remote Config force-fetch skipped: Firebase is not ready');
-      return false;
-    }
     try {
-      final activated = await _rc.fetchAndActivate();
-      DebugLogger.debug('Remote Config force-fetched, activated: $activated');
-      return activated;
+      return _rc.getAll().values.any((value) => value.source == ValueSource.valueRemote);
     } catch (e, st) {
-      DebugLogger.warning('Remote Config force-fetch failed', e, st);
+      DebugLogger.warning('Remote Config values could not be read', e, st);
       return false;
     }
   }
@@ -65,10 +53,6 @@ class RemoteConfigService {
   static bool get performanceEnabled => _getBool('performance_enabled');
   static bool get crashlyticsEnabled => _getBool('crashlytics_enabled');
   static bool get iamEnabled => _getBool('iam_enabled');
-  static bool get pushEnabled => _getBool('push_enabled');
-
-  static double get perfHttpSampling => _getDouble('perf_http_sampling');
-  static double get perfTraceSampling => _getDouble('perf_trace_sampling');
 
   static bool _getBool(String key) {
     if (!FirebaseRuntimeState.isReady) {
@@ -80,19 +64,6 @@ class RemoteConfigService {
     } catch (e, st) {
       DebugLogger.warning('Remote Config bool read failed for "$key"', e, st);
       return (_defaults[key] as bool?) ?? false;
-    }
-  }
-
-  static double _getDouble(String key) {
-    if (!FirebaseRuntimeState.isReady) {
-      return (_defaults[key] as num?)?.toDouble() ?? 0.0;
-    }
-
-    try {
-      return _rc.getDouble(key);
-    } catch (e, st) {
-      DebugLogger.warning('Remote Config double read failed for "$key"', e, st);
-      return (_defaults[key] as num?)?.toDouble() ?? 0.0;
     }
   }
 }
