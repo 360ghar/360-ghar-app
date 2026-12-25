@@ -12,11 +12,9 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  cupertino_icons: ^1.0.9
   http: ^1.2.2
   supabase_flutter: ^2.16.0
   json_annotation: ^4.12.0
-  shared_preferences: ^2.5.5
   connectivity_plus: ^7.2.0
   cached_network_image: ^3.4.1
   chewie: ^1.14.1
@@ -26,12 +24,10 @@ dependencies:
   geocoding: ^5.0.0
   maplibre_gl: ^0.26.2
   logger: ^2.7.0
-  flutter_rating_bar: ^4.0.1
   shimmer: ^3.0.0
   webview_flutter: ^4.14.1
   webview_flutter_web: ^0.2.2+4
   webview_flutter_android: ^4.13.0
-  image_network: ^2.1.2
   flutter_cache_manager: ^3.4.1
   url_launcher: ^6.3.0
   image_picker: ^1.2.3
@@ -89,8 +85,6 @@ dev_dependencies:
   flutter_native_splash: ^2.4.8
   mocktail: ^1.0.0
 
-  path_provider_platform_interface: ^2.1.2
-
   firebase_core_platform_interface: any
   firebase_messaging_platform_interface: any
   firebase_analytics_platform_interface: any
@@ -100,8 +94,6 @@ dev_dependencies:
   firebase_performance_platform_interface: any
   firebase_remote_config_platform_interface: any
   plugin_platform_interface: any
-  geocoding_platform_interface: any
-  geolocator_platform_interface: any
   google_sign_in_platform_interface: any
   webview_flutter_platform_interface: any
   sqflite_common_ffi: ^2.4.3
