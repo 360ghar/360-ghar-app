@@ -22,6 +22,9 @@ import '../../../helpers/seeded_cases.dart';
 class SwipeServer extends Fake implements ApiClient {
   final stored = <int, bool>{};
   Random? faults;
+
+  /// Faults that come before the random ones: 0 none, 1 offline, 2 refused, 3 and 4 answer lost.
+  final script = <int>[];
   @override
   Future<ApiResponse> post(
     String endpoint, {
@@ -33,7 +36,7 @@ class SwipeServer extends Fake implements ApiClient {
   }) async {
     final id = body!['property_id'] as int;
     final liked = body['is_liked'] as bool;
-    final fault = faults?.nextInt(6) ?? 0;
+    final fault = script.isNotEmpty ? script.removeAt(0) : faults?.nextInt(6) ?? 0;
     await Future<void>.delayed(Duration(milliseconds: faults?.nextInt(3) ?? 0));
     if (fault == 1) throw NetworkException('offline');
     if (fault == 2) throw ApiException('Refused', statusCode: 422, code: 'VALIDATION_ERROR');
@@ -155,64 +158,94 @@ void main() {
     }, count: 25);
   });
 
-  test('after every retry, the shown swipes are the ones the server stored', () async {
-    final h = await PropertyQueryHarness.create();
-    addTearDown(h.close);
-    final server = SwipeServer();
-    final queue = h.container.read(offlineQueueServiceProvider);
-    final repository = SwipesRepository(apiClient: server, offlineQueue: queue);
-    h.swipes.mutation = (id, liked) => repository.recordSwipe(propertyId: id, isLiked: liked);
-    h.swipes.retryResponse = repository.retryPendingSwipe;
+  group('swipes and a server that can fail', () {
+    late PropertyQueryHarness h;
+    late SwipeServer server;
+    late OfflineQueueService queue;
     SwipeHistory history() => h.container.read(swipeHistoryProvider.notifier);
     SwipeHistoryState state() => h.container.read(swipeHistoryProvider);
-    Future<List<PendingAction>> unresolved() async => [
-      for (final action in await queue.list())
-        if (action.status != PendingActionStatus.confirmed && action.failureCode != 'SUPERSEDED')
-          action,
-    ];
-    void check(int id) {
-      final entry = state().entries[id];
-      if (entry == null) {
-        expect(server.stored[id], isNull);
-      } else if (entry.phase == SwipePhase.confirmed) {
-        expect(entry.isLiked, server.stored[id]);
-        expect(state().excluded.contains(id), !entry.restored);
-      }
-    }
-
-    state();
-    await waitForQuery(() => state().hydrated);
-    var id = 0;
-    await forSeededCases((random) async {
-      id++;
-      server.faults = random;
-      for (var round = 0; round < 3; round++) {
-        final work = <Future<bool>>[];
-        for (var step = random.nextInt(4); step >= 0; step--) {
-          final saved = await unresolved();
-          work.add(switch (random.nextInt(4)) {
-            0 => history().undo(id),
-            1 when saved.isNotEmpty => history().retryPending(saved.last),
-            _ => history().record(queryProperty(id), random.nextBool()),
-          });
-        }
-        await Future.wait(work);
-        check(id);
-      }
-      server.faults = null;
-      for (final action in await unresolved()) {
-        expect(await history().retryPending(action), true);
-      }
-      expect(await unresolved(), isEmpty);
-      expect(state().entries[id]?.phase, server.stored[id] == null ? null : SwipePhase.confirmed);
-      check(id);
-      final shown = state();
+    Future<void> restart() async {
       h.container.invalidate(swipeHistoryProvider);
       state();
       await waitForQuery(() => state().hydrated);
-      expect(state().entries[id]?.isLiked, shown.entries[id]?.isLiked);
-      expect(state().entries[id]?.restored, shown.entries[id]?.restored);
-      expect(state().excluded, shown.excluded);
-    }, count: 10);
+    }
+
+    setUp(() async {
+      h = await PropertyQueryHarness.create();
+      server = SwipeServer();
+      queue = h.container.read(offlineQueueServiceProvider);
+      final repository = SwipesRepository(apiClient: server, offlineQueue: queue);
+      h.swipes.mutation = (id, liked) => repository.recordSwipe(propertyId: id, isLiked: liked);
+      h.swipes.retryResponse = repository.retryPendingSwipe;
+      state();
+      await waitForQuery(() => state().hydrated);
+    });
+    tearDown(() async => h.close());
+
+    test('a refused like that a retry gets through shows as liked', () async {
+      server.script.add(2);
+      expect(await history().record(queryProperty(1), true), false);
+      expect(state().entries[1], isNull, reason: 'the refused swipe rolls back');
+      expect(await history().retryPending((await queue.list()).single), true);
+      expect(server.stored[1], true);
+      expect(state().entries[1]?.isLiked, true);
+      await restart();
+      expect(state().entries[1]?.isLiked, true);
+      expect(state().excluded, contains(1));
+    });
+
+    test('after every retry, the shown swipes are the ones the server stored', () async {
+      Future<List<PendingAction>> unresolved() async => [
+        for (final action in await queue.list())
+          if (action.status != PendingActionStatus.confirmed && action.failureCode != 'SUPERSEDED')
+            action,
+      ];
+      void check(int id) {
+        final entry = state().entries[id];
+        if (entry == null) {
+          expect(server.stored[id], isNull);
+        } else if (entry.phase == SwipePhase.confirmed) {
+          expect(entry.isLiked, server.stored[id]);
+          expect(state().excluded.contains(id), !entry.restored);
+        }
+      }
+
+      var id = 0;
+      Future<void> swipes(Random random) async {
+        id++;
+        server.faults = random;
+        for (var round = 0; round < 3; round++) {
+          final work = <Future<bool>>[];
+          for (var step = random.nextInt(4); step >= 0; step--) {
+            final saved = await unresolved();
+            work.add(switch (random.nextInt(4)) {
+              0 => history().undo(id),
+              1 when saved.isNotEmpty => history().retryPending(saved.last),
+              _ => history().record(queryProperty(id), random.nextBool()),
+            });
+          }
+          await Future.wait(work);
+          check(id);
+        }
+        server.faults = null;
+        for (final action in await unresolved()) {
+          expect(await history().retryPending(action), true);
+        }
+        expect(await unresolved(), isEmpty);
+        expect(state().entries[id]?.phase, server.stored[id] == null ? null : SwipePhase.confirmed);
+        check(id);
+        final shown = state();
+        await restart();
+        expect(state().entries[id]?.isLiked, shown.entries[id]?.isLiked);
+        expect(state().entries[id]?.restored, shown.entries[id]?.restored);
+        expect(state().excluded, shown.excluded);
+      }
+
+      // Seeds that once failed: a retry confirmed a refused swipe, and the app did not show it.
+      for (final seed in [20266239, 20261261, 20271259, 20281253]) {
+        await forSeededCases(swipes, count: 1, seed: seed);
+      }
+      await forSeededCases(swipes, count: 10);
+    });
   });
 }

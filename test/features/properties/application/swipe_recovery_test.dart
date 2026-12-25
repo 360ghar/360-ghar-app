@@ -284,7 +284,9 @@ void main() {
     };
     expect(await history().retryPending(action), true);
     expect(state().excluded, contains(42));
-    expect(state().entries, isEmpty);
+    expect(state().entries[42]!.isLiked, true);
+    expect(visible(PropertyFeed.liked), isEmpty, reason: 'no row without the home');
+    expect(await history().undo(42), false);
   });
 
   test('legacy swipe drafts drop first-party media but preserve pending operations', () async {
@@ -312,8 +314,8 @@ void main() {
     h.container.invalidate(swipeHistoryProvider);
     await hydrate();
     final restored = state().entries[1]!;
-    expect(restored.property.virtualTourUrl, isNull);
-    expect(restored.property.tourCoverPanoUrl, isNull);
+    expect(restored.property!.virtualTourUrl, isNull);
+    expect(restored.property!.tourCoverPanoUrl, isNull);
     expect(restored.operationId, action.operationId);
     expect(restored.phase, SwipePhase.pending);
     expect((await queue.list()).single.operationId, action.operationId);

@@ -23,7 +23,9 @@ class SwipeEntry {
     Iterable<String> queryIdentities = const [],
     this.discoverInputIdentity,
   }) : queryIdentities = Set.unmodifiable(queryIdentities);
-  final PropertyModel property;
+
+  /// Null when a retry of a saved action confirms a swipe that has no home on this device.
+  final PropertyModel? property;
   final bool isLiked;
   final int revision;
   final SwipePhase phase;
@@ -142,10 +144,10 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
         for (final raw in value?['entries'] is List ? value!['entries'] as List : const []) {
           try {
             final item = Map<String, dynamic>.from(raw as Map);
-            final property = PropertyModel.fromSnapshot(
-              Map<String, dynamic>.from(item['property'] as Map),
-            );
-            entries[property.id] = SwipeEntry(
+            final property = item['id'] is int && item['property'] == null
+                ? null
+                : PropertyModel.fromSnapshot(Map<String, dynamic>.from(item['property'] as Map));
+            entries[property?.id ?? item['id'] as int] = SwipeEntry(
               property: property,
               isLiked: item['isLiked'] == true,
               revision: ++_revision,
@@ -198,8 +200,8 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
         }
         final combined = {...entries, ...state.entries};
         final combinedExcluded = {...excluded, ...state.excluded};
-        for (final entry in state.entries.values) {
-          if (entry.restored) combinedExcluded.remove(entry.property.id);
+        for (final MapEntry(key: id, value: entry) in state.entries.entries) {
+          if (entry.restored) combinedExcluded.remove(id);
         }
         state = state.copyWith(
           entries: combined,
@@ -345,8 +347,9 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
 
   Future<bool> undo(int propertyId) {
     final entry = state.entries[propertyId];
-    if (entry == null || entry.restored) return Future.value(false);
-    return record(entry.property, !entry.isLiked, restored: true);
+    final property = entry?.property;
+    if (entry == null || property == null || entry.restored) return Future.value(false);
+    return record(property, !entry.isLiked, restored: true);
   }
 
   void _refreshHistory() {
@@ -422,29 +425,24 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
         }
         // A failed latest request can have rolled the UI back to an older
         // summary. The durable latest-operation check above owns retry order.
-        final recovering = current == null
-            ? null
-            : SwipeEntry(
-                property: current.property,
-                isLiked: saved.payload['is_liked']! as bool,
-                revision: current.revision,
-                phase: SwipePhase.pending,
-                operationId: saved.operationId,
-                restored: current.operationId == saved.operationId && current.restored,
-                queryIdentities: current.queryIdentities,
-                discoverInputIdentity: current.discoverInputIdentity,
-              );
+        final recovering = SwipeEntry(
+          property: current?.property,
+          isLiked: saved.payload['is_liked']! as bool,
+          revision: current?.revision ?? ++_revision,
+          phase: SwipePhase.pending,
+          operationId: saved.operationId,
+          restored: current?.operationId == saved.operationId && current!.restored,
+          queryIdentities: current?.queryIdentities ?? const [],
+          discoverInputIdentity: current?.discoverInputIdentity,
+        );
         final outcome = await ref.read(swipesRepositoryProvider).retryPendingSwipe(saved);
         if (!_active(generation, scope)) return false;
         if (state.entries[id]?.revision == revision) {
           state = state.copyWith(
-            entries: {
-              ...state.entries,
-              if (recovering != null) id as int: recovering.withOutcome(outcome),
-            },
-            excluded: recovering?.restored == true
+            entries: {...state.entries, id as int: recovering.withOutcome(outcome)},
+            excluded: recovering.restored
                 ? ({...state.excluded}..remove(id))
-                : {...state.excluded, if (id is int) id},
+                : {...state.excluded, id},
             failures: {...state.failures}..remove(id),
             unresolvedExcluded: outcome is ConfirmedSwipe
                 ? ({...state.unresolvedExcluded}..remove(id))
@@ -453,8 +451,8 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
           await _persist();
         } else if (id is int && _settled.containsKey(id)) {
           _settled[id] = (
-            entry: recovering?.withOutcome(outcome),
-            excluded: recovering?.restored != true,
+            entry: recovering.withOutcome(outcome),
+            excluded: !recovering.restored,
             unsaved: true,
           );
         }
@@ -571,23 +569,21 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
             // hydrate a cached deck. This bounded recent ledger also covers lag.
             'excluded': snapshot.excluded.toList().reversed.take(2000).toList(),
             'unresolvedExcluded': snapshot.unresolvedExcluded.toList(),
-            'entries': snapshot.entries.values
-                .toList()
-                .reversed
-                .take(200)
-                .map(
-                  (entry) => {
-                    'property': entry.property.toStorableJson(),
-                    'isLiked': entry.isLiked,
-                    'pending': entry.phase == SwipePhase.pending,
-                    'unresolved': entry.phase == SwipePhase.unresolved,
-                    'operationId': entry.operationId,
-                    'restored': entry.restored,
-                    'queryIdentities': entry.queryIdentities.toList(),
-                    'discoverInputIdentity': entry.discoverInputIdentity,
-                  },
-                )
-                .toList(),
+            'entries': [
+              for (final MapEntry(:key, value: entry)
+                  in snapshot.entries.entries.toList().reversed.take(200))
+                {
+                  'id': key,
+                  'property': entry.property?.toStorableJson(),
+                  'isLiked': entry.isLiked,
+                  'pending': entry.phase == SwipePhase.pending,
+                  'unresolved': entry.phase == SwipePhase.unresolved,
+                  'operationId': entry.operationId,
+                  'restored': entry.restored,
+                  'queryIdentities': entry.queryIdentities.toList(),
+                  'discoverInputIdentity': entry.discoverInputIdentity,
+                },
+            ],
           },
         );
         if (ref.mounted && generation == _generation && state.storageError != null) {
@@ -617,7 +613,8 @@ final visiblePropertiesProvider = Provider.family<List<PropertyModel>, PropertyF
         .where(
           (entry) => entry.restored && identity != null && entry.discoverInputIdentity == identity,
         )
-        .map((entry) => entry.property);
+        .map((entry) => entry.property)
+        .nonNulls;
     final seen = <int>{};
     return List.unmodifiable(
       [
@@ -637,7 +634,8 @@ final visiblePropertiesProvider = Provider.family<List<PropertyModel>, PropertyF
               identity != null &&
               entry.queryIdentities.contains(identity),
         )
-        .map((entry) => entry.property),
+        .map((entry) => entry.property)
+        .nonNulls,
     ...page.items.where((property) {
       final entry = overrides[property.id];
       return entry == null || (!entry.restored && entry.isLiked == liked);

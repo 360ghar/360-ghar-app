@@ -290,7 +290,7 @@ void main() {
     test('record uses the supplied model even when it is absent from every server list', () async {
       final swipes = await history();
       await swipes.record(queryProperty(99), true);
-      expect(h.container.read(swipeHistoryProvider).entries[99]!.property.title, 'Property 99');
+      expect(h.container.read(swipeHistoryProvider).entries[99]!.property!.title, 'Property 99');
       expect(h.swipes.mutations.single.id, 99);
     });
   });
