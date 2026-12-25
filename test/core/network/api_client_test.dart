@@ -717,10 +717,27 @@ void main() {
       );
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
-      // Second call within the 6s cooldown should be suppressed.
-      // Note: if a previous test already triggered the cooldown, both calls
-      // may be suppressed (0). The key assertion is that we never get 2.
-      expect(unauthorizedCalls, lessThanOrEqualTo(1));
+      // The second call falls in the 6 s cooldown of this client.
+      expect(unauthorizedCalls, 1);
+    });
+
+    test('a request without a token does not hide a 401 that follows it', () async {
+      final events = <UnauthorizedEvent>[];
+      onUnauthorized = (event) async => events.add(event);
+      final client = buildClient(
+        dispatcher: (method, url, {body, required headers}) async =>
+            _response(401, {'detail': 'unauthorized'}),
+      );
+
+      for (final header in [null, authProvider.header]) {
+        authProvider.header = header;
+        await expectLater(
+          client.get('/properties', useCache: false),
+          throwsA(isA<AuthenticationException>()),
+        );
+      }
+
+      expect(events.map((event) => event.error.endsSession), [false, true]);
     });
   });
 

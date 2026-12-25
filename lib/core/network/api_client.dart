@@ -956,7 +956,8 @@ class ApiClient {
       return;
     }
 
-    _lastUnauthorizedNotificationAt = now;
+    // An event that ends no session (a request without a token) must not hide a real 401.
+    if (event.error.endsSession) _lastUnauthorizedNotificationAt = now;
     try {
       await callback(event);
     } catch (e, st) {
