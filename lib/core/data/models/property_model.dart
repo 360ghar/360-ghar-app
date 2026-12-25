@@ -385,8 +385,6 @@ class PropertyModel {
     null => null,
   };
 
-  /// Plain type label for non-UI exports. Widgets use localizedType(context).
-
   String get propertyTypeLabelKey {
     switch (propertyType) {
       case PropertyType.house:
@@ -516,8 +514,6 @@ class PropertyModel {
     if (primary.isValid) return primary.imageUrl;
     return '';
   }
-
-  // Also make the imageUrls getter safer
 
   // Images suitable for gallery (filter out known non-image URLs like 360 tour links)
   List<String> get galleryImageUrls {
