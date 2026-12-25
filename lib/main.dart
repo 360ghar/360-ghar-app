@@ -23,7 +23,6 @@ import 'package:ghar360/core/storage/app_database.dart';
 import 'package:ghar360/core/translations/app_localizations.dart';
 import 'package:ghar360/core/utils/app_toast.dart';
 import 'package:ghar360/core/utils/debug_logger.dart';
-import 'package:ghar360/core/utils/null_check_trap.dart';
 import 'package:ghar360/core/utils/webview_helper.dart';
 import 'package:ghar360/core/widgets/common/error_states.dart';
 import 'package:ghar360/core/widgets/common/offline_banner.dart';
@@ -56,10 +55,6 @@ void main() async {
       // Always surface uncaught startup/runtime errors — DebugLogger may not be ready.
       debugPrint('Uncaught zone error: ${error.runtimeType}\n$stack');
 
-      // One-time first null-check trap capture for unhandled async errors
-      if (error.toString().contains('Null check operator used on a null value')) {
-        NullCheckTrap.capture(error, stack, source: 'zone');
-      }
       // Report to Crashlytics if available
       if (FirebaseInitializer.isFirebaseReady) {
         try {
@@ -79,7 +74,6 @@ void main() async {
 /// The first successful launch and a recovered launch install the same owners.
 void _runReadyApp(AppDatabase database, Stopwatch launchTimer) {
   FlutterError.onError = (details) {
-    NullCheckTrap.captureFlutterError(details);
     if (FirebaseInitializer.isFirebaseReady) {
       try {
         unawaited(
