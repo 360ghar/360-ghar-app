@@ -120,7 +120,10 @@ class SseClient {
           throw error;
         }
 
-        yield* _events(response, generation);
+        // `yield*` would hand a dropped connection to the listener past the handlers below.
+        await for (final event in _events(response, generation)) {
+          yield event;
+        }
         return;
       } on TimeoutException {
         if (_closed || generation != _generation) return;

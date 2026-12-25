@@ -497,6 +497,39 @@ void main() {
       );
     });
 
+    group('a connection that drops mid-reply', () {
+      late SseClient client;
+      late Socket socket;
+
+      setUp(() {
+        client = SseClient(authProvider: mockAuthProvider, baseUrl: baseUrl);
+        server.listen((request) async {
+          socket = await request.response.detachSocket(writeHeaders: false);
+          // One event of a longer reply: the connection ends before Content-Length is reached.
+          socket.write('HTTP/1.1 200 OK\r\nContent-Length: 999\r\n\r\ndata: {"text":"Hel"}\n\n');
+          await socket.flush();
+        });
+      });
+
+      test('ends in a typed network failure after the events that arrived', () async {
+        final events = <SseEvent>[];
+        final reply = client.postStream('/chat', body: {}).forEach((event) {
+          events.add(event);
+          socket.destroy();
+        });
+
+        await expectLater(
+          reply,
+          throwsA(isA<NetworkException>().having((e) => e.code, 'code', 'NETWORK_ERROR')),
+        );
+        expect(events.single.data, {'text': 'Hel'});
+      });
+
+      test('ends without a failure when the app cancelled it', () async {
+        await client.postStream('/chat', body: {}).forEach((_) => client.cancelPendingRequests());
+      });
+    });
+
     test('the backend error frame stays an event for the caller to read', () async {
       server.listen((request) async {
         request.response.headers.contentType = ContentType('text', 'event-stream');
