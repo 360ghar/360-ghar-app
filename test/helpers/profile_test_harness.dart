@@ -15,6 +15,7 @@ import 'package:ghar360/features/profile/presentation/controllers/feedback_contr
 import 'package:ghar360/features/profile/presentation/views/about_view.dart';
 import 'package:ghar360/features/profile/presentation/views/policy_page_view.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthResponse;
@@ -34,7 +35,7 @@ class ProfileTestSession extends AuthController {
   int signOuts = 0, deletes = 0, retries = 0;
   Map<String, dynamic>? lastProfile;
   Map<String, dynamic>? lastPreferences;
-  String? lastImage;
+  XFile? lastImage;
   Future<bool> Function()? save, savePreferences, upload, logout, delete;
   @override
   AuthState build() => initial;
@@ -52,8 +53,8 @@ class ProfileTestSession extends AuthController {
   }
 
   @override
-  Future<bool> updateProfileImage(String path) async {
-    lastImage = path;
+  Future<bool> updateProfileImage(XFile image) async {
+    lastImage = image;
     return await upload?.call() ?? true;
   }
 

@@ -9,6 +9,7 @@ import 'package:ghar360/core/design/paper/knife_icons.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/features/profile/presentation/controllers/edit_profile_controller.dart';
 import 'package:ghar360/features/profile/presentation/views/edit_profile_view.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import '../../../../helpers/knife_finders.dart';
 import '../../../../helpers/profile_test_harness.dart';
 
@@ -107,7 +108,7 @@ void main() {
     h.session.upload = () => pending.future;
     await pump(tester);
     await tester.enterText(key('full_name_input'), 'Draft');
-    final future = h.container.read(editProfileProvider.notifier).uploadImage('/photo.jpg');
+    final future = h.container.read(editProfileProvider.notifier).uploadImage(XFile('/photo.jpg'));
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.text('Draft'), findsOneWidget);

@@ -5,6 +5,7 @@ import 'package:ghar360/core/network/api_client.dart';
 import 'package:ghar360/core/network/api_paths.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/features/profile/data/profile_repository.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/api_fixtures.dart';
@@ -248,26 +249,21 @@ void main() {
     });
 
     group('updateProfileImage', () {
+      final avatar = XFile('/tmp/avatar.png');
+      setUpAll(() => registerFallbackValue(avatar));
+
       test('uploads the file and returns the parsed user', () async {
         when(
-          () => mockApiClient.upload(
-            ApiPaths.usersAvatar,
-            field: 'file',
-            filePath: '/tmp/avatar.png',
-          ),
+          () => mockApiClient.upload(ApiPaths.usersAvatar, field: 'file', file: avatar),
         ).thenAnswer(
           (_) async => ok(selfUser(overrides: {'profile_image_url': 'https://img.com/a.png'})),
         );
 
-        final user = await createRepository().updateProfileImage('/tmp/avatar.png');
+        final user = await createRepository().updateProfileImage(avatar);
 
         expect(user.profileImageUrl, 'https://img.com/a.png');
         verify(
-          () => mockApiClient.upload(
-            ApiPaths.usersAvatar,
-            field: 'file',
-            filePath: '/tmp/avatar.png',
-          ),
+          () => mockApiClient.upload(ApiPaths.usersAvatar, field: 'file', file: avatar),
         ).called(1);
       });
 
@@ -276,12 +272,12 @@ void main() {
           () => mockApiClient.upload(
             ApiPaths.usersAvatar,
             field: any(named: 'field'),
-            filePath: any(named: 'filePath'),
+            file: any(named: 'file'),
           ),
         ).thenThrow(NetworkException('Offline'));
 
         expect(
-          () => createRepository().updateProfileImage('/tmp/avatar.png'),
+          () => createRepository().updateProfileImage(avatar),
           throwsA(isA<NetworkException>()),
         );
       });
@@ -291,11 +287,11 @@ void main() {
           () => mockApiClient.upload(
             ApiPaths.usersAvatar,
             field: any(named: 'field'),
-            filePath: any(named: 'filePath'),
+            file: any(named: 'file'),
           ),
         ).thenThrow(Exception('Broke'));
 
-        expect(() => createRepository().updateProfileImage('/tmp/avatar.png'), throwsException);
+        expect(() => createRepository().updateProfileImage(avatar), throwsException);
       });
     });
   });

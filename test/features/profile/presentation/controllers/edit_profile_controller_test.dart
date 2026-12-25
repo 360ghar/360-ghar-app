@@ -6,6 +6,7 @@ import 'package:ghar360/core/controllers/auth_controller.dart';
 import 'package:ghar360/core/data/models/user_model.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/features/profile/presentation/controllers/edit_profile_controller.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import '../../../../helpers/profile_test_harness.dart';
 
 void main() {
@@ -104,17 +105,17 @@ void main() {
   test('avatar upload owns only mutation state and delegates once', () async {
     final completer = Completer<bool>();
     h.session.upload = () => completer.future;
-    final first = controller.uploadImage('/avatar.jpg');
+    final first = controller.uploadImage(XFile('/avatar.jpg'));
     expect(h.container.read(editProfileProvider).uploading, isTrue);
-    expect(await controller.uploadImage('/other.jpg'), isFalse);
-    expect(h.session.lastImage, '/avatar.jpg');
+    expect(await controller.uploadImage(XFile('/other.jpg')), isFalse);
+    expect(h.session.lastImage?.path, '/avatar.jpg');
     completer.complete(true);
     expect(await first, isTrue);
     expect(h.container.read(editProfileProvider).busy, isFalse);
   });
   test('avatar failure is visible and resets progress', () async {
     h.session.upload = () async => throw NetworkException('offline');
-    expect(await controller.uploadImage('/avatar.jpg'), isFalse);
+    expect(await controller.uploadImage(XFile('/avatar.jpg')), isFalse);
     expect(h.container.read(editProfileProvider).error, isA<NetworkException>());
     expect(h.container.read(editProfileProvider).busy, isFalse);
   });
@@ -132,7 +133,7 @@ void main() {
     final sub = h.listen(editProfileProvider);
     final completer = Completer<bool>();
     h.session.upload = () => completer.future;
-    final first = controller.uploadImage('/old.jpg');
+    final first = controller.uploadImage(XFile('/old.jpg'));
     sub.close();
     h.container.invalidate(editProfileProvider);
     await h.container.pump();

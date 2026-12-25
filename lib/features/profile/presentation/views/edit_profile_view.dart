@@ -85,7 +85,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
         imageQuality: 85,
       );
       if (!mounted || file == null) return;
-      final saved = await ref.read(editProfileProvider.notifier).uploadImage(file.path);
+      final saved = await ref.read(editProfileProvider.notifier).uploadImage(file);
       if (mounted && saved) {
         AppToast.success(context.l10n.text('success'), context.l10n.text('profile_image_selected'));
       }

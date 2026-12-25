@@ -10,6 +10,7 @@ import 'package:ghar360/core/storage/app_database.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:mocktail/mocktail.dart';
 
 void main() {
@@ -467,7 +468,7 @@ void main() {
         client: transport,
       );
       addTearDown(client.close);
-      final response = await client.upload('/upload', field: 'file', filePath: tempFile);
+      final response = await client.upload('/upload', field: 'file', file: XFile(tempFile));
       expect(response.body, {'uploaded': true});
     });
 
@@ -477,6 +478,23 @@ void main() {
       addTearDown(() => File(path).delete());
       return path;
     }
+
+    test('sends the bytes and name of a picked file that is not on disk', () async {
+      final client = ApiClient(
+        baseUrl: 'http://localhost:9999',
+        authProvider: authProvider,
+        enablePerformanceMetrics: false,
+        client: MockClient((request) async {
+          expect(request.body, allOf(contains('filename="me.jpg"'), contains('image bytes')));
+          return http.Response('{"uploaded":true}', 200);
+        }),
+      );
+      addTearDown(client.close);
+
+      final picked = XFile.fromData(utf8.encode('image bytes'), path: '/not/on/disk/me.jpg');
+      final response = await client.upload('/upload', field: 'file', file: picked);
+      expect(response.isSuccess, isTrue);
+    });
 
     test('a 401 gets one forced refresh and one retry, like every other request', () async {
       final path = await tempFile();
@@ -505,7 +523,7 @@ void main() {
       )..onUnauthorized = onUnauthorized;
       addTearDown(client.close);
 
-      final response = await client.upload('/upload', field: 'file', filePath: path);
+      final response = await client.upload('/upload', field: 'file', file: XFile(path));
 
       expect(response.body, {'uploaded': true});
       expect(requests, 2);
@@ -536,7 +554,7 @@ void main() {
       addTearDown(client.close);
 
       await expectLater(
-        client.upload('/upload', field: 'file', filePath: path),
+        client.upload('/upload', field: 'file', file: XFile(path)),
         throwsA(isA<AuthenticationException>().having((e) => e.code, 'code', 'TOKEN_INVALID')),
       );
 

@@ -4,6 +4,7 @@ import 'package:ghar360/core/network/api_paths.dart';
 import 'package:ghar360/core/network/response_parser.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/core/utils/debug_logger.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 
 /// The keys `PUT /users/profile` (`UserUpdate`) accepts from this app. The body is strict, so a
 /// key outside this set is a 422. `email` and `profile_image_url` are not in it: an email changes
@@ -113,14 +114,10 @@ class ProfileRepository {
   /// Uploads a local image file as the user's avatar and returns the updated user. The backend
   /// `/users/me/avatar` endpoint stores the file (converting to WebP) and returns the `SelfUser`
   /// with the new `profile_image_url`.
-  Future<UserModel> updateProfileImage(String imagePath) async {
+  Future<UserModel> updateProfileImage(XFile image) async {
     try {
       DebugLogger.info('📸 Uploading user profile image');
-      final response = await _apiClient.upload(
-        ApiPaths.usersAvatar,
-        field: 'file',
-        filePath: imagePath,
-      );
+      final response = await _apiClient.upload(ApiPaths.usersAvatar, field: 'file', file: image);
       final updatedUser = _parseUser(response.body);
       DebugLogger.success('✅ Profile image uploaded successfully');
       return updatedUser;

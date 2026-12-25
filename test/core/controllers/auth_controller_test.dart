@@ -14,6 +14,7 @@ import 'package:ghar360/core/firebase/push_notifications_service.dart';
 import 'package:ghar360/core/network/api_client.dart';
 import 'package:ghar360/core/providers/network_providers.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/auth_test_harness.dart';
@@ -21,6 +22,7 @@ import '../../helpers/auth_test_harness.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late AuthHarness h;
+  setUpAll(() => registerFallbackValue(XFile('')));
   setUp(() async {
     h = AuthHarness();
     await h.open();
@@ -197,7 +199,7 @@ void main() {
     await h.authenticate();
     final updated = profile().copyWith(profileImageUrl: 'https://example.com/new.jpg');
     when(() => h.profiles.updateProfileImage(any())).thenAnswer((_) async => updated);
-    expect(await h.controller.updateProfileImage('/avatar.jpg'), true);
+    expect(await h.controller.updateProfileImage(XFile('/avatar.jpg')), true);
     expect(h.state.user?.profileImageUrl, updated.profileImageUrl);
     final cached = await h.database.readCache(
       scope: h.container.read(storageScopeProvider),
@@ -208,7 +210,7 @@ void main() {
   test('avatar error keeps existing profile and typed retry state', () async {
     await h.authenticate();
     when(() => h.profiles.updateProfileImage(any())).thenThrow(NetworkException('offline'));
-    expect(await h.controller.updateProfileImage('/avatar.jpg'), false);
+    expect(await h.controller.updateProfileImage(XFile('/avatar.jpg')), false);
     expect(h.state.user?.supabaseUserId, 'account-a');
     expect(h.state.mutation.error, isA<NetworkException>());
     expect(h.state.mutationKind, AuthMutation.updateAvatar);
@@ -217,7 +219,7 @@ void main() {
     await h.authenticate();
     final pending = Completer<UserModel>();
     when(() => h.profiles.updateProfileImage(any())).thenAnswer((_) => pending.future);
-    final result = h.controller.updateProfileImage('/avatar.jpg');
+    final result = h.controller.updateProfileImage(XFile('/avatar.jpg'));
     await h.authenticate(account: 'account-b');
     pending.complete(profile().copyWith(profileImageUrl: 'old-account'));
     expect(await result, false);

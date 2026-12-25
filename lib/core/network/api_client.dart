@@ -16,6 +16,7 @@ import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/core/utils/debug_logger.dart';
 import 'package:ghar360/core/utils/retry_policy.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:universal_io/io.dart' show HttpDate, HttpException;
 
 export 'package:ghar360/core/network/api_response.dart';
@@ -224,7 +225,7 @@ class ApiClient {
   Future<ApiResponse> upload(
     String endpoint, {
     required String field,
-    required String filePath,
+    required XFile file,
     Map<String, String>? fields,
     bool requireAuth = true,
     bool notifyUnauthorized = true,
@@ -243,7 +244,10 @@ class ApiClient {
           http.AbortableMultipartRequest('POST', Uri.parse(url), abortTrigger: abort.future)
             ..headers.addAll(headers)
             ..fields.addAll(fields ?? const {});
-      request.files.add(await http.MultipartFile.fromPath(field, filePath));
+      // The bytes, not the path: a picked file has no path in a browser.
+      request.files.add(
+        http.MultipartFile.fromBytes(field, await file.readAsBytes(), filename: file.name),
+      );
       _ensureCurrentRequest(scope, generation);
 
       try {

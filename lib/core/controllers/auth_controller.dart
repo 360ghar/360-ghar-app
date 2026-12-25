@@ -19,6 +19,7 @@ import 'package:ghar360/features/auth/data/auth_failure.dart';
 import 'package:ghar360/features/auth/data/auth_repository.dart';
 import 'package:ghar360/features/notifications/data/datasources/notifications_remote_datasource.dart';
 import 'package:ghar360/features/profile/data/profile_repository.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 const _unchanged = Object();
@@ -395,9 +396,9 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  Future<bool> updateProfileImage(String imagePath) async {
+  Future<bool> updateProfileImage(XFile image) async {
     if (_accountId == null) return false;
-    return _saveProfile(AuthMutation.updateAvatar, () => _profiles.updateProfileImage(imagePath));
+    return _saveProfile(AuthMutation.updateAvatar, () => _profiles.updateProfileImage(image));
   }
 
   /// Called only after the required purpose preference has been saved.
