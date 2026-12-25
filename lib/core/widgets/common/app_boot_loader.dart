@@ -18,7 +18,6 @@ class AppBootLoader extends StatefulWidget {
     this.message,
     this.onRetry,
     this.slowThreshold = const Duration(seconds: 10),
-    this.showLogo = true,
   });
 
   /// Status line under the spinner. Defaults to `loading` translation.
@@ -29,9 +28,6 @@ class AppBootLoader extends StatefulWidget {
 
   /// How long to wait before offering recovery UI.
   final Duration slowThreshold;
-
-  /// When false, only progress + text are shown (rare).
-  final bool showLogo;
 
   static const String logoAsset = 'assets/icons/logo_mark.png';
   static const String logoAssetDark = 'assets/icons/logo_mark_dark.png';
@@ -89,17 +85,15 @@ class _AppBootLoaderState extends State<AppBootLoader> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (widget.showLogo) ...[
-                  Image.asset(
-                    design.isDark ? AppBootLoader.logoAssetDark : AppBootLoader.logoAsset,
-                    width: 120,
-                    height: 120,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) =>
-                        PaperIcon(KnifeIcon.home, size: 72, color: design.accent),
-                  ),
-                  const SizedBox(height: 28),
-                ],
+                Image.asset(
+                  design.isDark ? AppBootLoader.logoAssetDark : AppBootLoader.logoAsset,
+                  width: 120,
+                  height: 120,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) =>
+                      PaperIcon(KnifeIcon.home, size: 72, color: design.accent),
+                ),
+                const SizedBox(height: 28),
                 LoadingStates.buttonSpinner(size: 24, color: design.accent),
                 const SizedBox(height: 20),
                 Text(

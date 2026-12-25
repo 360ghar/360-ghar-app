@@ -18,19 +18,10 @@ import 'package:sms_autofill/sms_autofill.dart';
 /// code. The parent owns the [controller]; [onCompleted] fires when 6 digits
 /// are present (via typing, paste, or SMS autofill).
 class OtpInputField extends StatefulWidget {
-  const OtpInputField({
-    required this.controller,
-    this.onCompleted,
-    this.onChanged,
-    this.autofocus = true,
-    this.semanticsLabel,
-    super.key,
-  });
+  const OtpInputField({required this.controller, this.onCompleted, this.semanticsLabel, super.key});
 
   final TextEditingController controller;
   final ValueChanged<String>? onCompleted;
-  final ValueChanged<String>? onChanged;
-  final bool autofocus;
   final String? semanticsLabel;
 
   @override
@@ -69,7 +60,6 @@ class _OtpInputFieldState extends State<OtpInputField> with CodeAutoFill {
     final value = code;
     if (value != null && value.length == 6) {
       widget.controller.text = value;
-      widget.onChanged?.call(value);
       widget.onCompleted?.call(value);
     }
   }
@@ -94,7 +84,7 @@ class _OtpInputFieldState extends State<OtpInputField> with CodeAutoFill {
       child: TextFormField(
         key: ValueKey(label),
         controller: widget.controller,
-        autofocus: widget.autofocus,
+        autofocus: true,
         keyboardType: TextInputType.number,
         textInputAction: TextInputAction.done,
         maxLength: 6,
@@ -120,7 +110,6 @@ class _OtpInputFieldState extends State<OtpInputField> with CodeAutoFill {
           ),
         ),
         onChanged: (value) {
-          widget.onChanged?.call(value);
           if (value.length == 6) {
             widget.onCompleted?.call(value);
           }

@@ -25,18 +25,11 @@ enum PaperScene {
 /// A state scene cut for one screen. [seed] names the screen, so two screens
 /// never show the same cut; see `SCENE_SEEDS` in `tool/paper/generate.ts`.
 class PaperVignette extends StatelessWidget {
-  const PaperVignette(
-    this.scene, {
-    super.key,
-    required this.seed,
-    this.width = 220,
-    this.semanticLabel,
-  });
+  const PaperVignette(this.scene, {super.key, required this.seed, this.width = 220});
 
   final PaperScene scene;
   final String seed;
   final double width;
-  final String? semanticLabel;
 
   static bool hasScene(PaperScene scene, String seed) =>
       paperScenes.containsKey('${scene.name}/$seed');
@@ -53,14 +46,13 @@ class PaperVignette extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      PaperArtView(artFor(scene, seed), width: width, semanticLabel: semanticLabel);
+  Widget build(BuildContext context) => PaperArtView(artFor(scene, seed), width: width);
 }
 
 /// Any paper art on its hand-cut card at [width] (at most), with the tight
-/// paper shadow on the page. Without [semanticLabel] it is decorative.
+/// paper shadow on the page. It is decorative.
 class PaperArtView extends StatelessWidget {
-  const PaperArtView(this.art, {super.key, this.width = 220, this.semanticLabel});
+  const PaperArtView(this.art, {super.key, this.width = 220});
 
   /// A theme vignette from `paperVignettes` (calculator, key, document,
   /// tower, home, plot, pg). [seed] names the place that shows it (`tools`,
@@ -70,36 +62,28 @@ class PaperArtView extends StatelessWidget {
     Key? key,
     required String seed,
     double width = 220,
-    String? semanticLabel,
   }) {
     final art =
         paperVignettes['$theme/$seed'] ??
         paperVignettes.entries.firstWhere((e) => e.key.startsWith('$theme/')).value;
-    return PaperArtView(art, key: key, width: width, semanticLabel: semanticLabel);
+    return PaperArtView(art, key: key, width: width);
   }
 
   final PaperArtData art;
   final double width;
-  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
     final design = context.design;
-    final picture = ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: width),
-      child: AspectRatio(
-        aspectRatio: art.width / art.height,
-        child: RepaintBoundary(child: CustomPaint(painter: _PaperArtPainter(art, design))),
+    return ExcludeSemantics(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: width),
+        child: AspectRatio(
+          aspectRatio: art.width / art.height,
+          child: RepaintBoundary(child: CustomPaint(painter: _PaperArtPainter(art, design))),
+        ),
       ),
     );
-    final label = semanticLabel;
-    return label == null
-        ? ExcludeSemantics(child: picture)
-        : Semantics(
-            label: label,
-            image: true,
-            child: ExcludeSemantics(child: picture),
-          );
   }
 }
 

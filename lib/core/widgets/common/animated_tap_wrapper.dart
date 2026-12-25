@@ -11,16 +11,8 @@ import 'package:ghar360/core/widgets/paper/paper_icon.dart';
 class AnimatedTapWrapper extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
-  final bool enableHapticFeedback;
 
-  const AnimatedTapWrapper({
-    super.key,
-    required this.child,
-    this.onTap,
-    this.onLongPress,
-    this.enableHapticFeedback = true,
-  });
+  const AnimatedTapWrapper({super.key, required this.child, this.onTap});
 
   @override
   State<AnimatedTapWrapper> createState() => _AnimatedTapWrapperState();
@@ -34,7 +26,7 @@ class _AnimatedTapWrapperState extends State<AnimatedTapWrapper> {
   }
 
   void _handleTap() {
-    if (widget.enableHapticFeedback) HapticFeedback.lightImpact();
+    HapticFeedback.lightImpact();
     widget.onTap?.call();
   }
 
@@ -47,7 +39,6 @@ class _AnimatedTapWrapperState extends State<AnimatedTapWrapper> {
       onTapUp: tappable ? (_) => _press(false) : null,
       onTapCancel: tappable ? () => _press(false) : null,
       onTap: tappable ? _handleTap : null,
-      onLongPress: widget.onLongPress,
       child: AnimatedOpacity(
         opacity: _pressed ? 0.72 : 1,
         duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppDurations.fastest,
@@ -64,23 +55,11 @@ class AnimatedFavoriteIcon extends StatelessWidget {
   final VoidCallback onToggle;
   final double size;
 
-  /// Defaults to `context.design.favoriteActive`.
-  final Color? activeColor;
-
-  /// Defaults to `context.design.favoriteInactive`.
-  final Color? inactiveColor;
-
-  /// Tight shadows for a light heart over a photo.
-  final List<Shadow>? shadows;
-
   const AnimatedFavoriteIcon({
     super.key,
     required this.isFavorite,
     required this.onToggle,
     this.size = 24.0,
-    this.activeColor,
-    this.inactiveColor,
-    this.shadows,
   });
 
   @override
@@ -102,10 +81,7 @@ class AnimatedFavoriteIcon extends StatelessWidget {
             child: PaperIcon(
               isFavorite ? KnifeIcon.heartSolid : KnifeIcon.heart,
               size: size,
-              shadows: shadows,
-              color: isFavorite
-                  ? activeColor ?? context.design.favoriteActive
-                  : inactiveColor ?? context.design.favoriteInactive,
+              color: isFavorite ? context.design.favoriteActive : context.design.favoriteInactive,
             ),
           ),
         ),

@@ -95,16 +95,12 @@ class CalculatorHeadline extends StatelessWidget {
     required this.value,
     required this.format,
     this.valueKey,
-    this.note,
   });
 
   final String label;
   final num value;
   final String Function(double value) format;
   final Key? valueKey;
-
-  /// A short qualifier after the label, such as "Long term".
-  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -115,19 +111,7 @@ class CalculatorHeadline extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text.rich(
-            TextSpan(
-              text: label,
-              children: [
-                if (note != null)
-                  TextSpan(
-                    text: '  ·  $note',
-                    style: TextStyle(color: design.textPrimary, fontWeight: FontWeight.w700),
-                  ),
-              ],
-            ),
-            style: text.bodyMedium?.copyWith(color: design.textSecondary),
-          ),
+          Text(label, style: text.bodyMedium?.copyWith(color: design.textSecondary)),
           const SizedBox(height: 6),
           CountUpText(
             value,
@@ -200,9 +184,8 @@ class CalculatorResultRow extends StatelessWidget {
 
 /// A quiet note: a bare icon and a line of text, no box behind it.
 class CalculatorNote extends StatelessWidget {
-  const CalculatorNote(this.text, {super.key, this.icon = KnifeIcon.info});
+  const CalculatorNote(this.text, {super.key});
   final String text;
-  final KnifeIcon icon;
 
   @override
   Widget build(BuildContext context) {
@@ -212,7 +195,7 @@ class CalculatorNote extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 2),
-          child: PaperIcon(icon, size: 18, color: design.accent),
+          child: PaperIcon(KnifeIcon.info, size: 18, color: design.accent),
         ),
         const SizedBox(width: 10),
         Expanded(
