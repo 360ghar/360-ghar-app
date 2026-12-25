@@ -204,11 +204,14 @@ class AuthController extends Notifier<AuthState> {
         throw AuthenticationException('Session is not ready.', code: 'SESSION_NOT_READY');
       }
       if (!_isCurrent(generation)) return;
-      final user = await _profiles.getCurrentUserProfile().timeout(const Duration(seconds: 30));
+      final shown = state.user;
+      final loaded = await _profiles.getCurrentUserProfile().timeout(const Duration(seconds: 30));
       if (!_isCurrent(generation)) return;
-      if (user.supabaseUserId != _accountId) {
+      if (loaded.supabaseUserId != _accountId) {
         throw AuthenticationException('Profile account did not match.', code: 'ACCOUNT_MISMATCH');
       }
+      // A profile saved during this request is newer than its answer.
+      final user = identical(state.user, shown) ? loaded : state.user!;
       state = state.copyWith(
         user: user,
         status: _statusFor(user),

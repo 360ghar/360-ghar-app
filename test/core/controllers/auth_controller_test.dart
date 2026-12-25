@@ -18,6 +18,7 @@ import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/auth_test_harness.dart';
+import '../../helpers/seeded_cases.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -180,6 +181,46 @@ void main() {
     await h.authenticate(complete: false);
     expect(await h.controller.updateUserProfile({'full_name': 'Test User'}), true);
     expect(h.state.status, AuthStatus.authenticated);
+  });
+  test('a saved profile is never replaced by an answer the server gave before the save', () async {
+    await h.authenticate();
+    var stored = 'Test User';
+    final loads = <void Function()>[];
+    when(() => h.profiles.getCurrentUserProfile()).thenAnswer((_) {
+      final answer = profile().copyWith(fullName: stored);
+      final reply = Completer<UserModel>();
+      loads.add(() => reply.complete(answer));
+      return reply.future;
+    });
+    var saves = 0;
+    await forSeededCases((random) async {
+      loads.clear();
+      final reload = h.controller.recheckAuthBootstrap();
+      await h.settle();
+      final reply = Completer<void>();
+      when(() => h.profiles.updateUserProfile(any())).thenAnswer((_) async {
+        stored = 'Name ${saves++}';
+        final answer = profile().copyWith(fullName: stored);
+        await reply.future;
+        return answer;
+      });
+      final save = h.controller.updateUserProfile({'full_name': 'x'});
+      final replies = [loads.single, reply.complete]..shuffle(random);
+      for (final answer in replies) {
+        answer();
+        await h.settle();
+      }
+      await reload;
+      expect(await save, true);
+      expect(h.state.user?.fullName, stored);
+      expect(h.state.resolving, false);
+      expect(h.state.stale, false);
+      final cached = await h.database.readCache(
+        scope: h.container.read(storageScopeProvider),
+        key: 'auth-profile',
+      );
+      expect((cached!.value as Map)['full_name'], stored);
+    }, count: 8);
   });
   test('profile update error is returned without losing profile', () async {
     await h.authenticate();
