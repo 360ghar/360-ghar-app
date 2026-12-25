@@ -381,14 +381,12 @@ const appMessages = <String, Map<String, String>>{
     // Indian currency magnitude suffixes (see IndianCurrency).
     'unit_crore': 'Cr',
     'unit_lakh': 'L',
-    'login': 'Login',
     'register': 'Register',
     'email': 'Email',
     'password': 'Password',
     'confirm_password': 'Confirm Password',
     'forgot_password': 'Forgot Password?',
     'already_have_account': 'Already have an account?',
-    'sign_up': 'Sign Up',
     'sign_in': 'Sign In',
     'sign_in_required_title': 'Sign in to continue',
     'sign_in_required_message':
@@ -456,7 +454,6 @@ const appMessages = <String, Map<String, String>>{
     'change_filters': 'Adjust Filters',
     'refresh': 'Refresh',
     'open_settings': 'Open Settings',
-    'open_in_new_tab': 'Open in New Tab',
 
     // Location Search
     'search_location_hint': 'Search for a location',
@@ -1339,14 +1336,12 @@ const appMessages = <String, Map<String, String>>{
 
     // Login/Auth
     'skip': 'छोड़ें',
-    'login': 'लॉगिन',
     'register': 'रजिस्टर',
     'email': 'ईमेल',
     'password': 'पासवर्ड',
     'confirm_password': 'पासवर्ड की पुष्टि करें',
     'forgot_password': 'पासवर्ड भूल गए?',
     'already_have_account': 'पहले से खाता है?',
-    'sign_up': 'साइन अप',
     'sign_in': 'साइन इन',
     'sign_in_required_title': 'जारी रखने के लिए साइन इन करें',
     'sign_in_required_message':
@@ -1455,7 +1450,6 @@ const appMessages = <String, Map<String, String>>{
     'change_filters': 'फ़िल्टर समायोजित करें',
     'refresh': 'रिफ्रेश',
     'open_settings': 'सेटिंग्स खोलें',
-    'open_in_new_tab': 'नए टैब में खोलें',
 
     // Location Search
     'search_location_hint': 'किसी स्थान की खोज करें',
