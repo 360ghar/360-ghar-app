@@ -15,7 +15,6 @@ class AppSpacing {
 
   // Common padding values
   static const double screenPadding = 20.0;
-  static const double sectionSpacing = 24.0;
 }
 
 /// Standardized border radius constants
@@ -45,7 +44,6 @@ class AppDurations {
   static const Duration normal = Duration(milliseconds: 300);
   static const Duration slow = Duration(milliseconds: 400);
   static const Duration slower = Duration(milliseconds: 500);
-  static const Duration tabPill = Duration(milliseconds: 250);
   static const Duration cardEntrance = Duration(milliseconds: 350);
 }
 
@@ -55,5 +53,4 @@ class AppCurves {
 
   static const Curve standard = Curves.easeOutCubic;
   static const Curve cardEntrance = Curves.easeOutBack;
-  static const Curve tabPill = Curves.easeInOut;
 }

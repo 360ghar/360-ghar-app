@@ -11,23 +11,15 @@ class AppDesignTokens {
   AppDesignTokens._();
 
   // Marigold card stock. gold500 is the action colour.
-  static const Color gold50 = Color(0xFFFFF7DB);
-  static const Color gold100 = Color(0xFFFFEDB3);
-  static const Color gold200 = Color(0xFFFFDF80);
-  static const Color gold300 = Color(0xFFFFD04D);
   static const Color gold400 = Color(0xFFFFC934);
   static const Color gold500 = Color(0xFFF5B400);
   static const Color gold600 = Color(0xFFD69A00);
-  static const Color gold700 = Color(0xFF9A6D00);
-  static const Color gold800 = Color(0xFF7A5600);
-  static const Color gold900 = Color(0xFF4A3400);
 
   // Paper by day: white sheets on the mint-haze sky, neem ink (a green-black,
   // never brown).
   static const Color paper = Color(0xFFFFFFFF);
   static const Color sky = Color(0xFFDDEFE9);
   static const Color ink900 = Color(0xFF182320);
-  static const Color ink700 = Color(0xFF34423E);
   static const Color ink600 = Color(0xFF4B5955);
   static const Color ink500 = Color(0xFF5C6A66);
   static const Color ink400 = Color(0xFF73837F);

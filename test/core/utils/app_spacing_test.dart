@@ -19,7 +19,6 @@ void main() {
       expect(scale[i], greaterThan(scale[i - 1]));
     }
     expect(AppSpacing.screenPadding, 20.0);
-    expect(AppSpacing.sectionSpacing, AppSpacing.lg);
   });
 
   test('radius scale increases and has no pill radius', () {
@@ -44,13 +43,11 @@ void main() {
     expect(AppDurations.fast, lessThan(AppDurations.normal));
     expect(AppDurations.normal, lessThan(AppDurations.slow));
     expect(AppDurations.slow, lessThan(AppDurations.slower));
-    expect(AppDurations.tabPill, const Duration(milliseconds: 250));
     expect(AppDurations.cardEntrance, const Duration(milliseconds: 350));
   });
 
   test('curves', () {
     expect(AppCurves.standard, Curves.easeOutCubic);
     expect(AppCurves.cardEntrance, Curves.easeOutBack);
-    expect(AppCurves.tabPill, Curves.easeInOut);
   });
 }
