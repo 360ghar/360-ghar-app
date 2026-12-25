@@ -96,10 +96,6 @@ class FakeGeolocatorPlatform extends GeolocatorPlatform {
     positionStreamController?.add(position);
   }
 
-  void emitStreamError(Object error) {
-    positionStreamController?.addError(error);
-  }
-
   @override
   Future<bool> openAppSettings() async => openSettingsSucceeds;
 
