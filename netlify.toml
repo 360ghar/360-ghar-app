@@ -7,7 +7,7 @@
   command = "bash netlify-build.sh"
   publish = "build/web"
 
-# SPA fallback: GetX uses client-side named routes, so any deep link or page
+# SPA fallback: go_router resolves paths in the client, so any deep link or page
 # reload must serve index.html. status 200 (rewrite) and non-forced, so real
 # asset files (flutter.js, CanvasKit, etc.) are served before the fallback.
 [[redirects]]
