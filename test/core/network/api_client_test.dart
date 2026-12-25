@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghar360/core/network/api_client.dart';
@@ -1028,8 +1029,9 @@ void main() {
   });
 
   test('every method, status and failure is sent as often as its retry rule allows', () async {
-    // Exhaustive over what the rule reads. A mutation without `idempotent` is sent once: a second
-    // POST could book, like or upload twice.
+    // Exhaustive over what the rule reads. A mutation without `idempotent` is sent once, plus one
+    // replay after a 401: a second POST could book, like or upload twice.
+    final picture = XFile.fromData(Uint8List(3), name: 'a.jpg');
     final methods = <String, (int, Future<ApiResponse> Function(ApiClient))>{
       'GET': (3, (c) => c.get('/x', useCache: false)),
       'POST': (1, (c) => c.post('/x')),
@@ -1037,6 +1039,7 @@ void main() {
       'DELETE': (1, (c) => c.delete('/x')),
       'idempotent POST': (2, (c) => c.post('/x', idempotent: true)),
       'idempotent PUT': (2, (c) => c.put('/x', idempotent: true)),
+      'upload': (1, (c) => c.upload('/x', field: 'file', file: picture)),
     };
     final transport = {
       'timeout': TimeoutException('slow'),
@@ -1059,6 +1062,12 @@ void main() {
           sent++;
           return reply();
         },
+        // An upload has its own loop and goes to the client directly.
+        client: MockClient((_) async {
+          sent++;
+          final answer = reply();
+          return http.Response('{}', answer.statusCode, headers: answer.headers);
+        }),
       );
       cases.add(() async {
         await expectLater(call(client), throwsA(isA<AppException>()), reason: name);
