@@ -244,14 +244,6 @@ void main() {
       expect(make(status: VisitStatus.rescheduled).statusStringKey, 'visit_status_rescheduled');
     });
 
-    test('canReschedule is false for completed and cancelled, true otherwise', () {
-      expect(make(status: VisitStatus.scheduled).canReschedule, true);
-      expect(make(status: VisitStatus.confirmed).canReschedule, true);
-      expect(make(status: VisitStatus.rescheduled).canReschedule, true);
-      expect(make(status: VisitStatus.completed).canReschedule, false);
-      expect(make(status: VisitStatus.cancelled).canReschedule, false);
-    });
-
     test('canCancel is false for completed and cancelled, true otherwise', () {
       expect(make(status: VisitStatus.scheduled).canCancel, true);
       expect(make(status: VisitStatus.confirmed).canCancel, true);

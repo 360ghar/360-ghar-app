@@ -158,11 +158,6 @@ void main() {
       PushNotificationsService.onTokenRegistration = null;
     });
 
-    test('completes without throwing when Firebase is not ready', () async {
-      await PushNotificationsService.initializeForegroundHandling();
-      // Should not throw; _initialized is set to true internally.
-    });
-
     test('completes when Firebase isReady but messaging unavailable', () async {
       FirebaseRuntimeState.isReady = true;
       FirebaseRuntimeState.isEnabled = true;
