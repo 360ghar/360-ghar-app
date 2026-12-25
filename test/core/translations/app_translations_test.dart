@@ -8,8 +8,6 @@ void main() {
   test('contains required translation keys in supported locales', () {
     final keys = appMessages;
     const required = <String>[
-      'Call',
-      'WhatsApp',
       'unavailable',
       'agent_contact_unavailable',
       'could_not_open_phone_dialer',

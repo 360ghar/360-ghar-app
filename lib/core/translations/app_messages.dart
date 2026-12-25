@@ -32,11 +32,9 @@ const appMessages = <String, Map<String, String>>{
     'visits_legacy_help':
         'These requests have no verified account. They cannot be sent automatically. Check your bookings before discarding them.',
 
-    'Your Relationship Manager': 'Your Relationship Manager',
     'Expert': 'Expert',
     'Beginner': 'Beginner',
     'Intermediate': 'Intermediate',
-    'Unknown': 'Unknown',
 
     'visits_saved_offline': 'Saved appointments. Refresh to check for changes.',
     'visits_pending_title': 'Requests to review',
@@ -89,8 +87,6 @@ const appMessages = <String, Map<String, String>>{
     'agent_contact_unavailable': 'Agent contact number not available',
     'could_not_open_phone_dialer': 'Could not open phone dialer',
     'could_not_open_whatsapp': 'Could not open WhatsApp',
-    'Call': 'Call',
-    'WhatsApp': 'WhatsApp',
     'unable_to_open_link': 'Unable to open link',
     'search': 'Search',
     'clear': 'Clear',
@@ -151,7 +147,6 @@ const appMessages = <String, Map<String, String>>{
     'sqft': 'Sq Ft',
     'balconies': 'Balconies',
     'floor': 'Floor',
-    'price': 'Price',
     'rent': 'Rent',
     'sale': 'Sale',
     'available': 'Available',
@@ -224,7 +219,6 @@ const appMessages = <String, Map<String, String>>{
     'feature_waste_disposal': 'Waste disposal',
     'feature_vastu_compliant': 'Vastu compliant',
     'feature_rera_registered': 'RERA registered',
-    'property_label': 'Property',
     'property_price_marker_label': 'Property price marker for @property',
     'property_price_marker_label_generic': 'Property price marker',
     'view_details': 'View details',
@@ -456,7 +450,6 @@ const appMessages = <String, Map<String, String>>{
     'light': 'Light',
     'dark': 'Dark',
     // Common & UI
-    'my_likes': 'My Likes',
     'get_started': 'Get Started',
     'sign_out': 'Sign Out',
     'clear_search': 'Clear Search',
@@ -975,7 +968,6 @@ const appMessages = <String, Map<String, String>>{
     'failed_to_load_content': 'Failed to load content',
 
     // Location Search Controller
-    'location_selected_title': 'Location Selected',
     'location_details_failed': 'Failed to get location details',
 
     // Likes Controller
@@ -1008,8 +1000,6 @@ const appMessages = <String, Map<String, String>>{
     'location_explainer_allow': 'Continue',
     'visit_property_fallback': 'Property #@id',
     'visits_no_agent': 'No relationship manager is assigned to you yet.',
-    'liked_homes_count': '{count} liked homes',
-    'visit_pass_label': 'Visit pass',
     'relationship_manager_card': 'Your relationship manager',
     'visits_empty_scheduled_message': 'Find a home you like and book a visit from its page.',
     'visits_empty_past_message': 'Visits you have been on appear here.',
@@ -1082,11 +1072,9 @@ const appMessages = <String, Map<String, String>>{
     'visits_legacy_help':
         'इन अनुरोधों का खाता सत्यापित नहीं है। इन्हें अपने आप नहीं भेजा जा सकता। हटाने से पहले अपनी बुकिंग जाँचें।',
 
-    'Your Relationship Manager': 'आपका रिलेशनशिप मैनेजर',
     'Expert': 'विशेषज्ञ',
     'Beginner': 'शुरुआती',
     'Intermediate': 'अनुभवी',
-    'Unknown': 'अज्ञात',
 
     'visits_saved_offline': 'सहेजे गए दौरे। बदलाव देखने के लिए रीफ़्रेश करें।',
     'visits_pending_title': 'जाँच के लिए अनुरोध',
@@ -1135,8 +1123,6 @@ const appMessages = <String, Map<String, String>>{
     'agent_contact_unavailable': 'एजेंट का संपर्क नंबर उपलब्ध नहीं है',
     'could_not_open_phone_dialer': 'फ़ोन डायलर नहीं खोला जा सका',
     'could_not_open_whatsapp': 'व्हाट्सऐप नहीं खोला जा सका',
-    'Call': 'कॉल',
-    'WhatsApp': 'व्हाट्सऐप',
     'search': 'खोजें',
     'clear': 'साफ करें',
     'filters_save_failed': 'फ़िल्टर लागू हैं, लेकिन सहेजे नहीं गए। फिर कोशिश करें।',
@@ -1196,7 +1182,6 @@ const appMessages = <String, Map<String, String>>{
     'sqft': 'वर्ग फीट',
     'balconies': 'बालकनी',
     'floor': 'मंजिल',
-    'price': 'कीमत',
     'rent': 'किराया',
     'sale': 'बिक्री',
     'available': 'उपलब्ध',
@@ -1268,7 +1253,6 @@ const appMessages = <String, Map<String, String>>{
     'feature_waste_disposal': 'कचरा निपटान',
     'feature_vastu_compliant': 'वास्तु के अनुसार',
     'feature_rera_registered': 'RERA पंजीकृत',
-    'property_label': 'संपत्ति',
     'property_price_marker_label': '@property के लिए कीमत मार्कर',
     'property_price_marker_label_generic': 'संपत्ति कीमत मार्कर',
     'view_details': 'विवरण देखें',
@@ -1465,7 +1449,6 @@ const appMessages = <String, Map<String, String>>{
     'light': 'हल्का',
     'dark': 'गहरा',
     // Common & UI
-    'my_likes': 'मेरे लाइक्स',
     'get_started': 'शुरू करें',
     'sign_out': 'साइन आउट',
     'clear_search': 'खोज साफ करें',
@@ -2002,7 +1985,6 @@ const appMessages = <String, Map<String, String>>{
     'failed_to_load_content': 'सामग्री लोड करने में विफल',
 
     // Location Search Controller
-    'location_selected_title': 'स्थान चुना गया',
     'location_details_failed': 'स्थान विवरण प्राप्त करने में विफल',
 
     // Likes Controller
@@ -2059,8 +2041,6 @@ const appMessages = <String, Map<String, String>>{
     'location_explainer_allow': 'जारी रखें',
     'visit_property_fallback': 'संपत्ति #@id',
     'visits_no_agent': 'अभी आपको कोई रिलेशनशिप मैनेजर नहीं दिया गया है।',
-    'liked_homes_count': '{count} पसंदीदा घर',
-    'visit_pass_label': 'विज़िट पास',
     'relationship_manager_card': 'आपका रिलेशनशिप मैनेजर',
     'visits_empty_scheduled_message': 'पसंद का घर खोजें और उसके पेज से दौरा बुक करें।',
     'visits_empty_past_message': 'जिन दौरों पर आप जा चुके हैं, वे यहाँ दिखते हैं।',
