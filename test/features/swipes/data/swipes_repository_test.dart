@@ -222,6 +222,17 @@ void main() {
       ),
     );
   });
+  test('a swipe after the device clock was set back is still the newest one', () async {
+    await forSeededCases((random) async {
+      expect(
+        await repository.recordSwipe(propertyId: 100, isLiked: random.nextBool()),
+        isA<ConfirmedSwipe>(),
+      );
+      // The clock was up to a day wrong, either way, when the swipes so far were stored.
+      final wrong = random.nextInt(2 * 86400000) - 86400000;
+      await h.raw.rawUpdate('UPDATE actions SET created_at = created_at + ?', [wrong]);
+    }, count: 20);
+  });
   test('confirmation storage failure remains explicitly unresolved', () async {
     await h.raw.execute(
       "CREATE TRIGGER no_confirmation BEFORE UPDATE ON actions WHEN NEW.status = 'confirmed' BEGIN SELECT RAISE(ABORT,'disk full'); END",

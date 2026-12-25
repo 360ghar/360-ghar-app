@@ -452,6 +452,8 @@ class AppDatabase {
     return id;
   });
 
+  /// Oldest first, in the order they were stored. `created_at` cannot give that order: the device
+  /// clock can be set back between two actions.
   Future<List<PendingAction>> listActions({required StorageScope scope}) =>
       _guard('read actions', () async {
         _checkScope(scope);
@@ -459,7 +461,7 @@ class AppDatabase {
           'actions',
           where: 'scope = ?',
           whereArgs: [scope.key],
-          orderBy: 'created_at, rowid',
+          orderBy: 'rowid',
         );
         _checkScope(scope);
         return rows.map(_action).toList(growable: false);
