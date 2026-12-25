@@ -252,14 +252,17 @@ class AssistantController extends Notifier<AssistantState> {
       if (!_current(generation)) return;
       _olderCursors.clear();
       final messages = page.items;
-      // The local interrupted reply stays visible when the server has not saved it.
+      // The local interrupted reply stays visible when the server has not saved it. Older
+      // stored messages go: their page is asked for again through the new cursor.
       final local = _pendingPrompt == null ? const <ChatMessageModel>[] : state.messages;
       final missing = local.where(
-        (localMessage) => !messages.any(
-          (serverMessage) =>
-              serverMessage.role == localMessage.role &&
-              serverMessage.content == localMessage.content,
-        ),
+        (localMessage) =>
+            localMessage.id.startsWith('local_') &&
+            !messages.any(
+              (serverMessage) =>
+                  serverMessage.role == localMessage.role &&
+                  serverMessage.content == localMessage.content,
+            ),
       );
       state = state.copyWith(
         messages: [...messages, ...missing],

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../../../helpers/assistant_test_harness.dart';
+import '../../../../helpers/seeded_cases.dart';
 
 ChatMessageModel _message(int id) => ChatMessageModel(
   id: '$id',
@@ -128,6 +130,56 @@ void main() {
       expect(newest, 2);
       expect(controller.snapshot.olderCursor, 'c2');
       expect(controller.snapshot.olderStatus, OlderMessagesStatus.idle);
+    });
+
+    test('stored messages stay in order, each once, around an interrupted reply', () async {
+      await forSeededCases((random) async {
+        final harness = AssistantTestHarness();
+        final size = 1 + random.nextInt(3);
+        final total = 1 + random.nextInt(9);
+        // An opaque cursor: `<first id already shown>`. The server can forget one at any time.
+        // An older page can repeat the first row shown.
+        MessagesPage page(int before) {
+          final from = max(1, before - size);
+          final end = min(before + random.nextInt(2), total + 1);
+          return MessagesPage(
+            items: [for (var id = from; id < end; id++) _message(id)],
+            hasMore: from > 1,
+            nextCursor: from > 1 ? '$from' : null,
+          );
+        }
+
+        when(() => harness.repository.getMessagesPage(3, cursor: any(named: 'cursor'))).thenAnswer((
+          call,
+        ) async {
+          final cursor = call.namedArguments[#cursor] as String?;
+          if (cursor != null && random.nextInt(4) == 0) {
+            throw ApiException('Invalid cursor', statusCode: 400, code: 'INVALID_CURSOR');
+          }
+          return page(cursor == null ? total + 1 : int.parse(cursor));
+        });
+        when(
+          () => harness.repository.streamChat(message: 'local', conversationId: 3),
+        ).thenAnswer((_) => Stream.error(NetworkException('offline')));
+        final controller = harness.conversation(3);
+        await controller.loadMessages();
+        for (var step = 0; step < 12; step++) {
+          switch (random.nextInt(6)) {
+            case 0:
+              await controller.loadMessages();
+            case 1:
+              controller.sendMessage('local');
+              await pumpEventQueue();
+            default:
+              await controller.loadOlderMessages();
+          }
+          final shown = controller.snapshot.messages;
+          final stored = [for (final m in shown) ?int.tryParse(m.id)];
+          expect(stored, [for (var id = stored.first; id <= total; id++) id]);
+          expect(shown.take(stored.length).map((m) => m.id), stored.map((id) => '$id'));
+        }
+        harness.dispose();
+      }, count: 60);
     });
 
     test('a refresh blocks older requests until the new cursor is known', () async {
