@@ -155,7 +155,7 @@ void main() {
         searchQuery: 'park',
       ),
     );
-    await filters().reset(PageType.explore);
+    await filters().update(PageType.explore, UnifiedFilterModel.initial());
     expect(page(PageType.explore).priceMax, isNull);
     expect(page(PageType.explore).searchQuery, isNull);
     expect(page(PageType.likes).priceMin, 30);
@@ -163,19 +163,6 @@ void main() {
     for (final type in PageType.values) {
       expect(page(type).purpose, 'buy');
       expect(page(type).propertyType, isEmpty);
-    }
-  });
-  test('reset all filters clears every persisted local query', () async {
-    await filters().update(
-      PageType.likes,
-      const UnifiedFilterModel(purpose: 'rent', priceMin: 20, searchQuery: 'studio'),
-    );
-    await filters().resetAll();
-    h.container.invalidate(propertyFiltersProvider);
-    for (final type in PageType.values) {
-      expect(page(type).purpose, 'buy');
-      expect(page(type).priceMin, isNull);
-      expect(page(type).searchQuery, isNull);
     }
   });
   test('a disk failure retains draft filter values and retries the same snapshot', () async {
@@ -280,7 +267,7 @@ void main() {
       h.container.invalidate(swipeHistoryProvider);
       await history();
       expect(visible(PropertyFeed.discover), [2]);
-      expect(h.container.read(swipeHistoryProvider).passes, 1);
+      expect(h.container.read(swipeHistoryProvider).entries[1]?.isLiked, false);
       expect(await h.raw.query('cache'), isEmpty);
     });
     test(

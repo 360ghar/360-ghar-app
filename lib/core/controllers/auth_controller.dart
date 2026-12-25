@@ -416,8 +416,6 @@ class AuthController extends Notifier<AuthState> {
     if (state.user != null) state = state.copyWith(status: _statusFor(state.user!));
   }
 
-  bool get requiresPasswordSetup => _passwordRequired;
-
   Future<bool> completePasswordSetup(String password) async {
     if (state.mutation.isLoading) return false;
     final generation = _generation;
@@ -467,8 +465,4 @@ class AuthController extends Notifier<AuthState> {
       DebugLogger.debug('Session diagnostics unavailable', error.runtimeType, stack);
     }
   }
-
-  bool get isAuthenticated => state.isAuthenticated;
-  String? get userEmail => state.user?.email;
-  String? get userId => _accountId;
 }

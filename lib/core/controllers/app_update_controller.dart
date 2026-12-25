@@ -122,9 +122,6 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     }
   }
 
-  String? get currentVersion => state.version?.version;
-  int? get currentBuildNumber => state.version?.buildNumber;
-
   Future<void> checkForUpdates({bool force = false}) async {
     if (state.check.isLoading || state.action.isLoading || state.prompt != null) return;
     final platform = ref.read(appUpdatePlatformProvider);

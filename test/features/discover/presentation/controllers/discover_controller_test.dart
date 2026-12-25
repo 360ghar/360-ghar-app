@@ -2,12 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:ghar360/core/data/models/page_state_model.dart';
 import 'package:ghar360/core/data/models/unified_property_response.dart';
 import 'package:ghar360/core/data/ports/swipes_port.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/features/discover/presentation/controllers/discover_controller.dart';
-import 'package:ghar360/features/properties/application/property_filters.dart';
 import 'package:ghar360/features/properties/application/property_queries.dart';
 import 'package:ghar360/features/properties/application/swipe_history.dart';
 import '../../../../helpers/property_query_test_support.dart';
@@ -160,22 +158,6 @@ void main() {
     await waitForQuery(() => controller().deck.length == 1);
     expect(controller().deck.length, 1);
   });
-  for (final purpose in ['buy', 'rent', 'short_stay']) {
-    test('purpose shortcut $purpose updates all shared page filters', () async {
-      await controller().filterByPurpose(purpose);
-      for (final page in PageType.values) {
-        expect(h.container.read(propertyFiltersProvider).forPage(page).purpose, purpose);
-      }
-    });
-  }
-  for (final type in ['apartment', 'villa', 'plot', 'pg']) {
-    test('property type shortcut $type uses canonical shared filters', () async {
-      await controller().filterByPropertyType(type);
-      expect(h.container.read(propertyFiltersProvider).forPage(PageType.discover).propertyType, [
-        type,
-      ]);
-    });
-  }
   test('account transition clears counts and rejects old mutation result', () async {
     await deck([1, 2]);
     final request = Completer<SwipeOutcome>();

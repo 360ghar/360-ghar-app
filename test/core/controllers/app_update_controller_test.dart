@@ -63,8 +63,6 @@ void main() {
     expect(harness.state.check.isLoading, isFalse);
     expect(harness.state.action.isLoading, isFalse);
     expect(harness.state.prompt, isNull);
-    expect(harness.controller.currentVersion, isNull);
-    expect(harness.controller.currentBuildNumber, isNull);
   });
   test('getVersionInfo loads version/build, caches, coalesces, and force refreshes', () async {
     final results = await Future.wait([
@@ -73,8 +71,6 @@ void main() {
     ]);
     expect(results.first?.version, '1.2.3');
     expect(results.last?.buildNumber, 42);
-    expect(harness.controller.currentVersion, '1.2.3');
-    expect(harness.controller.currentBuildNumber, 42);
     await harness.controller.getVersionInfo();
     expect(harness.platform.versionCalls, 1);
     harness.platform.version = () async => const AppVersionInfo(version: '1.2.4', buildNumber: 43);

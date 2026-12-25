@@ -126,33 +126,6 @@ void main() {
     expect(database.writeCount, 0);
   });
 
-  test(
-    'reset page restores defaults and shared values without clearing another page search',
-    () async {
-      await getController().update(
-        PageType.explore,
-        filters(PageType.explore).copyWith(purpose: 'rent', priceMin: 500),
-      );
-      await getController().search(PageType.likes, 'retained');
-      await getController().reset(PageType.explore);
-      expect(filters(PageType.explore).toJson(), UnifiedFilterModel.initial().toJson());
-      expect(filters(PageType.likes).purpose, 'buy');
-      expect(filters(PageType.likes).searchQuery, 'retained');
-    },
-  );
-
-  test('reset all persists complete defaults for every feed', () async {
-    await getController().search(PageType.likes, 'Saved');
-    await getController().update(
-      PageType.explore,
-      filters(PageType.explore).copyWith(purpose: 'rent', propertyType: ['house']),
-    );
-    expect(await getController().resetAll(), isTrue);
-    for (final page in PageType.values) {
-      expect(filters(page).toJson(), UnifiedFilterModel.initial().toJson());
-    }
-  });
-
   test('restores global values over page values and filters invalid stored types', () {
     database.values.addAll({
       'global_purpose': 'rent',

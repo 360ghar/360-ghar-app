@@ -106,11 +106,6 @@ class ProfileRepository {
     }
   }
 
-  /// Checks if the user profile is complete based on required fields
-  bool isProfileComplete(UserModel user) {
-    return user.isProfileComplete;
-  }
-
   /// Uploads a local image file as the user's avatar and returns the updated user. The backend
   /// `/users/me/avatar` endpoint stores the file (converting to WebP) and returns the `SelfUser`
   /// with the new `profile_image_url`.

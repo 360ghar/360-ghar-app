@@ -354,8 +354,8 @@ void main() {
     expect(await one, isTrue);
     expect(await two, isTrue);
     expect(container.read(swipeHistoryProvider).excluded, {1, 2});
-    expect(container.read(swipeHistoryProvider).likes, 1);
-    expect(container.read(swipeHistoryProvider).passes, 1);
+    expect(container.read(swipeHistoryProvider).entries[1]?.isLiked, isTrue);
+    expect(container.read(swipeHistoryProvider).entries[2]?.isLiked, isFalse);
   });
   test('same property requests stay ordered and old failure cannot roll back new intent', () async {
     final history = container.read(swipeHistoryProvider.notifier);

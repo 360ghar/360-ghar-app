@@ -30,7 +30,6 @@ class VisitAgentState {
   final VisitLoadPhase phase;
   final AppException? error;
   bool get isLoading => phase == VisitLoadPhase.loading || phase == VisitLoadPhase.refreshing;
-  bool get hasValue => value != null;
   bool get hasError => error != null;
 }
 

@@ -30,8 +30,6 @@ class LikesController extends Notifier<LikesSegment> {
     state = segment;
   }
 
-  bool isFavourite(PropertyModel property) =>
-      ref.read(swipeHistoryProvider).entries[property.id]?.isLiked ?? property.liked;
   bool isFavouriteUpdating(PropertyModel property) =>
       ref.read(swipeHistoryProvider).entries[property.id]?.phase == SwipePhase.submitting;
   Future<bool> _setFavourite(PropertyModel property, bool liked) {
@@ -39,16 +37,10 @@ class LikesController extends Notifier<LikesSegment> {
     return ref.read(swipeHistoryProvider.notifier).record(property, liked);
   }
 
-  Future<bool> addToFavourites(PropertyModel property) => _setFavourite(property, true);
-  Future<bool> removeFromFavourites(PropertyModel property) => _setFavourite(property, false);
-  Future<bool> moveToLikes(PropertyModel property) => addToFavourites(property);
-  Future<bool> removeFromLikes(PropertyModel property) => removeFromFavourites(property);
+  Future<bool> moveToLikes(PropertyModel property) => _setFavourite(property, true);
+  Future<bool> removeFromLikes(PropertyModel property) => _setFavourite(property, false);
   Future<bool> clearSearch() =>
       ref.read(propertyFiltersProvider.notifier).search(PageType.likes, '');
-  Future<bool> updateSearchQuery(String text) =>
-      ref.read(propertyFiltersProvider.notifier).search(PageType.likes, text);
-  Future<void> loadMoreCurrentSegment() =>
-      ref.read(propertyQueryProvider(feed).notifier).loadMore();
   Future<void> refreshCurrentSegment() =>
       ref.read(propertyQueryProvider(feed).notifier).load(refresh: true);
   Future<void> retryCurrentSegment() => refreshCurrentSegment();

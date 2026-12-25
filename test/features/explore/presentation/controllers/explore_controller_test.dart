@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghar360/core/controllers/localization_controller.dart';
 import 'package:ghar360/core/data/models/page_state_model.dart';
-import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/data/models/unified_filter_model.dart';
 import 'package:ghar360/core/data/ports/swipes_port.dart';
 import 'package:ghar360/core/map/map_controller.dart';
@@ -37,48 +36,6 @@ void main() {
     expect(empty.state.center, const LatLng(28.6139, 77.2090));
     expect(empty.container.read(propertyLocationProvider(PageType.explore)).location, isNull);
   });
-  for (final entry in [
-    (PropertyLoadPhase.idle, ExploreState.initial),
-    (PropertyLoadPhase.loading, ExploreState.loading),
-    (PropertyLoadPhase.content, ExploreState.loaded),
-    (PropertyLoadPhase.empty, ExploreState.empty),
-    (PropertyLoadPhase.paginating, ExploreState.loadingMore),
-    (PropertyLoadPhase.failure, ExploreState.error),
-  ]) {
-    test('page phase ${entry.$1} maps to view state without duplicate data', () {
-      final properties = entry.$1 == PropertyLoadPhase.content
-          ? [exploreProperty(1)]
-          : <PropertyModel>[];
-      harness.query.seed(
-        PropertyPageState(
-          phase: entry.$1,
-          items: properties,
-          error: entry.$1 == PropertyLoadPhase.failure ? NetworkException('offline') : null,
-        ),
-      );
-      expect(harness.controller.viewState, entry.$2);
-      expect(harness.controller.properties, properties);
-      expect(harness.controller.hasProperties, properties.isNotEmpty);
-      expect(harness.controller.isLoading, entry.$1 == PropertyLoadPhase.loading);
-      expect(harness.controller.isLoadingMore, entry.$1 == PropertyLoadPhase.paginating);
-    });
-  }
-  test('refresh and failure retain existing property content', () {
-    final rows = [exploreProperty(1)];
-    for (final phase in [PropertyLoadPhase.refreshing, PropertyLoadPhase.content]) {
-      harness.query.seed(
-        PropertyPageState(
-          phase: phase,
-          items: rows,
-          error: NetworkException('offline'),
-          stale: true,
-        ),
-      );
-      expect(harness.controller.properties.single.id, 1);
-      expect(harness.controller.viewState, ExploreState.loaded);
-      expect(harness.controller.error, isA<NetworkException>());
-    }
-  });
   test('selection expands list, highlighting preserves collapse, and clear removes selection', () {
     final first = exploreProperty(1);
     final second = exploreProperty(2);
@@ -86,19 +43,19 @@ void main() {
     final controller = harness.controller;
     controller.collapseList();
     controller.selectProperty(first);
-    expect(controller.isListCollapsed, isFalse);
-    expect(controller.selectedProperty, same(first));
+    expect(harness.state.collapsed, isFalse);
+    expect(harness.state.selectedId, 1);
     controller.collapseList();
     controller.highlightPropertyFromCard(second);
-    expect(controller.selectedProperty, same(second));
-    expect(controller.isListCollapsed, isTrue);
+    expect(harness.state.selectedId, 2);
+    expect(harness.state.collapsed, isTrue);
     controller.highlightPropertyFromCard(second);
-    expect(controller.selectedProperty, same(second));
+    expect(harness.state.selectedId, 2);
     controller.expandList();
     controller.toggleListCollapsed();
-    expect(controller.isListCollapsed, isTrue);
+    expect(harness.state.collapsed, isTrue);
     controller.clearSelection();
-    expect(controller.selectedProperty, isNull);
+    expect(harness.state.selectedId, isNull);
   });
   test('refresh retains selected ID while loading and clears missing selection after content', () {
     final property = exploreProperty(1);
@@ -111,32 +68,8 @@ void main() {
     );
     expect(harness.state.selectedId, isNull);
   });
-  test(
-    'search input and clear are stored immediately while query debounce is owned centrally',
-    () async {
-      await harness.controller.updateSearchQuery('park');
-      expect(
-        harness.container.read(propertyFiltersProvider).forPage(PageType.explore).searchQuery,
-        'park',
-      );
-      await harness.controller.updateSearchQuery('lake');
-      expect(
-        harness.container.read(propertyFiltersProvider).forPage(PageType.explore).searchQuery,
-        'lake',
-      );
-      await harness.controller.clearSearch();
-      expect(
-        harness.container.read(propertyFiltersProvider).forPage(PageType.explore).searchQuery,
-        '',
-      );
-    },
-  );
-  test('quick filters preserve wire values and radius follows page filter state', () async {
-    await harness.controller.quickFilterByType(PropertyType.house);
-    await harness.controller.quickFilterByPurpose(PropertyPurpose.rent);
+  test('radius follows page filter state', () async {
     final filter = harness.container.read(propertyFiltersProvider).forPage(PageType.explore);
-    expect(filter.propertyType, ['house']);
-    expect(filter.purpose, 'rent');
     await harness.container
         .read(propertyFiltersProvider.notifier)
         .update(PageType.explore, filter.copyWith(radiusKm: 25));
@@ -250,10 +183,7 @@ void main() {
     expect(harness.controller.isPropertyLiked(property), isFalse);
     expect(harness.history.failures, isEmpty);
   });
-  test('refresh retry and pagination delegate to authoritative query state', () async {
-    await harness.controller.refreshProperties();
-    await harness.controller.retryLoading();
-    expect(harness.query.refreshCalls, 2);
+  test('pagination delegates to authoritative query state', () async {
     await harness.controller.loadMoreProperties();
     expect(harness.query.loadMoreCalls, 0);
     harness.query.seed(PropertyPageState(phase: PropertyLoadPhase.content, nextCursor: 'next'));

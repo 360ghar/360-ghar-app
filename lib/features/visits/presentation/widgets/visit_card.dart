@@ -221,8 +221,6 @@ class VisitDateBlock extends StatelessWidget {
   /// The leaf's stock; the mint slip when null.
   final Color? color;
 
-  static const gap = 14.0;
-
   /// Grows with large text, up to 92 px; longer month labels scale down
   /// inside it instead of wrapping.
   static double widthOf(BuildContext context) =>

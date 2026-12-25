@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ghar360/core/controllers/localization_controller.dart';
 import 'package:ghar360/core/providers/app_database_provider.dart';
 import 'package:ghar360/core/storage/app_database.dart';
+import 'package:ghar360/core/translations/app_localizations.dart';
 import '../../helpers/settings_test_database.dart';
 
 void main() {
@@ -24,10 +25,7 @@ void main() {
   tearDown(() => container.dispose());
 
   test('supports English and Hindi with canonical countries', () {
-    expect(LocalizationController.supportedLocales, [
-      const Locale('en', 'US'),
-      const Locale('hi', 'IN'),
-    ]);
+    expect(AppLocalizations.supportedLocales, [const Locale('en', 'US'), const Locale('hi', 'IN')]);
     expect(container.read(localizationProvider).locale, const Locale('en', 'US'));
     expect(container.read(localizationProvider).languageName, 'English');
   });

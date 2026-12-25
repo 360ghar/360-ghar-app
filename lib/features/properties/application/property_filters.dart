@@ -101,15 +101,6 @@ class PropertyFilters extends Notifier<PropertyFiltersState> {
     return update(page, state.forPage(page).copyWith(searchQuery: text));
   }
 
-  Future<bool> reset(PageType page) => update(page, UnifiedFilterModel.initial());
-
-  Future<bool> resetAll() {
-    state = PropertyFiltersState({
-      for (final page in PageType.values) page: UnifiedFilterModel.initial(),
-    }, save: const AsyncLoading());
-    return _persist();
-  }
-
   Future<bool> retrySave() {
     state = PropertyFiltersState(state.pages, save: const AsyncLoading());
     return _persist();

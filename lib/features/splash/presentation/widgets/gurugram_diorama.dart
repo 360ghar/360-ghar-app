@@ -48,9 +48,6 @@ const dioramaPages = {
   'hometank': 2,
 };
 
-/// Layer images are baked at most at this pixel ratio (memory knob).
-const kDioramaMaxRasterDpr = kPaperSceneMaxRasterDpr;
-
 /// The street level in scene units; new layers fold up from here.
 const _streetY = 800.0;
 

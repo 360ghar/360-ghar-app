@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ghar360/core/providers/app_database_provider.dart';
 import 'package:ghar360/core/storage/app_database.dart';
-import 'package:ghar360/core/translations/app_localizations.dart';
 import 'package:ghar360/core/utils/storage_keys.dart';
 
 @immutable
@@ -23,7 +22,6 @@ final localizationProvider = NotifierProvider<LocalizationController, LocaleSett
 );
 
 class LocalizationController extends Notifier<LocaleSettings> {
-  static const supportedLocales = AppLocalizations.supportedLocales;
   late AppDatabase _database;
   Locale? _requestedLocale;
 

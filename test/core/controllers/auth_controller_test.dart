@@ -170,13 +170,6 @@ void main() {
       });
     }
   });
-  test('password gate can be marked and cleared', () {
-    final c = h.controller;
-    c.markRequiresPasswordSetup();
-    expect(c.requiresPasswordSetup, true);
-    c.clearRequiresPasswordSetup();
-    expect(c.requiresPasswordSetup, false);
-  });
   test('password gate is applied before verification publishes a session', () async {
     h.controller.markRequiresPasswordSetup();
     h.emit(sdkUser());
@@ -294,15 +287,6 @@ void main() {
     await h.client.onUnauthorized!(unauthorized());
     verifyNever(() => h.repository.signOut());
   });
-  test('user convenience getters read immutable state', () async {
-    expect(h.controller.userEmail, isNull);
-    expect(h.controller.userId, isNull);
-    expect(h.controller.isAuthenticated, false);
-    await h.authenticate();
-    expect(h.controller.userEmail, 'account-a@example.com');
-    expect(h.controller.userId, 'account-a');
-    expect(h.controller.isAuthenticated, true);
-  });
   test('delete account succeeds then signs out', () async {
     await h.authenticate();
     expect(await h.controller.deleteAccount(), true);
@@ -337,7 +321,6 @@ void main() {
     h.emit(sdkUser());
     await h.settle();
     expect(await h.controller.completePasswordSetup('Password123'), true);
-    expect(h.controller.requiresPasswordSetup, false);
     expect(h.state.isAuthenticated, true);
   });
   test('password setup failure retains mandatory gate', () async {

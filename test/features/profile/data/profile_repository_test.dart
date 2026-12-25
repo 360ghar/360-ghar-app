@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ghar360/core/data/models/user_model.dart';
 import 'package:ghar360/core/data/models/wire_enums.dart';
 import 'package:ghar360/core/network/api_client.dart';
 import 'package:ghar360/core/network/api_paths.dart';
@@ -181,20 +180,6 @@ void main() {
           () => createRepository().updateUserPreferences({'purpose': 'rent'}),
           throwsA(isA<NetworkException>()),
         );
-      });
-    });
-
-    group('isProfileComplete', () {
-      test('returns true when user has fullName and dateOfBirth', () {
-        final user = UserModel.fromJson(selfUser());
-
-        expect(createRepository().isProfileComplete(user), isTrue);
-      });
-
-      test('returns false when user lacks dateOfBirth', () {
-        final user = UserModel.fromJson(selfUser(overrides: {'date_of_birth': null}));
-
-        expect(createRepository().isProfileComplete(user), isFalse);
       });
     });
 

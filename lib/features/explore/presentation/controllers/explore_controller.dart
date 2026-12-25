@@ -8,7 +8,6 @@ import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/data/models/unified_filter_model.dart';
 import 'package:ghar360/core/map/map_controller.dart';
 import 'package:ghar360/core/providers/network_providers.dart';
-import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/features/explore/presentation/controllers/explore_property_markers.dart';
 import 'package:ghar360/features/location/application/location_source.dart';
 import 'package:ghar360/features/properties/application/property_filters.dart';
@@ -19,8 +18,6 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 
 export 'package:ghar360/features/explore/presentation/controllers/explore_property_markers.dart'
     show PropertyMarker;
-
-enum ExploreState { initial, loading, loaded, empty, error, loadingMore }
 
 class ExploreMapState {
   const ExploreMapState({
@@ -130,28 +127,11 @@ class ExploreController extends Notifier<ExploreMapState> {
       .effectiveRadiusKm
       .clamp(5, 50)
       .toDouble();
-  PropertyModel? get selectedProperty {
-    for (final property in properties) {
-      if (property.id == state.selectedId) return property;
-    }
-    return null;
-  }
 
-  bool get isListCollapsed => state.collapsed;
   PropertyPageState get _page => ref.read(propertyQueryProvider(PropertyFeed.explore));
-  ExploreState get viewState {
-    if (_page.isLoading && properties.isEmpty) return ExploreState.loading;
-    if (_page.showFullError) return ExploreState.error;
-    if (_page.isLoadingMore) return ExploreState.loadingMore;
-    if (_page.phase == PropertyLoadPhase.idle) return ExploreState.initial;
-    return properties.isEmpty ? ExploreState.empty : ExploreState.loaded;
-  }
 
-  AppException? get error => _page.error;
-  bool get isLoading => _page.isLoading;
   bool get isLoadingMore => _page.isLoadingMore;
   bool get hasMore => _page.hasMore;
-  bool get hasProperties => properties.isNotEmpty;
   List<PropertyModel> get propertiesWithLocation => properties
       .where(
         (p) =>
@@ -250,27 +230,6 @@ class ExploreController extends Notifier<ExploreMapState> {
     state = state.copyWith(cameraRevision: state.cameraRevision + 1, fitBounds: true);
   }
 
-  Future<void> refreshProperties() =>
-      ref.read(propertyQueryProvider(PropertyFeed.explore).notifier).load(refresh: true);
-  Future<void> retryLoading() => refreshProperties();
   Future<void> loadMoreProperties() =>
       ref.read(propertyQueryProvider(PropertyFeed.explore).notifier).loadMore();
-  Future<bool> quickFilterByType(PropertyType type) => ref
-      .read(propertyFiltersProvider.notifier)
-      .update(
-        PageType.explore,
-        ref
-            .read(propertyFiltersProvider)
-            .forPage(PageType.explore)
-            .copyWith(propertyType: [type.wire]),
-      );
-  Future<bool> quickFilterByPurpose(PropertyPurpose purpose) => ref
-      .read(propertyFiltersProvider.notifier)
-      .update(
-        PageType.explore,
-        ref.read(propertyFiltersProvider).forPage(PageType.explore).copyWith(purpose: purpose.wire),
-      );
-  Future<bool> updateSearchQuery(String query) =>
-      ref.read(propertyFiltersProvider.notifier).search(PageType.explore, query);
-  Future<bool> clearSearch() => updateSearchQuery('');
 }

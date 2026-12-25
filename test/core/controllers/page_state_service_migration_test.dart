@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ghar360/core/data/models/page_state_model.dart';
+import 'package:ghar360/core/data/models/unified_filter_model.dart';
 import 'package:ghar360/core/data/models/unified_property_response.dart';
 import 'package:ghar360/features/properties/application/property_filters.dart';
 import '../../helpers/property_query_test_support.dart';
@@ -63,7 +64,9 @@ void main() {
     expect(filters.forPage(PageType.explore).propertyType, ['apartment']);
     expect(filters.forPage(PageType.explore).searchQuery, 'studio');
     expect(filters.forPage(PageType.discover).searchQuery, isNull);
-    await h.container.read(propertyFiltersProvider.notifier).reset(PageType.explore);
+    await h.container
+        .read(propertyFiltersProvider.notifier)
+        .update(PageType.explore, UnifiedFilterModel.initial());
     h.container.invalidate(propertyFiltersProvider);
     expect(h.container.read(propertyFiltersProvider).forPage(PageType.explore).searchQuery, isNull);
     expect(

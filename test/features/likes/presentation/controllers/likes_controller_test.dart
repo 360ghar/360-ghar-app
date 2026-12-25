@@ -19,6 +19,10 @@ void main() {
   LikesController c() => h.container.read(likesProvider.notifier);
   List<int> rows(PropertyFeed feed) =>
       h.container.read(visiblePropertiesProvider(feed)).map((p) => p.id).toList();
+  bool isFavourite(PropertyModel property) =>
+      h.container.read(swipeHistoryProvider).entries[property.id]?.isLiked ?? property.liked;
+  Future<bool> search(String text) =>
+      h.container.read(propertyFiltersProvider.notifier).search(PageType.likes, text);
   Future<void> hydrate() async {
     h.container.read(swipeHistoryProvider);
     await waitForQuery(() => h.container.read(swipeHistoryProvider).hydrated);
@@ -55,7 +59,7 @@ void main() {
       h.swipes.response = (cursor, _) async =>
           cursor == null ? queryPage([1], 'more') : queryPage([1, 2]);
       await h.loaded(c().feed);
-      await c().loadMoreCurrentSegment();
+      await h.query(c().feed).loadMore();
       expect(h.swipes.requests.last.cursor, 'more');
       expect(rows(c().feed), [1, 2]);
     });
@@ -75,7 +79,7 @@ void main() {
   }
   test('search and clear use shared page state and preserve another page search', () async {
     await h.container.read(propertyFiltersProvider.notifier).search(PageType.explore, 'Delhi');
-    await c().updateSearchQuery('villa');
+    await search('villa');
     expect(h.container.read(propertyFiltersProvider).forPage(PageType.likes).searchQuery, 'villa');
     await c().clearSearch();
     expect(h.container.read(propertyFiltersProvider).forPage(PageType.likes).searchQuery, '');
@@ -88,14 +92,9 @@ void main() {
     await h.raw.execute(
       "CREATE TRIGGER fail_pref BEFORE INSERT ON preferences BEGIN SELECT RAISE(FAIL,'full'); END",
     );
-    expect(await c().updateSearchQuery('home'), isFalse);
+    expect(await search('home'), isFalse);
     expect(h.container.read(propertyFiltersProvider).forPage(PageType.likes).searchQuery, 'home');
     expect(h.container.read(propertyFiltersProvider).save.hasError, isTrue);
-  });
-  test('favourite reads the model before any tab is loaded', () {
-    final liked = PropertyModel.fromJson({...queryProperty(1).toJson(), 'liked': true});
-    expect(c().isFavourite(liked), isTrue);
-    expect(c().isFavourite(queryProperty(2)), isFalse);
   });
   for (final liked in [true, false]) {
     for (final fails in [true, false]) {
@@ -105,8 +104,8 @@ void main() {
           final p = PropertyModel.fromJson({...queryProperty(1).toJson(), 'liked': !liked});
           final request = Completer<SwipeOutcome>();
           h.swipes.mutation = (_, _) => request.future;
-          final task = liked ? c().addToFavourites(p) : c().removeFromFavourites(p);
-          expect(c().isFavourite(p), liked);
+          final task = liked ? c().moveToLikes(p) : c().removeFromLikes(p);
+          expect(isFavourite(p), liked);
           expect(c().isFavouriteUpdating(p), isTrue);
           await waitForQuery(() => h.swipes.mutations.isNotEmpty);
           if (fails) {
@@ -116,7 +115,7 @@ void main() {
           }
           expect(await task, !fails);
           expect(c().isFavouriteUpdating(p), isFalse);
-          expect(c().isFavourite(p), fails ? !liked : liked);
+          expect(isFavourite(p), fails ? !liked : liked);
           expect(h.container.read(swipeHistoryProvider).failures.containsKey(1), fails);
           expect(h.swipes.mutations, [(id: 1, liked: liked)]);
         },
@@ -126,8 +125,8 @@ void main() {
   test('a second tap while the same property is submitting sends no duplicate request', () async {
     final request = Completer<SwipeOutcome>();
     h.swipes.mutation = (_, _) => request.future;
-    final first = c().addToFavourites(queryProperty(1));
-    expect(await c().removeFromFavourites(queryProperty(1)), isFalse);
+    final first = c().moveToLikes(queryProperty(1));
+    expect(await c().removeFromLikes(queryProperty(1)), isFalse);
     await waitForQuery(() => h.swipes.mutations.isNotEmpty);
     expect(h.swipes.mutations.length, 1);
     request.complete(const ConfirmedSwipe());
@@ -136,9 +135,9 @@ void main() {
   test('moveToLikes and removeFromLikes share the same authoritative mutation state', () async {
     final p = queryProperty(1);
     await c().moveToLikes(p);
-    expect(c().isFavourite(p), isTrue);
+    expect(isFavourite(p), isTrue);
     await c().removeFromLikes(p);
-    expect(c().isFavourite(p), isFalse);
+    expect(isFavourite(p), isFalse);
     expect(h.swipes.mutations, [(id: 1, liked: true), (id: 1, liked: false)]);
   });
   test('failed remove keeps original liked row and failed move keeps passed row', () async {
@@ -155,7 +154,7 @@ void main() {
     await c().removeFromLikes(queryProperty(1));
     await h.query(PropertyFeed.liked).load(refresh: true);
     expect(rows(PropertyFeed.liked), isEmpty);
-    expect(c().isFavourite(queryProperty(1)), isFalse);
+    expect(isFavourite(queryProperty(1)), isFalse);
   });
   test('account changes clear segment and optimistic state before old work completes', () async {
     c().switchToSegment(LikesSegment.passed);
@@ -165,10 +164,10 @@ void main() {
     await waitForQuery(() => h.swipes.mutations.isNotEmpty);
     h.scope.change('b');
     expect(h.container.read(likesProvider), LikesSegment.liked);
-    expect(c().isFavourite(queryProperty(1)), isFalse);
+    expect(isFavourite(queryProperty(1)), isFalse);
     request.complete(const ConfirmedSwipe());
     expect(await old, isFalse);
-    expect(c().isFavourite(queryProperty(1)), isFalse);
+    expect(isFavourite(queryProperty(1)), isFalse);
   });
   test('imports valid legacy passed segment without a global registration', () async {
     await h.close();

@@ -2,13 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ghar360/core/data/models/page_state_model.dart';
 import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/firebase/analytics_service.dart';
 import 'package:ghar360/core/providers/network_providers.dart';
 import 'package:ghar360/core/utils/debug_logger.dart';
-import 'package:ghar360/features/properties/application/property_filters.dart';
-import 'package:ghar360/features/properties/application/property_location.dart';
 import 'package:ghar360/features/properties/application/property_queries.dart';
 import 'package:ghar360/features/properties/application/swipe_history.dart';
 
@@ -71,18 +68,4 @@ class DiscoverController extends Notifier<DiscoverSession> {
 
   Future<void> retryLoading() =>
       ref.read(propertyQueryProvider(PropertyFeed.discover).notifier).load(refresh: true);
-  Future<void> showNearbyProperties() =>
-      ref.read(propertyLocationProvider(PageType.discover).notifier).useCurrent();
-  Future<bool> filterByPropertyType(String type) => ref
-      .read(propertyFiltersProvider.notifier)
-      .update(
-        PageType.discover,
-        ref.read(propertyFiltersProvider).forPage(PageType.discover).copyWith(propertyType: [type]),
-      );
-  Future<bool> filterByPurpose(String purpose) => ref
-      .read(propertyFiltersProvider.notifier)
-      .update(
-        PageType.discover,
-        ref.read(propertyFiltersProvider).forPage(PageType.discover).copyWith(purpose: purpose),
-      );
 }

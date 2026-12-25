@@ -26,9 +26,4 @@ class ExploreMapSession {
       programmaticMove = false;
     }
   }
-
-  Future<void> zoomBy(double delta, LatLng center, double currentZoom) async {
-    final next = (currentZoom + delta).clamp(3.0, 20.0);
-    await moveProgrammatic(center, next);
-  }
 }

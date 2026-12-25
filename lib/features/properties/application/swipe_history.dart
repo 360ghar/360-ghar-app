@@ -94,9 +94,6 @@ class SwipeHistoryState {
     hydrated: hydrated ?? this.hydrated,
     pendingOperations: pendingOperations ?? this.pendingOperations,
   );
-  int get likes => entries.values.where((entry) => entry.isLiked && !entry.restored).length;
-  int get passes => entries.values.where((entry) => !entry.isLiked && !entry.restored).length;
-  int get pendingCount => entries.values.where((entry) => entry.phase == SwipePhase.pending).length;
 }
 
 const _unchanged = Object();
@@ -350,11 +347,6 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
     final entry = state.entries[propertyId];
     if (entry == null || entry.restored) return Future.value(false);
     return record(entry.property, !entry.isLiked, restored: true);
-  }
-
-  Future<bool> retry(PropertyModel property, bool isLiked) => record(property, isLiked);
-  void dismissFailure(int propertyId) {
-    state = state.copyWith(failures: {...state.failures}..remove(propertyId));
   }
 
   void _refreshHistory() {
