@@ -17,15 +17,8 @@ import 'package:go_router/go_router.dart';
 /// highlights, the facts, amenities, description, the 360° tour and the map.
 class SwipeCardDetailsSection extends StatelessWidget {
   final PropertyModel property;
-  final VoidCallback? onInteractionStart;
-  final VoidCallback? onInteractionEnd;
 
-  const SwipeCardDetailsSection({
-    super.key,
-    required this.property,
-    this.onInteractionStart,
-    this.onInteractionEnd,
-  });
+  const SwipeCardDetailsSection({super.key, required this.property});
 
   @override
   Widget build(BuildContext context) {

@@ -15,15 +15,11 @@ import 'package:ghar360/features/discover/presentation/widgets/swipe_card_hero_s
 /// Gesture map (see also [PropertySwipeStack]):
 /// - Hero tap / View details → [onTap] (property details)
 /// - Vertical scroll → owned by the stack
-/// - Embedded interactive children (e.g. 360 tour) signal via
-///   [onInteractionStart]/[onInteractionEnd] so the stack can block deck swipes
 class PropertySwipeCard extends StatelessWidget {
   final PropertyModel property;
   final VoidCallback? onTap;
   final double? viewportHeight;
   final double? cardWidth;
-  final VoidCallback? onInteractionStart;
-  final VoidCallback? onInteractionEnd;
 
   const PropertySwipeCard({
     super.key,
@@ -31,8 +27,6 @@ class PropertySwipeCard extends StatelessWidget {
     this.onTap,
     this.viewportHeight,
     this.cardWidth,
-    this.onInteractionStart,
-    this.onInteractionEnd,
   });
 
   @override
@@ -56,11 +50,7 @@ class PropertySwipeCard extends StatelessWidget {
               viewportHeight: viewportHeight,
               cardWidth: cardWidth,
             ),
-            SwipeCardDetailsSection(
-              property: property,
-              onInteractionStart: onInteractionStart,
-              onInteractionEnd: onInteractionEnd,
-            ),
+            SwipeCardDetailsSection(property: property),
           ],
         ),
       ),

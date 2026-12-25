@@ -48,7 +48,6 @@ class _SwipeDragState {
 /// - Hero tap / View details → [onSwipeUp] (property details)
 /// - Vertical scroll → full card details
 /// - Gallery chevrons (hero) → change photo only
-/// - 360 interaction → block stack gestures via [onInteractionStart]
 ///
 /// Like / Pass use horizontal drag. Semantic custom actions provide a
 /// non-drag path for accessibility (screen readers / switch control).
@@ -114,7 +113,6 @@ class _PropertySwipeStackState extends State<PropertySwipeStack> with TickerProv
   /// if the widget is disposed mid-animation.
   AnimationController? _snapController;
 
-  bool _blockGestures = false;
   bool _isExiting = false;
 
   /// The next cards whose photos were last prefetched, with the deck height.
@@ -124,7 +122,7 @@ class _PropertySwipeStackState extends State<PropertySwipeStack> with TickerProv
   double _cardWidth = 0;
 
   /// True while the stack must ignore pan gestures (exit, drag block, anim).
-  bool get _gesturesLocked => _blockGestures || _isExiting || _swipeAnimationController.isAnimating;
+  bool get _gesturesLocked => _isExiting || _swipeAnimationController.isAnimating;
 
   @override
   void initState() {
@@ -579,9 +577,7 @@ class _PropertySwipeStackState extends State<PropertySwipeStack> with TickerProv
     return SingleChildScrollView(
       // Keyed so scroll position resets when the top property changes.
       key: ValueKey('discover.scroll.${_properties[0].id}'),
-      physics: _blockGestures
-          ? const NeverScrollableScrollPhysics()
-          : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: deckHeight),
         child: Align(
@@ -591,12 +587,6 @@ class _PropertySwipeStackState extends State<PropertySwipeStack> with TickerProv
             viewportHeight: deckHeight,
             cardWidth: cardWidth,
             onTap: _openDetails,
-            onInteractionStart: () {
-              setState(() => _blockGestures = true);
-            },
-            onInteractionEnd: () {
-              setState(() => _blockGestures = false);
-            },
           ),
         ),
       ),
