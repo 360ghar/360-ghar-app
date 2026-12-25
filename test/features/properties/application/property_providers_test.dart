@@ -18,6 +18,8 @@ import 'package:ghar360/features/properties/application/property_queries.dart';
 import 'package:ghar360/features/properties/application/swipe_history.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../../../helpers/seeded_cases.dart';
+
 class TestScope extends StorageScopeNotifier {
   @override
   StorageScope build() =>
@@ -369,6 +371,78 @@ void main() {
     expect(await last, isTrue);
     expect(container.read(swipeHistoryProvider).entries[1]!.isLiked, isFalse);
     expect(container.read(swipeHistoryProvider).failures, isEmpty);
+  });
+  for (final firstAccepted in [true, false]) {
+    test('a failed second swipe rolls back to the last settled state '
+        '(first ${firstAccepted ? 'accepted' : 'rejected'})', () async {
+      final history = container.read(swipeHistoryProvider.notifier);
+      await until(() => container.read(swipeHistoryProvider).hydrated);
+      final like = Completer<SwipeOutcome>();
+      swipes.response = (_, liked) =>
+          liked ? like.future : Future.error(ValidationException('rejected'));
+      final first = history.record(property(1), true);
+      final second = history.record(property(1), false);
+      await until(() => swipes.requests.isNotEmpty);
+      if (firstAccepted) {
+        like.complete(const ConfirmedSwipe());
+      } else {
+        like.completeError(NetworkException('offline'));
+      }
+      expect(await first, firstAccepted);
+      expect(await second, isFalse);
+
+      final result = container.read(swipeHistoryProvider);
+      expect(result.failures.keys, [1]);
+      if (firstAccepted) {
+        expect(result.entries[1]!.phase, SwipePhase.confirmed);
+        expect(result.entries[1]!.isLiked, isTrue);
+        expect(result.excluded, {1});
+      } else {
+        expect(result.entries, isEmpty);
+        expect(result.excluded, isEmpty);
+      }
+    });
+  }
+  test('any queue of swipes ends in the last settled state', () async {
+    final history = container.read(swipeHistoryProvider.notifier);
+    await until(() => container.read(swipeHistoryProvider).hydrated);
+    final results = <Completer<SwipeOutcome>>[];
+    swipes.response = (_, _) => results[swipes.requests.length - 1].future;
+    // Every case continues from the state the case before it left.
+    ({bool liked, bool restored})? settled;
+    await forSeededCases((random) async {
+      swipes.requests.clear();
+      results.clear();
+      final answers = <Future<bool>>[];
+      final accepted = <bool>[];
+      for (var i = 0; i < 1 + random.nextInt(4); i++) {
+        final swipe = (liked: random.nextBool(), restored: random.nextInt(4) == 0);
+        results.add(Completer());
+        answers.add(history.record(property(1), swipe.liked, restored: swipe.restored));
+        accepted.add(random.nextBool());
+        if (accepted.last) settled = swipe;
+      }
+      for (final (i, result) in results.indexed) {
+        await until(() => swipes.requests.length > i);
+        accepted[i]
+            ? result.complete(const ConfirmedSwipe())
+            : result.completeError(ValidationException('rejected'));
+      }
+      expect(await Future.wait(answers), accepted);
+
+      final state = container.read(swipeHistoryProvider);
+      final entry = state.entries[1];
+      expect(entry?.phase, settled == null ? null : SwipePhase.confirmed);
+      expect(entry?.isLiked, settled?.liked);
+      expect(entry?.restored, settled?.restored);
+      expect(state.excluded, settled == null || settled!.restored ? isEmpty : {1});
+      expect(state.failures.keys, accepted.last ? isEmpty : [1]);
+      final saved = await database.readDraft(
+        scope: container.read(storageScopeProvider),
+        key: 'swipe_history_v1',
+      );
+      expect((saved?['entries'] as List?)?.single['isLiked'], settled?.liked);
+    });
   });
   test('failed swipe rolls back only its own property and exposes mutation failure', () async {
     final history = container.read(swipeHistoryProvider.notifier);

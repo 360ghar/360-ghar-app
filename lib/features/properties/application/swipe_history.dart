@@ -107,6 +107,10 @@ final swipeHistoryProvider = NotifierProvider<SwipeHistory, SwipeHistoryState>(S
 /// cannot restore swiped cards or overwrite a newer local Like/Pass action.
 class SwipeHistory extends Notifier<SwipeHistoryState> {
   final Map<int, Future<void>> _requests = {};
+
+  /// What a failed swipe returns to while requests of a property are queued: the state before the
+  /// first of them, or the last one the server or the offline queue took since (`unsaved`).
+  final Map<int, ({SwipeEntry? entry, bool excluded, bool unsaved})> _settled = {};
   Future<void> _writes = Future.value();
   final Map<String, Future<bool>> _pendingJobs = {};
   int _revision = 0;
@@ -118,6 +122,7 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
     final database = ref.watch(appDatabaseProvider);
     final generation = ++_generation;
     _requests.clear();
+    _settled.clear();
     _pendingJobs.clear();
     ref.onDispose(() {
       _generation++;
@@ -203,19 +208,11 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
           entries: combined,
           excluded: combinedExcluded,
           unresolvedExcluded: {...unresolvedExcluded, ...state.unresolvedExcluded},
-          failures: state.failures,
-          storageError: state.storageError,
           hydrated: true,
         );
       } catch (error) {
         if (ref.mounted && generation == _generation) {
-          state = state.copyWith(
-            entries: state.entries,
-            excluded: state.excluded,
-            failures: state.failures,
-            storageError: error,
-            hydrated: true,
-          );
+          state = state.copyWith(storageError: error, hydrated: true);
         }
       }
     });
@@ -233,7 +230,6 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
     if (guest && isLiked && !restored) return Future.value(false);
     final repository = ref.read(swipesRepositoryProvider);
     final before = state.entries[property.id];
-    final wasExcluded = state.excluded.contains(property.id);
     final identities = <String>{...?before?.queryIdentities};
     String? discoverIdentity = before?.discoverInputIdentity;
     for (final feed in PropertyFeed.values) {
@@ -256,6 +252,12 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
       queryIdentities: identities,
       discoverInputIdentity: discoverIdentity,
     );
+    if (!guest) {
+      _settled.putIfAbsent(
+        property.id,
+        () => (entry: before, excluded: state.excluded.contains(property.id), unsaved: false),
+      );
+    }
     final entries = {...state.entries, property.id: entry};
     final excluded = {...state.excluded};
     if (restored) {
@@ -264,13 +266,7 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
       excluded.add(property.id);
     }
     final failures = {...state.failures}..remove(property.id);
-    state = state.copyWith(
-      entries: entries,
-      excluded: excluded,
-      failures: failures,
-      storageError: state.storageError,
-      hydrated: state.hydrated,
-    );
+    state = state.copyWith(entries: entries, excluded: excluded, failures: failures);
     // ponytail: guest passes are session-only; persist under the guest scope if needed
     if (guest) return Future.value(true);
     final result = Completer<bool>();
@@ -288,29 +284,34 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
           result.complete(false);
           return;
         }
+        final settled = entry.withOutcome(outcome);
         if (state.entries[property.id]?.revision == revision) {
           state = state.copyWith(
-            entries: {...state.entries, property.id: entry.withOutcome(outcome)},
-            excluded: state.excluded,
+            entries: {...state.entries, property.id: settled},
             unresolvedExcluded: outcome is ConfirmedSwipe
                 ? ({...state.unresolvedExcluded}..remove(property.id))
                 : state.unresolvedExcluded,
-            failures: state.failures,
-            storageError: state.storageError,
             hydrated: true,
           );
+          _settled.remove(property.id);
           await _persist();
           if (_active(generation, scope) && outcome is ConfirmedSwipe) _refreshHistory();
+        } else {
+          _settled[property.id] = (entry: settled, excluded: !restored, unsaved: true);
         }
         result.complete(_active(generation, scope));
       } catch (error) {
-        if (ref.mounted &&
-            generation == _generation &&
-            state.entries[property.id]?.revision == revision) {
+        final settled =
+            ref.mounted &&
+                generation == _generation &&
+                state.entries[property.id]?.revision == revision
+            ? _settled.remove(property.id)
+            : null;
+        if (settled != null) {
           final rolledBack = {...state.entries}..remove(property.id);
-          if (before != null) rolledBack[property.id] = before;
+          if (settled.entry != null) rolledBack[property.id] = settled.entry!;
           final excluded = {...state.excluded};
-          if (wasExcluded) {
+          if (settled.excluded) {
             excluded.add(property.id);
           } else {
             excluded.remove(property.id);
@@ -324,9 +325,14 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
                   ? error
                   : ServerException('Swipe failed', code: 'UNKNOWN'),
             },
-            storageError: state.storageError,
             hydrated: true,
           );
+          if (settled.unsaved) {
+            await _persist();
+            if (_active(generation, scope) && settled.entry?.phase == SwipePhase.confirmed) {
+              _refreshHistory();
+            }
+          }
         }
         result.complete(false);
       }
@@ -348,13 +354,7 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
 
   Future<bool> retry(PropertyModel property, bool isLiked) => record(property, isLiked);
   void dismissFailure(int propertyId) {
-    state = state.copyWith(
-      entries: state.entries,
-      excluded: state.excluded,
-      failures: {...state.failures}..remove(propertyId),
-      storageError: state.storageError,
-      hydrated: state.hydrated,
-    );
+    state = state.copyWith(failures: {...state.failures}..remove(propertyId));
   }
 
   void _refreshHistory() {
@@ -593,23 +593,11 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
           },
         );
         if (ref.mounted && generation == _generation && state.storageError != null) {
-          state = state.copyWith(
-            entries: state.entries,
-            excluded: state.excluded,
-            failures: state.failures,
-            hydrated: state.hydrated,
-            storageError: null,
-          );
+          state = state.copyWith(storageError: null);
         }
       } catch (error) {
         if (ref.mounted && generation == _generation) {
-          state = state.copyWith(
-            entries: state.entries,
-            excluded: state.excluded,
-            failures: state.failures,
-            storageError: error,
-            hydrated: state.hydrated,
-          );
+          state = state.copyWith(storageError: error);
         }
       }
     });
