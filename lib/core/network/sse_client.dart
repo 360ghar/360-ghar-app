@@ -42,23 +42,10 @@ class SseClient {
   UnauthorizedHandler? onUnauthorized;
 
   SseClient({required this._authProvider, String? baseUrl, this.onUnauthorized})
-    : _baseUrl = _normalizeBaseUrl(
+    : _baseUrl = ApiClient.normalizeBaseUrl(
         baseUrl ??
             (AppConfig.isInitialized ? AppConfig.instance.apiBaseUrl : 'https://api.360ghar.com'),
       );
-
-  /// Strip trailing `/api/v1` so [ApiPaths.normalize] can re-add it.
-  /// Mirrors [ApiClient._normalizeBaseUrl].
-  static String _normalizeBaseUrl(String url) {
-    var normalized = url.trim();
-    if (normalized.endsWith('/')) {
-      normalized = normalized.substring(0, normalized.length - 1);
-    }
-    if (normalized.endsWith(ApiPaths.apiVersionPrefix)) {
-      normalized = normalized.substring(0, normalized.length - ApiPaths.apiVersionPrefix.length);
-    }
-    return normalized;
-  }
 
   /// POST to [endpoint] and return a [Stream] of parsed [SseEvent]s.
   ///

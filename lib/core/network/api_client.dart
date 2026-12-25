@@ -79,7 +79,7 @@ class ApiClient {
     this._requestDispatcher,
     this._client,
   }) : _maxGetRetriesOverride = maxGetRetries,
-       _baseUrl = _normalizeBaseUrl(
+       _baseUrl = normalizeBaseUrl(
          baseUrl ??
              (AppConfig.isInitialized ? AppConfig.instance.apiBaseUrl : 'https://api.360ghar.com'),
        ),
@@ -844,7 +844,8 @@ class ApiClient {
     await Future.delayed(policy.delayForAttempt(attempt));
   }
 
-  static String _normalizeBaseUrl(String baseUrl) {
+  /// The host part of [baseUrl]: [ApiPaths.normalize] adds `/api/v1` again.
+  static String normalizeBaseUrl(String baseUrl) {
     var normalized = baseUrl.trim();
     if (normalized.isEmpty) {
       return 'https://api.360ghar.com';
