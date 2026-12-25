@@ -1,8 +1,8 @@
 // test/features/properties/data/properties_repository_test.dart
 //
 // Unit tests for [PropertiesRepository]. Covers:
-// - getProperties success
-// - getProperties error propagation
+// - searchProperties success
+// - searchProperties error propagation
 // - getPropertyDetail success
 
 import 'package:flutter_test/flutter_test.dart';
@@ -15,7 +15,6 @@ import '../../../helpers/mocks.dart';
 
 void main() {
   late MockPropertiesRemoteDatasource mockRemoteDatasource;
-  late MockApiClient mockApiClient;
   late PropertiesRepository repository;
 
   setUpAll(() {
@@ -25,18 +24,14 @@ void main() {
 
   setUp(() {
     mockRemoteDatasource = MockPropertiesRemoteDatasource();
-    mockApiClient = MockApiClient();
 
-    repository = PropertiesRepository(
-      remoteDatasource: mockRemoteDatasource,
-      apiClient: mockApiClient,
-    );
+    repository = PropertiesRepository(remoteDatasource: mockRemoteDatasource);
   });
 
   group('PropertiesRepository', () {
-    // ── getProperties success ──────────────────────────────────────────
+    // ── searchProperties success ──────────────────────────────────────────
 
-    test('getProperties returns response on success', () async {
+    test('searchProperties returns response on success', () async {
       final expectedResponse = testPropertyResponse(
         items: [testPropertyModel(id: 1), testPropertyModel(id: 2)],
         hasMore: false,
@@ -51,11 +46,11 @@ void main() {
           cursor: any(named: 'cursor'),
           limit: any(named: 'limit'),
           excludeSwiped: any(named: 'excludeSwiped'),
-          useCache: any(named: 'useCache'),
+          useCache: false,
         ),
       ).thenAnswer((_) async => expectedResponse);
 
-      final result = await repository.getProperties(
+      final result = await repository.searchProperties(
         filters: const UnifiedFilterModel(),
         cursor: null,
         limit: 20,
@@ -68,9 +63,9 @@ void main() {
       expect(result.items.first.id, 1);
     });
 
-    // ── getProperties error propagation ────────────────────────────────
+    // ── searchProperties error propagation ────────────────────────────────
 
-    test('getProperties propagates AppException', () async {
+    test('searchProperties propagates AppException', () async {
       when(
         () => mockRemoteDatasource.fetchProperties(
           filters: any(named: 'filters'),
@@ -85,7 +80,7 @@ void main() {
       ).thenThrow(NetworkException('No internet'));
 
       expect(
-        () => repository.getProperties(
+        () => repository.searchProperties(
           filters: const UnifiedFilterModel(),
           cursor: null,
           limit: 20,
@@ -96,7 +91,7 @@ void main() {
       );
     });
 
-    test('getProperties propagates unexpected exceptions', () async {
+    test('searchProperties propagates unexpected exceptions', () async {
       when(
         () => mockRemoteDatasource.fetchProperties(
           filters: any(named: 'filters'),
@@ -111,7 +106,7 @@ void main() {
       ).thenThrow(Exception('Unexpected'));
 
       expect(
-        () => repository.getProperties(
+        () => repository.searchProperties(
           filters: const UnifiedFilterModel(),
           cursor: null,
           limit: 20,
@@ -143,59 +138,9 @@ void main() {
       expect(() => repository.getPropertyDetail(99), throwsA(isA<NetworkException>()));
     });
 
-    // ── searchProperties ───────────────────────────────────────────────
+    // ── searchProperties radius/excludeSwiped forwarding ───────────────────
 
-    test('searchProperties delegates to getProperties with useCache=false', () async {
-      final expectedResponse = testPropertyResponse(items: [testPropertyModel(id: 5)]);
-      when(
-        () => mockRemoteDatasource.fetchProperties(
-          filters: any(named: 'filters'),
-          latitude: any(named: 'latitude'),
-          longitude: any(named: 'longitude'),
-          radiusKm: any(named: 'radiusKm'),
-          cursor: any(named: 'cursor'),
-          limit: any(named: 'limit'),
-          excludeSwiped: any(named: 'excludeSwiped'),
-          useCache: any(named: 'useCache'),
-        ),
-      ).thenAnswer((_) async => expectedResponse);
-
-      final result = await repository.searchProperties(
-        filters: const UnifiedFilterModel(),
-        cursor: null,
-        limit: 10,
-        latitude: 28.0,
-        longitude: 77.0,
-      );
-
-      expect(result.items.length, 1);
-      // searchProperties defaults useCache=false; verify the remote was called
-      // with useCache=false.
-      verify(
-        () => mockRemoteDatasource.fetchProperties(
-          filters: any(named: 'filters'),
-          latitude: any(named: 'latitude'),
-          longitude: any(named: 'longitude'),
-          radiusKm: any(named: 'radiusKm'),
-          cursor: any(named: 'cursor'),
-          limit: any(named: 'limit'),
-          excludeSwiped: any(named: 'excludeSwiped'),
-          useCache: false,
-        ),
-      ).called(1);
-    });
-
-    // ── clearCache ─────────────────────────────────────────────────────
-
-    test('clearCache invalidates transport cache', () async {
-      when(() => mockApiClient.clearCache()).thenAnswer((_) async {});
-      await repository.clearCache();
-      verify(() => mockApiClient.clearCache()).called(1);
-    });
-
-    // ── getProperties radius/excludeSwiped forwarding ───────────────────
-
-    test('getProperties forwards excludeSwiped and radiusKm to remote', () async {
+    test('searchProperties forwards excludeSwiped and radiusKm to remote', () async {
       final expectedResponse = testPropertyResponse();
       when(
         () => mockRemoteDatasource.fetchProperties(
@@ -210,7 +155,7 @@ void main() {
         ),
       ).thenAnswer((_) async => expectedResponse);
 
-      await repository.getProperties(
+      await repository.searchProperties(
         filters: const UnifiedFilterModel(),
         cursor: null,
         limit: 20,

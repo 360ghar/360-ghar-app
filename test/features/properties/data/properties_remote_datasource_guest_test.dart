@@ -43,6 +43,14 @@ void main() {
     return (datasource: PropertiesRemoteDatasource(client), client: client, sent: sent);
   }
 
+  Future<void> search(PropertiesRemoteDatasource datasource) => datasource.fetchProperties(
+    latitude: 28.6,
+    longitude: 77.2,
+    radiusKm: 10,
+    filters: const UnifiedFilterModel(searchQuery: 'dlf'),
+    useCache: false,
+  );
+
   test('a guest searches and fetches with no Authorization header and no error', () async {
     final h = build(null);
     expect(h.client.signedIn, false);
@@ -53,7 +61,7 @@ void main() {
       filters: const UnifiedFilterModel(),
       useCache: false,
     );
-    await h.datasource.searchProperties(query: 'dlf', useCache: false);
+    await search(h.datasource);
     expect(h.sent, hasLength(2));
     expect(h.sent.every((headers) => !headers.containsKey('Authorization')), isTrue);
   });
@@ -78,7 +86,7 @@ void main() {
       ),
     );
     expect(h.client.signedIn, true);
-    await h.datasource.searchProperties(query: 'dlf', useCache: false);
+    await search(h.datasource);
     expect(h.sent.single['Authorization'], 'Bearer $token');
   });
 }

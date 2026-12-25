@@ -8,6 +8,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghar360/core/data/models/unified_filter_model.dart';
+import 'package:ghar360/core/data/models/unified_property_response.dart';
 import 'package:ghar360/core/network/api_client.dart';
 import 'package:ghar360/core/network/api_paths.dart';
 import 'package:ghar360/core/network/auth_header_provider.dart';
@@ -43,6 +44,13 @@ void main() {
     ).thenAnswer((_) async => ApiResponse(statusCode: 200, body: body, headers: {}));
   }
 
+  Future<UnifiedPropertyResponse> search() => datasource.fetchProperties(
+    latitude: 28,
+    longitude: 77,
+    radiusKm: 10,
+    filters: const UnifiedFilterModel(searchQuery: 'home'),
+  );
+
   test('a guest lists and searches without requiring auth, a signed-in user requires it', () async {
     stubPropertiesGet(testPropertyPage(count: 1));
     Future<void> run() async {
@@ -52,7 +60,7 @@ void main() {
         radiusKm: 10,
         filters: const UnifiedFilterModel(),
       );
-      await datasource.searchProperties(query: 'dlf');
+      await search();
     }
 
     when(() => apiClient.signedIn).thenReturn(false);
@@ -164,32 +172,21 @@ void main() {
       'missing next_cursor': testPropertyPage()..remove('next_cursor'),
     };
     for (final entry in malformed.entries) {
-      for (final request in ['fetch', 'search']) {
-        test('$request rejects ${entry.key} instead of successful empty content', () async {
-          stubPropertiesGet(entry.value);
-          final Future<Object> result = switch (request) {
-            'search' => datasource.searchProperties(query: 'home'),
-            _ => datasource.fetchProperties(
-              latitude: 28,
-              longitude: 77,
-              radiusKm: 10,
-              filters: const UnifiedFilterModel(),
-            ),
-          };
-          await expectLater(
-            result,
-            throwsA(
-              isA<ServerException>()
-                  .having((error) => error.code, 'code', 'MALFORMED_RESPONSE')
-                  .having((error) => error.details, 'details', isNull),
-            ),
-          );
-        });
-      }
+      test('rejects ${entry.key} instead of successful empty content', () async {
+        stubPropertiesGet(entry.value);
+        await expectLater(
+          search(),
+          throwsA(
+            isA<ServerException>()
+                .having((error) => error.code, 'code', 'MALFORMED_RESPONSE')
+                .having((error) => error.details, 'details', isNull),
+          ),
+        );
+      });
     }
     test('an explicit empty page is a valid empty result', () async {
       stubPropertiesGet(testPropertyPage(count: 0));
-      final result = await datasource.searchProperties(query: 'home');
+      final result = await search();
       expect(result.items, isEmpty);
       expect(result.hasMore, false);
     });
@@ -203,7 +200,7 @@ void main() {
           total: 99,
         ),
       );
-      final result = await datasource.searchProperties(query: 'home');
+      final result = await search();
       expect(result.items.single.id, 1);
       expect(result.nextCursor, 'opaque');
       expect(result.limit, 7);
@@ -271,7 +268,7 @@ void main() {
         ),
       );
 
-      final page = await datasource.searchProperties(query: 'home');
+      final page = await search();
 
       expect(isNoStoreResponse(page), isTrue);
     });

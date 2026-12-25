@@ -72,39 +72,6 @@ class PropertiesRemoteDatasource {
     return markCachePolicy(property, response.headers);
   }
 
-  /// Searches properties by query.
-  Future<UnifiedPropertyResponse> searchProperties({
-    required String query,
-    double? latitude,
-    double? longitude,
-    double? radiusKm,
-    UnifiedFilterModel? filters,
-    String? cursor,
-    int limit = 20,
-    bool excludeSwiped = false,
-    bool useCache = true,
-  }) async {
-    final queryParams = {
-      ...(filters ?? const UnifiedFilterModel()).toPageQueryParams(
-        limit: limit,
-        cursor: cursor,
-        latitude: latitude,
-        longitude: longitude,
-        radiusKm: radiusKm,
-      ),
-      'q': query,
-      if (excludeSwiped) 'exclude_swiped': 'true',
-    };
-
-    final response = await _apiClient.get(
-      ApiPaths.properties,
-      queryParams: queryParams,
-      useCache: useCache,
-      requireAuth: _apiClient.signedIn,
-    );
-    return _parsePropertiesResponse(response);
-  }
-
   PropertyModel _parseProperty(Map<String, dynamic> json) {
     final id = json['id'];
     if (id is! int || id <= 0) {

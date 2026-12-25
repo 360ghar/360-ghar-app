@@ -2,18 +2,17 @@ import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/data/models/unified_filter_model.dart';
 import 'package:ghar360/core/data/models/unified_property_response.dart';
 import 'package:ghar360/core/data/ports/properties_port.dart';
-import 'package:ghar360/core/network/api_client.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/core/utils/debug_logger.dart';
 import 'package:ghar360/features/properties/data/datasources/properties_remote_datasource.dart';
 
 class PropertiesRepository implements PropertiesPort {
-  PropertiesRepository({required this._remoteDatasource, required this._apiClient});
+  PropertiesRepository({required this._remoteDatasource});
 
   final PropertiesRemoteDatasource _remoteDatasource;
-  final ApiClient _apiClient;
 
-  Future<UnifiedPropertyResponse> getProperties({
+  @override
+  Future<UnifiedPropertyResponse> searchProperties({
     required UnifiedFilterModel filters,
     required String? cursor,
     required int limit,
@@ -21,7 +20,7 @@ class PropertiesRepository implements PropertiesPort {
     required double longitude,
     double? radiusKm,
     bool excludeSwiped = false,
-    bool useCache = true,
+    bool useCache = false,
   }) async {
     try {
       DebugLogger.api(
@@ -66,30 +65,4 @@ class PropertiesRepository implements PropertiesPort {
       rethrow;
     }
   }
-
-  @override
-  Future<UnifiedPropertyResponse> searchProperties({
-    required UnifiedFilterModel filters,
-    required String? cursor,
-    required int limit,
-    required double latitude,
-    required double longitude,
-    double? radiusKm,
-    bool excludeSwiped = false,
-    bool useCache = false,
-  }) async {
-    return getProperties(
-      filters: filters,
-      cursor: cursor,
-      limit: limit,
-      latitude: latitude,
-      longitude: longitude,
-      radiusKm: radiusKm,
-      excludeSwiped: excludeSwiped,
-      useCache: useCache,
-    );
-  }
-
-  @override
-  Future<void> clearCache() => _apiClient.clearCache();
 }

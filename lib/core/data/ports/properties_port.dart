@@ -17,6 +17,4 @@ abstract class PropertiesPort {
   });
 
   Future<PropertyModel> getPropertyDetail(int propertyId);
-
-  Future<void> clearCache();
 }

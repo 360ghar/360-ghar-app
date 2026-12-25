@@ -93,13 +93,11 @@ class PropertyPageState {
 
 const _unset = Object();
 
-final propertiesRepositoryProvider = Provider<PropertiesPort>((ref) {
-  final client = ref.watch(apiClientProvider);
-  return PropertiesRepository(
-    remoteDatasource: PropertiesRemoteDatasource(client),
-    apiClient: client,
-  );
-});
+final propertiesRepositoryProvider = Provider<PropertiesPort>(
+  (ref) => PropertiesRepository(
+    remoteDatasource: PropertiesRemoteDatasource(ref.watch(apiClientProvider)),
+  ),
+);
 
 /// Composes the transport and durable queue; tests can override the port.
 final swipesRepositoryProvider = Provider<SwipesPort>(

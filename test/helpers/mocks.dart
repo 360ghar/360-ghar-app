@@ -70,8 +70,7 @@ class MockProfileRepository extends Mock implements ProfileRepository {}
 // PropertiesRepository
 // ---------------------------------------------------------------------------
 
-/// Mock for [PropertiesRepository]. Covers: getProperties, getPropertyDetail,
-/// searchProperties, clearCache.
+/// Mock for [PropertiesRepository]. Covers: getPropertyDetail, searchProperties.
 class MockPropertiesRepository extends Mock implements PropertiesRepository {}
 
 // ---------------------------------------------------------------------------
@@ -91,7 +90,7 @@ class MockAuthController extends Mock implements AuthController {}
 // ---------------------------------------------------------------------------
 
 /// Mock for [PropertiesRemoteDatasource]. Covers: fetchProperties,
-/// fetchPropertyById, searchProperties.
+/// fetchPropertyById.
 class MockPropertiesRemoteDatasource extends Mock implements PropertiesRemoteDatasource {}
 
 /// Mock for [VisitsRemoteDatasource]. Covers: fetchVisitsSummary, scheduleVisit,

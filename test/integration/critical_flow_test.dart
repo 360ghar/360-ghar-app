@@ -79,10 +79,7 @@ void main() {
         specialRequirements: 'morning',
       ),
     ).thenAnswer((_) async => bookedVisit(100));
-    final properties = PropertiesRepository(
-      remoteDatasource: PropertiesRemoteDatasource(api),
-      apiClient: api,
-    );
+    final properties = PropertiesRepository(remoteDatasource: PropertiesRemoteDatasource(api));
 
     final deck = await properties.searchProperties(
       filters: const UnifiedFilterModel(),
