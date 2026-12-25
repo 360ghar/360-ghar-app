@@ -67,20 +67,10 @@ class PushNotificationsService {
 
     // Create a high-importance default channel for Android 8+
     try {
-      const channel = AndroidNotificationChannel(
-        'high_importance_channel',
-        'General Notifications',
-        description: 'General updates and alerts',
-        importance: Importance.max,
-        playSound: true,
-        enableVibration: true,
-        showBadge: true,
-      );
-
       final androidPlugin = _fln
           .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-      await androidPlugin?.createNotificationChannel(channel);
-      DebugLogger.success('🔔 Notification channel "high_importance_channel" created');
+      await androidPlugin?.createNotificationChannel(generalNotificationChannel);
+      DebugLogger.success('🔔 Notification channel created');
     } catch (e, st) {
       DebugLogger.warning('Failed to create Android notification channel', e, st);
     }
@@ -391,27 +381,12 @@ class PushNotificationsService {
 
   /// Show a local notification for foreground FCM messages
   static Future<void> _showLocal(RemoteNotification notification, Map<String, dynamic> data) async {
-    const details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        'high_importance_channel',
-        'General Notifications',
-        channelDescription: 'General updates and alerts',
-        importance: Importance.max,
-        priority: Priority.high,
-        showWhen: true,
-        enableVibration: true,
-        playSound: true,
-        icon: '@mipmap/ic_launcher',
-      ),
-      iOS: DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
-    );
-
     final id = (DateTime.now().millisecondsSinceEpoch & 0x7fffffff);
     await _fln.show(
       id: id,
       title: notification.title,
       body: notification.body,
-      notificationDetails: details,
+      notificationDetails: generalNotificationDetails,
       payload: data.isEmpty ? null : jsonEncode(data),
     );
     DebugLogger.info('Local notification displayed');

@@ -212,16 +212,6 @@ void main() {
       await expectLater(firebaseMessagingBackgroundHandler(message), completes);
     });
 
-    test('extracts title from notification payload', () async {
-      final message = const RemoteMessage(
-        messageId: 'test-2',
-        notification: RemoteNotification(title: 'Hello World', body: 'This is a test body'),
-      );
-
-      // Should complete without throwing and display a local notification.
-      await expectLater(firebaseMessagingBackgroundHandler(message), completes);
-    });
-
     test('falls back to data payload for title when notification is null', () async {
       final message = const RemoteMessage(
         messageId: 'test-3',

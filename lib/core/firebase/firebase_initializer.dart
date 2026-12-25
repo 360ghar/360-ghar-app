@@ -17,25 +17,37 @@ import 'package:ghar360/core/utils/debug_logger.dart';
 import 'package:ghar360/core/utils/storage_keys.dart';
 import 'package:ghar360/firebase_options.dart';
 
-/// Background FCM handler (required to be a top-level function)
-/// This handles data-only messages and displays notifications when the system doesn't auto-display
+/// The one Android channel and the look of every local notification.
+const generalNotificationChannel = AndroidNotificationChannel(
+  'high_importance_channel',
+  'General Notifications',
+  description: 'General updates and alerts',
+  importance: Importance.max,
+);
+final generalNotificationDetails = NotificationDetails(
+  android: AndroidNotificationDetails(
+    generalNotificationChannel.id,
+    generalNotificationChannel.name,
+    channelDescription: generalNotificationChannel.description,
+    importance: generalNotificationChannel.importance,
+    priority: Priority.high,
+    icon: '@mipmap/ic_launcher',
+  ),
+  iOS: const DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
+);
+
+/// Background FCM handler (required to be a top-level function). It shows data-only messages; the
+/// system already shows a message that has a notification block.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   try {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
     DebugLogger.info('Background notification received');
 
-    // Extract notification content from either notification payload or data payload
-    String? title = message.notification?.title;
-    String? body = message.notification?.body;
+    if (message.notification != null) return;
+    final title = message.data['title'] as String? ?? message.data['notification_title'] as String?;
+    final body = message.data['body'] as String? ?? message.data['notification_body'] as String?;
 
-    // Fallback to data payload if notification payload is empty/missing
-    if ((title == null || title.isEmpty) && message.data.isNotEmpty) {
-      title = message.data['title'] as String? ?? message.data['notification_title'] as String?;
-      body = message.data['body'] as String? ?? message.data['notification_body'] as String?;
-    }
-
-    // If we have content to display and system didn't show it, display locally
     if (title != null && title.isNotEmpty) {
       await _showBackgroundNotification(title, body, message.data);
     }
@@ -58,37 +70,16 @@ Future<void> _showBackgroundNotification(
     const settings = InitializationSettings(android: android);
     await fln.initialize(settings: settings);
 
-    // Create channel if needed
-    const channel = AndroidNotificationChannel(
-      'high_importance_channel',
-      'General Notifications',
-      description: 'General updates and alerts',
-      importance: Importance.max,
-    );
-
     final androidPlugin = fln
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    await androidPlugin?.createNotificationChannel(channel);
-
-    // Show the notification
-    const details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        'high_importance_channel',
-        'General Notifications',
-        channelDescription: 'General updates and alerts',
-        importance: Importance.max,
-        priority: Priority.high,
-        showWhen: true,
-        icon: '@mipmap/ic_launcher',
-      ),
-    );
+    await androidPlugin?.createNotificationChannel(generalNotificationChannel);
 
     final id = DateTime.now().millisecondsSinceEpoch & 0x7fffffff;
     await fln.show(
       id: id,
       title: title,
       body: body,
-      notificationDetails: details,
+      notificationDetails: generalNotificationDetails,
       payload: jsonEncode(data),
     );
 
