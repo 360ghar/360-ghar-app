@@ -273,7 +273,6 @@ class _TourWebViewState extends State<TourWebView> with WidgetsBindingObserver {
     try {
       final useEmbed = TourUrl.usesIframeShell(validated);
       _usesEmbedWrapper = useEmbed;
-      WebViewHelper.ensureInitialized();
       final bg = widget.backgroundColor ?? const Color(0x00000000);
       final controller = WebViewHelper.createBaseController();
       final delegate = NavigationDelegate(

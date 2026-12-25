@@ -23,7 +23,6 @@ import 'package:ghar360/core/storage/app_database.dart';
 import 'package:ghar360/core/translations/app_localizations.dart';
 import 'package:ghar360/core/utils/app_toast.dart';
 import 'package:ghar360/core/utils/debug_logger.dart';
-import 'package:ghar360/core/utils/webview_helper.dart';
 import 'package:ghar360/core/widgets/common/error_states.dart';
 import 'package:ghar360/core/widgets/common/offline_banner.dart';
 import 'package:ghar360/core/widgets/paper/paper_vignette.dart';
@@ -109,7 +108,6 @@ void _runReadyApp(AppDatabase database, Stopwatch launchTimer) {
         DebugLogger.warning('System UI setup failed', error.runtimeType, stack);
       }),
     );
-    WebViewHelper.ensureInitialized();
     AnalyticsService.appLaunchComplete(durationMs: launchTimer.elapsedMilliseconds);
   });
 }
