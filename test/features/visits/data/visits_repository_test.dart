@@ -9,6 +9,7 @@ import 'package:ghar360/features/visits/data/datasources/visits_remote_datasourc
 import 'package:ghar360/features/visits/data/visits_repository.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../helpers/seeded_cases.dart';
 import '../../../helpers/visits_test_support.dart';
 
 class MockRemoteVisits extends Mock implements VisitsRemoteDatasource {}
@@ -214,6 +215,40 @@ void main() {
       );
     },
   );
+  test('a booking is sent only when no earlier one for the home is open', () async {
+    var sent = 0;
+    await forSeededCases((random) async {
+      booking(() async {
+        sent++;
+        await Future<void>.delayed(Duration.zero);
+        return switch (random.nextInt(4)) {
+          0 => throw NetworkException('answer lost'),
+          1 => throw ApiException('Refused', statusCode: 409, code: 'SLOT_TAKEN'),
+          2 => throw ServerException('after commit', statusCode: 502),
+          _ => visitFixture(),
+        };
+      });
+      Future<List<PendingAction>> open() async => [
+        for (final action in await queue.list())
+          if (action.status != PendingActionStatus.confirmed) action,
+      ];
+      for (var step = 0; step < 4; step++) {
+        final before = await open();
+        final sentBefore = sent;
+        final results = await Future.wait([
+          for (var taps = random.nextInt(3); taps >= 0; taps--) send(),
+        ]);
+        expect(sent - sentBefore, before.isEmpty ? 1 : 0);
+        expect(results.toSet().length, 1);
+        expect((await open()).length, results.first is VisitConfirmed ? 0 : 1);
+        if (random.nextBool()) {
+          for (final action in await open()) {
+            await queue.discard(action.operationId, scope: scope);
+          }
+        }
+      }
+    }, count: 30);
+  });
   test('concurrent booking calls share one persisted operation and one POST', () async {
     final pending = Completer<VisitModel>();
     booking(() => pending.future);

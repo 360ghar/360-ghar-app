@@ -13,6 +13,7 @@ import 'package:ghar360/features/location/application/location_source.dart';
 import 'package:ghar360/features/properties/application/property_location.dart';
 import '../../../helpers/fake_location_platform.dart';
 import '../../../helpers/location_test_harness.dart';
+import '../../../helpers/seeded_cases.dart';
 
 Future<void> flush() => Future<void>.delayed(Duration.zero);
 void main() {
@@ -35,6 +36,85 @@ void main() {
       final value = harness.container.read(locationSearchProvider(PageType.explore));
       expect(value.suggestions.single.mainText, 'Delhi');
       expect(() => value.suggestions.clear(), throwsUnsupportedError);
+    },
+  );
+  test(
+    'a chosen area stays, a hidden page keeps its area, and no quiet read shows an error',
+    () async {
+      await forSeededCases((random) async {
+        final harness = LocationTestHarness();
+        final reads = <Completer<LocationResolution>>[];
+        harness.device.response = () {
+          reads.add(Completer());
+          return reads.last.future;
+        };
+        harness.container.listen(propertyLocationProvider(PageType.explore), (_, _) {});
+        final location = harness.location();
+        LocationData? chosen;
+        LocationData? hiddenAt;
+        var visible = true;
+        location.setVisible(true);
+        void check() {
+          final state = harness.state();
+          if (chosen != null) expect(state.location, chosen);
+          if (hiddenAt != null) expect(state.location, hiddenAt);
+          expect(state.load.hasError, isFalse);
+        }
+
+        Future<void> settle() async {
+          for (var i = 0; i < 4; i++) {
+            await flush();
+          }
+        }
+
+        void finish() {
+          final read = reads.removeAt(random.nextInt(reads.length));
+          switch (random.nextInt(3)) {
+            case 0:
+              read.completeError(ServerException('No fix', code: 'LOCATION_UNAVAILABLE'));
+            case 1:
+              read.complete(const LocationResolution(delhi, LocationSource.gps));
+            default:
+              read.complete(const LocationResolution(mumbai, LocationSource.ip));
+          }
+        }
+
+        for (var step = 0; step < 12; step++) {
+          switch (random.nextInt(6)) {
+            case 0 when visible:
+              unawaited(location.ensureLocation());
+            case 1 when visible:
+              chosen = null;
+              unawaited(location.useCurrent(quiet: true));
+            case 2 when random.nextBool():
+              chosen = LocationData(name: 'Area $step', latitude: 20.0 + step, longitude: 77);
+              if (!visible) hiddenAt = chosen;
+              unawaited(location.select(chosen));
+            case 3:
+              visible = !visible;
+              location.setVisible(visible);
+              hiddenAt = visible ? null : harness.state().location;
+            default:
+              if (reads.isNotEmpty) finish();
+          }
+          await settle();
+          check();
+        }
+        hiddenAt = null;
+        location.setVisible(true);
+        final ready = location.ensureLocation();
+        await settle();
+        while (reads.isNotEmpty) {
+          finish();
+          await settle();
+          check();
+        }
+        await ready;
+        expect(harness.state().location, isNotNull);
+        expect(harness.state().load.isLoading, isFalse);
+        check();
+        await harness.dispose();
+      }, count: 60);
     },
   );
   test('query change immediately clears old results and rejects stale response', () async {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import 'package:ghar360/features/visits/data/visits_repository.dart';
 import 'package:ghar360/features/visits/presentation/controllers/visits_controller.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../../helpers/seeded_cases.dart';
 import '../../../../helpers/visits_test_support.dart';
 
 void main() {
@@ -352,6 +354,99 @@ void main() {
       expect(state().phase, VisitLoadPhase.content);
     });
   }
+  test('the list ends as the server has it, whatever order requests run and answer in', () async {
+    // The server, newest visit first. Each request waits to be handled, then to be answered.
+    var stored = <VisitModel>[];
+    final unhandled = <void Function()>[];
+    final unanswered = <void Function()>[];
+    Future<T> request<T>(T Function() handle) {
+      final reply = Completer<T>();
+      unhandled.add(() {
+        final answer = handle();
+        unanswered.add(() => reply.complete(answer));
+      });
+      return reply.future;
+    }
+
+    VisitModel change(int id, VisitModel Function(VisitModel) edit) {
+      stored = [for (final visit in stored) visit.id == id ? edit(visit) : visit];
+      return stored.firstWhere((visit) => visit.id == id);
+    }
+
+    when(
+      () => repo.fetchVisitsSummary(
+        cursor: any(named: 'cursor'),
+        limit: any(named: 'limit'),
+      ),
+    ).thenAnswer((call) {
+      final before = int.parse(call.namedArguments[#cursor] as String? ?? '1000000');
+      return request(() {
+        final rest = stored.where((visit) => visit.id < before).toList();
+        final page = rest.take(2).toList();
+        final more = rest.length > page.length;
+        return VisitsPayload(
+          visits: page,
+          hasMore: more,
+          nextCursor: more ? '${page.last.id}' : null,
+        );
+      });
+    });
+    when(
+      () => repo.scheduleVisit(
+        propertyId: any(named: 'propertyId'),
+        scheduledDate: any(named: 'scheduledDate'),
+        specialRequirements: any(named: 'specialRequirements'),
+      ),
+    ).thenAnswer(
+      (_) => request(() {
+        stored = [visitFixture(id: (stored.firstOrNull?.id ?? 0) + 1), ...stored];
+        return VisitConfirmed(stored.first);
+      }),
+    );
+    when(() => repo.cancelVisit(any(), reason: any(named: 'reason'))).thenAnswer((call) {
+      final id = call.positionalArguments.single as int;
+      return request(() => change(id, (visit) => visit.copyWith(status: VisitStatus.cancelled)));
+    });
+    final date = DateTime.now().add(const Duration(days: 2));
+    getController();
+    Future<void> run(Random random, List<void Function()> steps) async {
+      if (steps.isNotEmpty) steps.removeAt(random.nextInt(steps.length))();
+      await pumpEventQueue(times: 5);
+    }
+
+    await forSeededCases((random) async {
+      for (var step = 0; step < 14; step++) {
+        switch (random.nextInt(8)) {
+          case 0:
+            unawaited(getController().refreshVisits());
+          case 1:
+            unawaited(getController().loadMoreVisits());
+          case 2:
+            unawaited(getController().bookVisit(100, date));
+          case 3 when state().visits.isNotEmpty:
+            final id = state().visits[random.nextInt(state().visits.length)].id;
+            unawaited(getController().cancelVisit(id, reason: 'reason'));
+          case < 6:
+            await run(random, unhandled);
+          default:
+            await run(random, unanswered);
+        }
+        await pumpEventQueue(times: 5);
+      }
+      while (unhandled.isNotEmpty || unanswered.isNotEmpty) {
+        await run(random, random.nextBool() ? unhandled : unanswered);
+      }
+      expect(state().phase, VisitLoadPhase.content);
+      expect(state().pagePhase, VisitPagePhase.idle);
+      final shown = state().visits;
+      expect(shown.length, greaterThanOrEqualTo(min(2, stored.length)));
+      expect(
+        [for (final visit in shown) (visit.id, visit.status)],
+        [for (final visit in stored.take(shown.length)) (visit.id, visit.status)],
+      );
+      expect(state().hasMore, shown.length < stored.length);
+    }, count: 40);
+  });
   test('booking failure does not replace screen failure or discard visits', () async {
     await load([visitFixture()]);
     when(
