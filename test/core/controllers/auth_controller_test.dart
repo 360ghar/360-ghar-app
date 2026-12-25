@@ -177,6 +177,12 @@ void main() {
     await h.settle();
     expect(h.state.status, AuthStatus.requiresPasswordSetup);
   });
+  test('a cleared password gate leaves the next sign-in alone', () async {
+    h.controller.markRequiresPasswordSetup();
+    h.controller.clearRequiresPasswordSetup();
+    await h.authenticate();
+    expect(h.state.status, AuthStatus.authenticated);
+  });
   test('profile update makes completed profile authenticated', () async {
     await h.authenticate(complete: false);
     expect(await h.controller.updateUserProfile({'full_name': 'Test User'}), true);
