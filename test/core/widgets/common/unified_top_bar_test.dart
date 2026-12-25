@@ -38,10 +38,7 @@ void main() {
 
   testWidgets('renders labelled location selector and filter button', (tester) async {
     var taps = 0;
-    await pump(
-      tester,
-      UnifiedTopBar(pageType: PageType.discover, title: 'Discover', onFilterTap: () => taps++),
-    );
+    await pump(tester, UnifiedTopBar(pageType: PageType.discover, onFilterTap: () => taps++));
     expect(find.byType(AppBar), findsOneWidget);
     expect(findKnife(KnifeIcon.pin), findsOneWidget);
     expect(findKnife(KnifeIcon.filter), findsOneWidget);
@@ -50,14 +47,13 @@ void main() {
   });
   testWidgets('Explore and Likes expose search directly; Discover omits it', (tester) async {
     for (final page in PageType.values) {
-      await pump(tester, UnifiedTopBar(pageType: page, title: page.name));
+      await pump(tester, UnifiedTopBar(pageType: page));
       expect(find.byType(TextField), page == PageType.discover ? findsNothing : findsOneWidget);
     }
   });
   testWidgets('showSearch false removes input and uses custom bottom size', (tester) async {
     const bar = UnifiedTopBar(
       pageType: PageType.explore,
-      title: 'Explore',
       showSearch: false,
       bottom: PreferredSize(preferredSize: Size.fromHeight(32), child: Text('Status')),
     );
@@ -104,7 +100,6 @@ void main() {
       tester,
       UnifiedTopBar(
         pageType: PageType.likes,
-        title: 'Likes',
         onSearchChanged: changes.add,
         onSearchClear: () => clears++,
       ),
@@ -134,17 +129,17 @@ void main() {
     final filters = harness.container.read(propertyFiltersProvider.notifier);
     await filters.search(PageType.explore, 'Delhi');
     await filters.search(PageType.likes, 'Mumbai');
-    await pump(tester, const UnifiedTopBar(pageType: PageType.explore, title: 'Explore'));
+    await pump(tester, const UnifiedTopBar(pageType: PageType.explore));
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Delhi');
     await filters.search(PageType.explore, 'Pune');
     await tester.pump();
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Pune');
-    await pump(tester, const UnifiedTopBar(pageType: PageType.likes, title: 'Likes'));
+    await pump(tester, const UnifiedTopBar(pageType: PageType.likes));
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Mumbai');
   });
   testWidgets('failed search persistence retains input with visible retry', (tester) async {
     harness.database.writeError = StorageFailure('disk full');
-    await pump(tester, const UnifiedTopBar(pageType: PageType.explore, title: 'Explore'));
+    await pump(tester, const UnifiedTopBar(pageType: PageType.explore));
     await tester.enterText(find.byType(TextField), 'Delhi');
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Delhi');
@@ -172,7 +167,6 @@ void main() {
           builder: (context) => Scaffold(
             appBar: UnifiedTopBar(
               pageType: PageType.explore,
-              title: 'Explore',
               onFilterTap: () => showPropertyFilterBottomSheet(context, pageType: PageType.explore),
             ),
             body: const SizedBox(),

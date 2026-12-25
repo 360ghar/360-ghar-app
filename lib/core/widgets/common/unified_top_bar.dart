@@ -19,7 +19,6 @@ class UnifiedTopBar extends ConsumerWidget implements PreferredSizeWidget {
   const UnifiedTopBar({
     super.key,
     required this.pageType,
-    required this.title,
     this.showSearch = true,
     this.onSearchChanged,
     this.onSearchClear,
@@ -28,7 +27,6 @@ class UnifiedTopBar extends ConsumerWidget implements PreferredSizeWidget {
     this.bottom,
   });
   final PageType pageType;
-  final String title;
   final bool showSearch;
   final ValueChanged<String>? onSearchChanged;
   final VoidCallback? onSearchClear;
@@ -232,10 +230,10 @@ class _GrainPainter extends CustomPainter {
 /// floating over the top of the map ([PropertySearchField], bare).
 class ExploreTopBar extends UnifiedTopBar {
   const ExploreTopBar({super.key, super.onFilterTap, super.additionalActions})
-    : super(pageType: PageType.explore, title: 'explore_properties', showSearch: false);
+    : super(pageType: PageType.explore, showSearch: false);
 }
 
 class DiscoverTopBar extends UnifiedTopBar {
   const DiscoverTopBar({super.key, super.onFilterTap, super.additionalActions})
-    : super(pageType: PageType.discover, title: 'app_name', showSearch: false);
+    : super(pageType: PageType.discover, showSearch: false);
 }
