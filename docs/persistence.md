@@ -118,7 +118,7 @@ Use five minutes of freshness and at most 24 hours of expiry for property
 responses unless a feature specifies a shorter period. Do not cache tokens or
 responses that contain credentials. Cache limits are 500 rows and 20 MiB of JSON
 across accounts. Writes evict expired rows then the oldest rows above either
-limit. `clearCache` deletes actual entries. Corrupt cache JSON is evicted and
+limit. Sign-out deletes the rows of that account (`purgeScope`). Corrupt cache JSON is evicted and
 reported as `StorageFailure(code: 'CACHE_CORRUPT')`, allowing a remote retry.
 
 ## Drafts and operations

@@ -25,7 +25,6 @@ double _opacity(WidgetTester tester) => tester
 void main() {
   final skeletons = {
     'swipe card': LoadingStates.swipeCardSkeleton,
-    'grid': () => LoadingStates.responsiveGridSkeleton(crossAxisCount: 3, itemCount: 3),
     'details': LoadingStates.propertyDetailsSkeleton,
     'visits': LoadingStates.visitsSkeleton,
     'profile': LoadingStates.profileSkeleton,

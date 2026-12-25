@@ -48,9 +48,6 @@ void main() {
     await reopen();
     expect(database.readPreference<String>('themeMode'), 'dark');
     expect(database.readPreference<int>('themeMode'), isNull);
-    await database.removePreference('themeMode');
-    await reopen();
-    expect(database.readPreference<String>('themeMode'), isNull);
   });
 
   test('a failed transaction does not update preferences in memory or on disk', () async {
@@ -392,8 +389,6 @@ void main() {
     );
     expect(await database.readCache(scope: scope, key: 'old'), isNull);
     expect(await database.readCache(scope: scope, key: 'new'), isNotNull);
-    await database.clearCache(scopeKey: scope.key);
-    expect(await database.readCache(scope: scope, key: 'new'), isNull);
   });
 
   test('draft and pending action remain owned after restart and failure', () async {

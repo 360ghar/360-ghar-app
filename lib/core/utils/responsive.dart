@@ -106,15 +106,6 @@ extension ResponsiveContext on BuildContext {
   /// The window-size class for the current [MediaQuery] width.
   WindowSizeClass get windowSizeClass => windowSizeClassForWidth(MediaQuery.sizeOf(this).width);
 
-  /// True for [medium] and above (tablets and larger).
-  ///
-  /// Uses the width breakpoints in this file, independent of device type.
-  /// Prefer [windowSizeClass] for finer layout decisions.
-  bool get isTabletWidth => windowSizeClass.index >= WindowSizeClass.medium.index;
-
-  /// True only for [large] (desktop-class widths). See [isTabletWidth].
-  bool get isDesktopWidth => windowSizeClass == WindowSizeClass.large;
-
   /// Recommended maximum width for readable line content, based on the
   /// current window-size class. See [kContentMaxWidths].
   double get contentMaxWidth => kContentMaxWidths[windowSizeClass]!;

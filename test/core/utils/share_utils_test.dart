@@ -5,46 +5,6 @@ import 'package:ghar360/core/utils/share_utils.dart';
 import '../../helpers/mocks.dart';
 
 void main() {
-  group('ShareUtils.propertyLink', () {
-    test('generates the correct HTTPS URL format for a property id', () {
-      final link = ShareUtils.propertyLink(42);
-
-      expect(link, 'https://360ghar.com/p/42');
-    });
-
-    test('uses the 360ghar.com host', () {
-      final link = ShareUtils.propertyLink(1);
-
-      expect(link, startsWith('https://360ghar.com/'));
-    });
-
-    test('uses the /p/<id> path segment', () {
-      final link = ShareUtils.propertyLink(999);
-
-      expect(link, contains('/p/999'));
-    });
-
-    test('handles id of 0', () {
-      final link = ShareUtils.propertyLink(0);
-
-      expect(link, 'https://360ghar.com/p/0');
-    });
-
-    test('handles large ids', () {
-      final link = ShareUtils.propertyLink(1000000);
-
-      expect(link, 'https://360ghar.com/p/1000000');
-    });
-
-    test('is a valid URI string', () {
-      final link = ShareUtils.propertyLink(7);
-
-      expect(Uri.parse(link).scheme, 'https');
-      expect(Uri.parse(link).host, '360ghar.com');
-      expect(Uri.parse(link).path, '/p/7');
-    });
-  });
-
   group('ShareUtils.shareProperty', () {
     test('builds share text with title and link when no location', () async {
       final property = testPropertyModel(id: 55);
@@ -110,18 +70,6 @@ void main() {
       // We can't inspect the share text directly, but the call should not throw
       // a non-platform error. The truncation happens before the share call.
       expect(caught, isNotNull);
-    });
-  });
-
-  group('ShareUtils URL generation consistency', () {
-    test('propertyLink matches the URI host and path used internally', () {
-      final id = 123;
-      final link = ShareUtils.propertyLink(id);
-      final uri = Uri.parse(link);
-
-      expect(uri.host, '360ghar.com');
-      expect(uri.path, '/p/$id');
-      expect(uri.scheme, 'https');
     });
   });
 }

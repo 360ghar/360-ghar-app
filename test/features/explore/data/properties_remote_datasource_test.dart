@@ -416,9 +416,6 @@ class _InMemoryETagCache extends Mock implements ETagCache {
     if (etag == null) return;
     entries[key] = (etag: etag, body: jsonEncode(response.body));
   }
-
-  @override
-  Future<void> clear() async => entries.clear();
 }
 
 class _MockStorageScope extends Mock implements StorageScope {}

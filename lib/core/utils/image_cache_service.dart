@@ -110,16 +110,6 @@ class ImageCacheService {
     }
   }
 
-  Future<bool> isImageCached(String url) async {
-    if (_disposed || !isValidUrl(url)) return false;
-    try {
-      final info = await cacheManager.getFileFromCache(url);
-      return info != null && await info.file.exists() && await info.file.length() > 0;
-    } catch (_) {
-      return false;
-    }
-  }
-
   /// At most two speculative downloads run at once across all galleries.
   /// When both slots are occupied, drop the speculative request; a visible
   /// image can still request its file normally. Duplicate requests share work.
@@ -156,10 +146,6 @@ class ImageCacheService {
     await removeFromCache(url);
     await decoded?.evict();
     await CachedNetworkImageProvider(url, cacheManager: cacheManager).evict();
-  }
-
-  Future<void> clearCache() async {
-    await cacheManager.emptyCache();
   }
 
   Future<void> dispose() async {

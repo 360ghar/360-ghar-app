@@ -87,7 +87,6 @@ void main() {
   test('invalid input does not start a cache or network request', () async {
     expect(await service.getImageFile('not-a-url'), isNull);
     expect(await service.getImageBytes(''), isNull);
-    expect(await service.isImageCached(''), isFalse);
     await service.preloadImage('');
     verifyZeroInteractions(manager);
   });
@@ -116,21 +115,6 @@ void main() {
       () => manager.getSingleFile(url),
     ]);
     verifyNever(() => manager.emptyCache());
-  });
-
-  test('missing file is not reported as cached', () async {
-    when(() => file.exists()).thenAnswer((_) async => false);
-    when(
-      () => manager.getFileFromCache(url),
-    ).thenAnswer((_) async => FileInfo(file, FileSource.Cache, DateTime(2100), url));
-    expect(await service.isImageCached(url), isFalse);
-  });
-
-  test('nonempty file is reported as cached', () async {
-    when(
-      () => manager.getFileFromCache(url),
-    ).thenAnswer((_) async => FileInfo(file, FileSource.Cache, DateTime(2100), url));
-    expect(await service.isImageCached(url), isTrue);
   });
 
   test('empty downloads and failed downloads use the local fallback', () async {
@@ -209,16 +193,9 @@ void main() {
     await expectLater(service.evict(url), throwsStateError);
   });
 
-  test('only explicit clearing empties the cache', () async {
-    await service.clearCache();
-    verify(() => manager.emptyCache()).called(1);
-  });
-
   test('cache maintenance failures are not reported as success', () async {
     when(() => manager.removeFile(url)).thenThrow(StateError('disk failure'));
-    when(() => manager.emptyCache()).thenThrow(StateError('disk failure'));
     await expectLater(service.removeFromCache(url), throwsStateError);
-    await expectLater(service.clearCache(), throwsStateError);
   });
 
   test('disposal is idempotent and rejects new speculative requests', () async {

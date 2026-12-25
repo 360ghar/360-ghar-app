@@ -43,10 +43,8 @@ class IdentifierStatus {
   @override
   int get hashCode => Object.hash(exists, verified, hasPassword, channel, nextStep);
 
-  bool get isPasswordStep => nextStep == IdentifierNextStep.password;
   bool get isOtpStep => nextStep == IdentifierNextStep.otp;
   bool get isEmail => channel == IdentifierChannel.email;
-  bool get isPhone => channel == IdentifierChannel.phone;
 
   /// New user: no account exists yet → signup (OTP + set password).
   bool get isNewUser => !exists;

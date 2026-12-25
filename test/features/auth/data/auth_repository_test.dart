@@ -158,7 +158,6 @@ void main() {
       expect(status.hasPassword, isTrue);
       expect(status.channel, IdentifierChannel.email);
       expect(status.nextStep, IdentifierNextStep.password);
-      expect(status.isPasswordStep, isTrue);
     });
 
     test('parses new user (signup path)', () {
@@ -246,7 +245,7 @@ void main() {
       expect(status.exists, isTrue);
       expect(status.hasPassword, isTrue);
       expect(status.channel, IdentifierChannel.email);
-      expect(status.isPasswordStep, isTrue);
+      expect(status.nextStep, IdentifierNextStep.password);
       // Email is normalized (lowercased + trimmed) before being sent.
       verify(
         () => mockApiClient.post(
@@ -347,10 +346,6 @@ void main() {
         apiClient: mockApiClient,
         lastAuthMethodStore: store,
       );
-    });
-
-    tearDown(() {
-      store.clear();
     });
 
     test('persists method locally and mirrors it to the backend', () async {
@@ -551,10 +546,6 @@ void main() {
 
     test('currentUser returns null when no session', () {
       expect(repository.currentUser, isNull);
-    });
-
-    test('currentSession returns null when no session', () {
-      expect(repository.currentSession, isNull);
     });
 
     test('onAuthStateChange emits a stream', () {

@@ -39,28 +39,6 @@ void main() {
         expect(logs.text, isNot(contains(secret)));
       }
     });
-    test('detailed logging keeps known numeric context but drops arbitrary keys and values', () {
-      DebugLogger.logDetailedError(
-        operation: 'fetchProperties',
-        error: StateError('private-error'),
-        additionalData: {
-          'method': 'GET',
-          'statusCode': 500,
-          'attempt': 2,
-          'count': 4,
-          'url': 'https://private/?token=secret',
-          'token': 'private-token',
-          'body': {'name': 'private-name'},
-          'private-key': 'value',
-          'durationMs': 'private-value',
-        },
-      );
-      expect(logs.text, contains('fetchProperties'));
-      expect(logs.text, contains('statusCode: 500'));
-      expect(logs.text, contains('attempt: 2'));
-      expect(logs.text, isNot(contains('private-')));
-      expect(logs.text, isNot(contains('secret')));
-    });
     test('unsafe error codes and hostile toString are never printed or evaluated', () {
       DebugLogger.warning(
         'Failure',
@@ -167,27 +145,6 @@ void main() {
 
     test('startup does not throw', () {
       expect(() => DebugLogger.startup('test startup'), returnsNormally);
-    });
-  });
-
-  group('DebugLogger.logDetailedError', () {
-    test('does not throw with required parameters', () {
-      expect(
-        () => DebugLogger.logDetailedError(operation: 'testOperation', error: StateError('boom')),
-        returnsNormally,
-      );
-    });
-
-    test('does not throw with stackTrace and additionalData', () {
-      expect(
-        () => DebugLogger.logDetailedError(
-          operation: 'testOperation',
-          error: StateError('boom'),
-          stackTrace: StackTrace.current,
-          additionalData: {'key': 'value', 'count': 42},
-        ),
-        returnsNormally,
-      );
     });
   });
 }

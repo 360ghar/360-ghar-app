@@ -66,6 +66,4 @@ class ETagCache {
       createdAt: now,
     );
   }
-
-  Future<void> clear() => _database.clearCache();
 }

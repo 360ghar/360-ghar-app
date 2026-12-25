@@ -93,31 +93,6 @@ class DebugLogger {
     }
   }
 
-  /// Keep only known diagnostic scalars; arbitrary context can hold credentials,
-  /// route queries, coordinates, messages, names, or response bodies.
-  static void logDetailedError({
-    required String operation,
-    required Object? error,
-    StackTrace? stackTrace,
-    Map<String, dynamic>? additionalData,
-  }) {
-    final safe = <String, Object>{};
-    final method = additionalData?['method'];
-    if (const {'GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'}.contains(method)) {
-      safe['method'] = method as String;
-    }
-    for (final key in ['statusCode', 'attempt', 'maxAttempts', 'durationMs', 'count']) {
-      final value = additionalData?[key];
-      if (value is int && value >= 0) safe[key] = value;
-    }
-    _write(
-      Level.error,
-      'Operation failed: $operation; diagnostics=$safe',
-      error,
-      stackTrace ?? StackTrace.current,
-    );
-  }
-
   /// Ensure logger is initialized
   static void _ensureInitialized() {
     if (!_initialized) {

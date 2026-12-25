@@ -85,7 +85,6 @@ class AuthHarness {
     registerFallbackValue(const Duration(seconds: 10));
     registerFallbackValue(AuthMethod.google);
     when(() => repository.currentUser).thenAnswer((_) => currentUser);
-    when(() => repository.currentSession).thenReturn(null);
     when(() => repository.onAuthStateChange).thenAnswer((_) => events.stream);
     when(() => repository.lastAuthMethodStore).thenReturn(LastAuthMethodStore(database: database));
     when(() => repository.isAppleSignInSupported).thenReturn(false);

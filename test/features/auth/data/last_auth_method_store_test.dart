@@ -55,25 +55,6 @@ void main() {
     });
   });
 
-  group('LastAuthMethodStore.clear', () {
-    test('removes the method and hint', () async {
-      await store.save(AuthMethod.google, identifier: 'john@gmail.com');
-      expect(store.lastMethod, AuthMethod.google);
-      expect(store.lastIdentifierHint, isNotNull);
-
-      await store.clear();
-
-      expect(store.lastMethod, isNull);
-      expect(store.lastIdentifierHint, isNull);
-    });
-
-    test('is a no-op when nothing was saved', () async {
-      await store.clear();
-      expect(store.lastMethod, isNull);
-      expect(store.lastIdentifierHint, isNull);
-    });
-  });
-
   group('LastAuthMethodStore masking', () {
     test('never persists the raw identifier (email)', () async {
       await store.save(AuthMethod.emailPassword, identifier: 'rawemail@example.com');

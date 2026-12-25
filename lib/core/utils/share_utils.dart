@@ -10,8 +10,6 @@ class ShareUtils {
     return '${text.substring(0, max - 1).trimRight()}...';
   }
 
-  static String propertyLink(int id) => _propertyUri(id).toString();
-
   static Future<void> shareProperty(PropertyModel property, {BuildContext? context}) async {
     final title = _shorten(property.title);
     final Uri link = _propertyUri(property.id);

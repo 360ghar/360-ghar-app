@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/features/auth/data/auth_repository.dart';
+import 'package:ghar360/features/auth/data/models/identifier_status.dart';
 import 'package:ghar360/features/auth/presentation/controllers/phone_entry_controller.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException, AuthResponse;
@@ -28,7 +29,7 @@ void main() {
         .read(phoneEntryProvider.notifier)
         .checkIdentifier(' Test@Example.COM ');
     expect(result?.identifier, 'test@example.com');
-    expect(result?.status.isPasswordStep, true);
+    expect(result?.status.nextStep, IdentifierNextStep.password);
   });
   test('identifier check normalizes phone', () async {
     h.listen(phoneEntryProvider);

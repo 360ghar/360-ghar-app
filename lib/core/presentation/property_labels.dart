@@ -33,8 +33,6 @@ const _highlightKeys = {
 /// Display text for a property, in the reader's language. The model keeps
 /// numbers only; words and units live here.
 extension PropertyLabels on PropertyModel {
-  String localizedType(BuildContext context) => context.l10n.text(propertyTypeLabelKey);
-
   /// Labels for the `features` the app knows, in the API's order. Unknown keys are dropped, so an
   /// empty list means there are no highlights to show.
   List<String> localizedHighlights(BuildContext context) {

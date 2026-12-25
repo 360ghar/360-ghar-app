@@ -34,23 +34,6 @@ void main() {
     });
   });
 
-  group('TourUrl.extractFromArgs', () {
-    test('reads String args', () {
-      expect(TourUrl.extractFromArgs('https://example.com/tour'), 'https://example.com/tour');
-    });
-
-    test('reads map tourUrl', () {
-      expect(
-        TourUrl.extractFromArgs({'tourUrl': 'https://example.com/a'}),
-        'https://example.com/a',
-      );
-    });
-
-    test('rejects unsafe map values', () {
-      expect(TourUrl.extractFromArgs({'url': 'javascript:alert(1)'}), isNull);
-    });
-  });
-
   group('TourUrl.isAllowedNavigation', () {
     test('allows WebView bootstrap about: URLs', () {
       expect(TourUrl.isAllowedNavigation('about:blank'), isTrue);

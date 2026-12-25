@@ -39,8 +39,8 @@ import 'package:mocktail/mocktail.dart';
 // ApiClient
 // ---------------------------------------------------------------------------
 
-/// Mock for [ApiClient]. Covers: get, post, put, delete, patch, upload,
-/// clearCache, baseUrl.
+/// Mock for [ApiClient]. Covers: get, post, put, delete, upload,
+/// baseUrl.
 class MockApiClient extends Mock implements ApiClient {}
 
 // ---------------------------------------------------------------------------
@@ -52,7 +52,7 @@ class MockApiClient extends Mock implements ApiClient {}
 /// signInWithPhonePassword, verifyPhoneOtp, sendPhoneOtp, signUpWithEmailOtp,
 /// signInWithEmailPassword, sendEmailOtp, verifyEmailOtp, startAddPhone,
 /// addAndVerifyPhone, updateUserPassword, signOut, waitForAccessToken,
-/// currentUser, currentSession, onAuthStateChange, isGoogleSignInConfigured,
+/// currentUser, onAuthStateChange, isGoogleSignInConfigured,
 /// isAppleSignInSupported, completeOAuthFromUri,
 /// lastAuthMethodStore.
 class MockAuthRepository extends Mock implements AuthRepository {}
@@ -62,7 +62,7 @@ class MockAuthRepository extends Mock implements AuthRepository {}
 // ---------------------------------------------------------------------------
 
 /// Mock for [ProfileRepository]. Covers: updateUserProfile, updateUserLocation,
-/// updateUserPreferences, getCurrentUserProfile, isProfileComplete,
+/// updateUserPreferences, getCurrentUserProfile,
 /// updateProfileField, updateProfileImage.
 class MockProfileRepository extends Mock implements ProfileRepository {}
 

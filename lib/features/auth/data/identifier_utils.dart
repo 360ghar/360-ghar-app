@@ -8,7 +8,6 @@ import 'package:ghar360/core/utils/formatters.dart';
 class IdentifierUtils {
   const IdentifierUtils._();
 
-  static final RegExp _digits = RegExp(r'[0-9]');
   static final RegExp _tenDigits = RegExp(r'^[0-9]{10}$');
   static final RegExp _e164In = RegExp(r'^\+91[0-9]{10}$');
 
@@ -64,8 +63,4 @@ class IdentifierUtils {
     final last4 = digitsOnly.substring(digitsOnly.length - 4);
     return '+91 ******$last4';
   }
-
-  /// Returns true if [value] contains at least one digit (used for keyboard
-  /// type hints in the unified field).
-  static bool containsDigit(String value) => _digits.hasMatch(value);
 }

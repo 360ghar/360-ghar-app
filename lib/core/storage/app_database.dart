@@ -238,11 +238,6 @@ class AppDatabase {
         }
       });
 
-  Future<void> removePreference(String key) => _guard('remove preference', () async {
-    await _database.delete('preferences', where: 'key = ?', whereArgs: [key]);
-    _preferences.remove(key);
-  });
-
   /// Call synchronously on logout/account change, before waiting on cleanup.
   StorageScope activateScope({required String environment, String? accountId}) {
     final key = jsonEncode([environment, accountId ?? 'guest']);
@@ -356,14 +351,6 @@ class AppDatabase {
           _checkScope(scope);
         });
       });
-
-  Future<void> clearCache({String? scopeKey}) => _guard('clear cache', () async {
-    await _database.delete(
-      'cache',
-      where: scopeKey == null ? null : 'scope = ?',
-      whereArgs: scopeKey == null ? null : [scopeKey],
-    );
-  });
 
   /// Deletes every cache row and every draft of one account scope. Call it when that account
   /// signs out, so its listings, profile and unsent text do not stay on the device. Pending

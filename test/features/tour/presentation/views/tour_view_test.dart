@@ -24,8 +24,8 @@ void main() {
   setUp(installFakeWebViewPlatform);
   tearDown(uninstallFakeWebViewPlatform);
 
-  Future<void> pumpTour(WidgetTester tester, {dynamic arguments}) async {
-    await tester.pumpProviderApp(TourView(url: TourUrl.extractFromArgs(arguments) ?? ''));
+  Future<void> pumpTour(WidgetTester tester, {String? url}) async {
+    await tester.pumpProviderApp(TourView(url: TourUrl.validate(url) ?? ''));
     await tester.pump(const Duration(milliseconds: 200));
   }
 
@@ -40,20 +40,20 @@ void main() {
     });
 
     testWidgets('shows fallback for non-http URL scheme', (tester) async {
-      await pumpTour(tester, arguments: 'ftp://example.com/tour');
+      await pumpTour(tester, url: 'ftp://example.com/tour');
 
       expect(_invalidState, findsOneWidget);
       expect(find.byType(TourWebView), findsNothing);
     });
 
     testWidgets('shows fallback for empty string argument', (tester) async {
-      await pumpTour(tester, arguments: '');
+      await pumpTour(tester, url: '');
 
       expect(_invalidState, findsOneWidget);
     });
 
     testWidgets('shows fallback for whitespace-only URL', (tester) async {
-      await pumpTour(tester, arguments: '   ');
+      await pumpTour(tester, url: '   ');
 
       expect(_invalidState, findsOneWidget);
     });
@@ -62,17 +62,6 @@ void main() {
       await pumpTour(tester);
 
       expect(_backAction, findsOneWidget);
-    });
-
-    // ── URL extraction logic tests ──────────────────────────────────────
-
-    testWidgets('extracts tourUrl from map argument', (tester) async {
-      // TourUrl.extractFromArgs should handle map arguments.
-      // Since we can't reliably pass arguments in widget tests,
-      // verify the fallback handles null gracefully.
-      await pumpTour(tester);
-
-      expect(find.byKey(const ValueKey('qa.tour.screen')), findsOneWidget);
     });
 
     testWidgets('scaffold has back navigation in fallback', (tester) async {
@@ -127,7 +116,7 @@ void main() {
     // TourWebView widget and show the loading overlay.
 
     testWidgets('renders TourWebView for valid http URL', (tester) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/example');
+      await pumpTour(tester, url: 'https://kuula.co/post/example');
 
       // The TourWebView should be rendered (not the fallback).
       expect(find.byType(TourWebView), findsOneWidget);
@@ -135,7 +124,7 @@ void main() {
     });
 
     testWidgets('shows loading overlay initially for valid URL', (tester) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/example');
+      await pumpTour(tester, url: 'https://kuula.co/post/example');
 
       // The loading overlay should show a CircularProgressIndicator.
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -143,32 +132,32 @@ void main() {
     });
 
     testWidgets('renders AppBar with the share action for valid URL', (tester) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/example');
+      await pumpTour(tester, url: 'https://kuula.co/post/example');
 
       expect(findKnife(KnifeIcon.share), findsOneWidget);
     });
 
     testWidgets('renders back arrow in AppBar for valid URL', (tester) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/example');
+      await pumpTour(tester, url: 'https://kuula.co/post/example');
 
       expect(findKnife(KnifeIcon.arrowLeft), findsOneWidget);
     });
 
     testWidgets('does not render fallback content for valid URL', (tester) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/example');
+      await pumpTour(tester, url: 'https://kuula.co/post/example');
 
       expect(_invalidState, findsNothing);
       expect(_backAction, findsNothing);
     });
 
     testWidgets('renders Scaffold with correct key for valid URL', (tester) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/example');
+      await pumpTour(tester, url: 'https://kuula.co/post/example');
 
       expect(find.byKey(const ValueKey('qa.tour.screen')), findsOneWidget);
     });
 
     testWidgets('TourWebView is rendered within the widget tree', (tester) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/example');
+      await pumpTour(tester, url: 'https://kuula.co/post/example');
 
       // The TourWebView should be present in the widget tree.
       expect(find.byType(TourWebView), findsOneWidget);
@@ -179,7 +168,7 @@ void main() {
     testWidgets('loading overlay shows CircularProgressIndicator with correct color', (
       tester,
     ) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/example');
+      await pumpTour(tester, url: 'https://kuula.co/post/example');
 
       final indicator = tester.widget<CircularProgressIndicator>(
         find.byType(CircularProgressIndicator),
@@ -189,75 +178,40 @@ void main() {
     });
 
     testWidgets('loading overlay contains loading text', (tester) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/example');
+      await pumpTour(tester, url: 'https://kuula.co/post/example');
 
       // Should show some loading text.
       expect(find.byType(Text), findsAtLeast(1));
     });
 
-    // ── Map argument extraction ─────────────────────────────────────────
-
-    testWidgets('extracts tourUrl from map with tourUrl key', (tester) async {
-      await pumpTour(tester, arguments: {'tourUrl': 'https://kuula.co/post/test'});
-
-      // Should render the TourWebView, not the fallback.
-      expect(find.byType(TourWebView), findsOneWidget);
-      expect(_invalidState, findsNothing);
-    });
-
-    testWidgets('extracts tourUrl from map with url key', (tester) async {
-      await pumpTour(tester, arguments: {'url': 'https://kuula.co/post/test'});
-
-      expect(find.byType(TourWebView), findsOneWidget);
-      expect(_invalidState, findsNothing);
-    });
-
-    testWidgets('shows fallback for map with invalid URL', (tester) async {
-      await pumpTour(tester, arguments: {'tourUrl': 'not-a-url'});
-
-      expect(_invalidState, findsOneWidget);
-    });
-
-    testWidgets('shows fallback for map with empty URL', (tester) async {
-      await pumpTour(tester, arguments: {'tourUrl': ''});
-
-      expect(_invalidState, findsOneWidget);
-    });
-
-    testWidgets('shows fallback for map with null URL', (tester) async {
-      await pumpTour(tester, arguments: {'tourUrl': null});
-
-      expect(_invalidState, findsOneWidget);
-    });
-
     // ── Various invalid URL formats ─────────────────────────────────────
 
     testWidgets('shows fallback for javascript: URL', (tester) async {
-      await pumpTour(tester, arguments: 'javascript:alert(1)');
+      await pumpTour(tester, url: 'javascript:alert(1)');
 
       expect(_invalidState, findsOneWidget);
     });
 
     testWidgets('shows fallback for data: URL', (tester) async {
-      await pumpTour(tester, arguments: 'data:text/html,<h1>test</h1>');
+      await pumpTour(tester, url: 'data:text/html,<h1>test</h1>');
 
       expect(_invalidState, findsOneWidget);
     });
 
     testWidgets('shows fallback for file: URL', (tester) async {
-      await pumpTour(tester, arguments: 'file:///etc/passwd');
+      await pumpTour(tester, url: 'file:///etc/passwd');
 
       expect(_invalidState, findsOneWidget);
     });
 
     testWidgets('shows fallback for URL with credentials', (tester) async {
-      await pumpTour(tester, arguments: 'https://user:pass@example.com/tour');
+      await pumpTour(tester, url: 'https://user:pass@example.com/tour');
 
       expect(_invalidState, findsOneWidget);
     });
 
     testWidgets('shows fallback for URL with empty host', (tester) async {
-      await pumpTour(tester, arguments: 'https:///tour');
+      await pumpTour(tester, url: 'https:///tour');
 
       expect(_invalidState, findsOneWidget);
     });
@@ -265,19 +219,19 @@ void main() {
     // ── Valid URL variations ────────────────────────────────────────────
 
     testWidgets('renders TourWebView for http URL', (tester) async {
-      await pumpTour(tester, arguments: 'http://example.com/tour');
+      await pumpTour(tester, url: 'http://example.com/tour');
 
       expect(find.byType(TourWebView), findsOneWidget);
     });
 
     testWidgets('renders TourWebView for https URL with path', (tester) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/abc123/share');
+      await pumpTour(tester, url: 'https://kuula.co/post/abc123/share');
 
       expect(find.byType(TourWebView), findsOneWidget);
     });
 
     testWidgets('renders TourWebView for URL with query parameters', (tester) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/test?foo=bar&baz=1');
+      await pumpTour(tester, url: 'https://kuula.co/post/test?foo=bar&baz=1');
 
       expect(find.byType(TourWebView), findsOneWidget);
     });
@@ -287,7 +241,7 @@ void main() {
     // TourView drives its own opaque overlay from onLoadingChanged, and on the
     // embed path that now clears only when the iframe reports in.
     testWidgets('loading overlay clears when the embedded iframe signals load', (tester) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/example');
+      await pumpTour(tester, url: 'https://kuula.co/post/example');
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
@@ -301,7 +255,7 @@ void main() {
     // Broken-channel fallback: nothing ever signals, so after the watchdog the
     // overlay must lift onto whatever rendered rather than claiming failure.
     testWidgets('overlay lifts with no error toast when the channel never signals', (tester) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/example');
+      await pumpTour(tester, url: 'https://kuula.co/post/example');
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
@@ -314,7 +268,7 @@ void main() {
     });
 
     testWidgets('sub-frame resource errors raise no error toast', (tester) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/example');
+      await pumpTour(tester, url: 'https://kuula.co/post/example');
 
       lastNavigationDelegate?.webResourceErrorCallback?.call(_FrameScopedError(false));
       await tester.pump();
@@ -324,7 +278,7 @@ void main() {
     });
 
     testWidgets('main-frame resource errors show retryable inline failure', (tester) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/example');
+      await pumpTour(tester, url: 'https://kuula.co/post/example');
 
       lastNavigationDelegate?.webResourceErrorCallback?.call(_FrameScopedError(true));
       await tester.pump();
@@ -338,7 +292,7 @@ void main() {
     });
 
     testWidgets('share button is present and tappable', (tester) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/example');
+      await pumpTour(tester, url: 'https://kuula.co/post/example');
 
       final button = tester.widget<IconButton>(
         find.ancestor(of: findKnife(KnifeIcon.share), matching: find.byType(IconButton)),
@@ -347,7 +301,7 @@ void main() {
     });
 
     testWidgets('back button in AppBar for valid URL is tappable', (tester) async {
-      await pumpTour(tester, arguments: 'https://kuula.co/post/example');
+      await pumpTour(tester, url: 'https://kuula.co/post/example');
 
       final button = tester.widget<IconButton>(
         find.ancestor(of: findKnife(KnifeIcon.arrowLeft), matching: find.byType(IconButton)),
@@ -362,7 +316,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      await pumpTour(tester, arguments: 'https://kuula.co/post/example');
+      await pumpTour(tester, url: 'https://kuula.co/post/example');
 
       // No frame or clip around the native view: every drag and pixel is the tour's.
       expect(find.byType(ClipRRect), findsNothing);

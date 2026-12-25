@@ -3,13 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:ghar360/core/design/app_design_components.dart';
 import 'package:ghar360/core/design/app_design_extensions.dart';
 import 'package:ghar360/core/design/app_design_tokens.dart';
-import 'package:ghar360/core/utils/app_spacing.dart';
 
 class AppDesignTheme {
   AppDesignTheme._();
-
-  static const Duration defaultTransitionDuration = AppDurations.normal;
-  static const Curve defaultTransitionCurve = AppCurves.standard;
 
   static ThemeData light() => _theme(Brightness.light);
   static ThemeData dark() => _theme(Brightness.dark);

@@ -22,10 +22,4 @@ class LastAuthMethodStore {
     final hint = _database.readPreference<String>(StorageKeys.lastAuthIdentifierHint);
     return hint == null || hint.isEmpty ? null : hint;
   }
-
-  Future<void> clear() => _database.writePreferences({
-    StorageKeys.lastAuthMethod: null,
-    StorageKeys.lastAuthMethodAt: null,
-    StorageKeys.lastAuthIdentifierHint: null,
-  });
 }

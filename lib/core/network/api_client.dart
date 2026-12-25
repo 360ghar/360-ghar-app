@@ -202,24 +202,6 @@ class ApiClient {
     );
   }
 
-  /// Makes a PATCH request.
-  Future<ApiResponse> patch(
-    String endpoint, {
-    Map<String, dynamic>? body,
-    Map<String, dynamic>? queryParams,
-    bool requireAuth = true,
-    bool notifyUnauthorized = true,
-  }) async {
-    return _makeRequest(
-      'PATCH',
-      endpoint,
-      body: body,
-      queryParams: queryParams,
-      requireAuth: requireAuth,
-      notifyUnauthorized: notifyUnauthorized,
-    );
-  }
-
   /// Upload a file via multipart/form-data POST. A 401 gets one forced token refresh and one
   /// retry, like every other request; a 401 that survives it ends the session.
   Future<ApiResponse> upload(
@@ -974,16 +956,6 @@ class ApiClient {
   /// transport saw (the assistant stream), so one handler ends the session for all of them.
   Future<void> reportUnauthorized(UnauthorizedEvent event) => _notifyUnauthorized(event);
 
-  @visibleForTesting
-  void resetUnauthorizedCooldown() => _lastUnauthorizedNotificationAt = null;
-
-  /// Invalidates pending work before deleting cached responses. A late response
-  /// can neither repopulate the cache nor update a subsequent account session.
-  Future<void> clearCache() {
-    cancelPendingRequests();
-    return _etagCache?.clear() ?? Future<void>.value();
-  }
-
   /// Called synchronously on an account transition before any new request.
   void cancelPendingRequests() {
     _reportedScope = null;
@@ -1004,16 +976,6 @@ class ApiClient {
     _client?.close();
   }
 }
-
-/// The backend error code from `{"error": {"code": ...}}`, if present.
-@visibleForTesting
-String? errorCodeOf(Object? body) => ApiErrorBody.parse(body)?.code;
-
-/// 422 field errors from `{"error": {"details": {"fields": [{field, msg, type}]}}}`: the error
-/// types by field name, without the `body.` or `query.` prefix. Messages stay in diagnostics;
-/// forms show localized text for the type.
-@visibleForTesting
-Map<String, List<String>>? fieldErrorsOf(Object? body) => ApiErrorBody.parse(body)?.fieldErrors;
 
 /// `Retry-After` as seconds or an HTTP date, clamped to 1 s to 10 min.
 @visibleForTesting

@@ -34,7 +34,6 @@ void main() {
     when(
       () => etagCache.cacheResponse(any(), any(), scope: any(named: 'scope')),
     ).thenAnswer((_) async {});
-    when(() => etagCache.clear()).thenAnswer((_) async {});
   });
 
   tearDown(() {
@@ -412,35 +411,6 @@ void main() {
     });
   });
 
-  group('ApiClient.patch', () {
-    test('returns ApiResponse on 200', () async {
-      final client = buildClient(
-        dispatcher: (method, url, {body, required headers}) async => _okResponse({'patched': true}),
-      );
-
-      final res = await client.patch('/properties/1', body: {'field': 'value'});
-
-      expect(res.statusCode, 200);
-      expect(res.body, {'patched': true});
-    });
-
-    test('does not retry non-idempotent PATCH on server error', () async {
-      var attempts = 0;
-      final client = buildClient(
-        dispatcher: (method, url, {body, required headers}) async {
-          attempts++;
-          return _response(500, {'error': 'boom'});
-        },
-      );
-
-      await expectLater(
-        client.patch('/properties/1', body: {'f': 'v'}),
-        throwsA(isA<ServerException>()),
-      );
-      expect(attempts, 1);
-    });
-  });
-
   group('ApiClient.upload', () {
     test('returns ApiResponse on 200 with parsed body', () async {
       // Create a temp file so upload() doesn't fail on missing file.
@@ -794,18 +764,6 @@ void main() {
     });
   });
 
-  group('ApiClient.clearCache', () {
-    test('delegates to ETagCache.clear', () async {
-      final client = buildClient(
-        dispatcher: (method, url, {body, required headers}) async => _okResponse({'ok': true}),
-      );
-
-      await client.clearCache();
-
-      verify(() => etagCache.clear()).called(1);
-    });
-  });
-
   group('HTTP transport and lifecycle', () {
     ApiClient withTransport(http.Client transport, {int timeoutSeconds = 15, int retries = 0}) {
       final client = ApiClient(
@@ -906,38 +864,29 @@ void main() {
       expect(transport.calls, 1);
     });
 
-    for (final clearCache in [false, true]) {
-      test(
-        'rejects late responses after ${clearCache ? 'cache clear' : 'account change'}',
-        () async {
-          final response = Completer<ApiResponse>();
-          final started = Completer<void>();
-          final client = buildClient(
-            dispatcher: (method, url, {body, required headers}) {
-              started.complete();
-              return response.future;
-            },
-            maxGetRetries: 2,
-          );
-          final pending = client.get('/properties');
-          final result = expectLater(
-            pending,
-            throwsA(isA<NetworkException>().having((error) => error.code, 'code', 'CANCELLED')),
-          );
-          await started.future;
-          if (clearCache) {
-            await client.clearCache();
-          } else {
-            authProvider.scope = 'user:next';
-          }
-          response.complete(
-            const ApiResponse(statusCode: 200, body: {'private': true}, headers: {'etag': 'old'}),
-          );
-          await result;
-          verifyNever(() => etagCache.cacheResponse(any(), any(), scope: any(named: 'scope')));
+    test('rejects late responses after account change', () async {
+      final response = Completer<ApiResponse>();
+      final started = Completer<void>();
+      final client = buildClient(
+        dispatcher: (method, url, {body, required headers}) {
+          started.complete();
+          return response.future;
         },
+        maxGetRetries: 2,
       );
-    }
+      final pending = client.get('/properties');
+      final result = expectLater(
+        pending,
+        throwsA(isA<NetworkException>().having((error) => error.code, 'code', 'CANCELLED')),
+      );
+      await started.future;
+      authProvider.scope = 'user:next';
+      response.complete(
+        const ApiResponse(statusCode: 200, body: {'private': true}, headers: {'etag': 'old'}),
+      );
+      await result;
+      verifyNever(() => etagCache.cacheResponse(any(), any(), scope: any(named: 'scope')));
+    });
 
     test('304 without a usable cache retries once without If-None-Match', () async {
       when(

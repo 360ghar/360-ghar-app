@@ -18,17 +18,6 @@ class TourUrl {
   /// `loadRequest` is still limited to http(s) via [validate].
   static const Set<String> embedHostAllowlist = {'kuula.co', 'cdn.kuula.co', toursHost};
 
-  /// Extracts a candidate tour URL from a String or Map in [args].
-  static String? extractFromArgs(dynamic args) {
-    String? candidate;
-    if (args is String) {
-      candidate = args;
-    } else if (args is Map) {
-      candidate = args['tourUrl']?.toString() ?? args['url']?.toString();
-    }
-    return validate(candidate);
-  }
-
   /// Returns a trimmed http(s) URL, or null if the value is unsafe/invalid.
   static String? validate(String? raw) {
     if (raw == null) return null;

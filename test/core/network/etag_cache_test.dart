@@ -163,20 +163,6 @@ void main() {
     expect(await cache.read('key', scope: scope), isNull);
   });
 
-  test('clear removes every response while retaining preferences', () async {
-    await database.writePreference('language_code', 'hi');
-    await cache.cacheResponse('one', response, scope: scope);
-    await cache.cacheResponse('two', response, scope: scope);
-    await cache.clear();
-    expect(await cache.read('one', scope: scope), isNull);
-    expect(await cache.read('two', scope: scope), isNull);
-    expect(database.readPreference<String>('language_code'), 'hi');
-  });
-
-  test('clear succeeds when cache is empty', () async {
-    await expectLater(cache.clear(), completes);
-  });
-
   test('storage write failure is explicit and cannot report persisted data', () async {
     await database.close();
     await expectLater(

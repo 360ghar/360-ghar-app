@@ -64,23 +64,6 @@ void main() {
       expect(wrapper.isAttached, isTrue);
     });
 
-    test('controller getter returns null before attach and the controller after', () {
-      expect(wrapper.controller, isNull);
-      wrapper.attach(fake);
-      expect(wrapper.controller, same(fake));
-    });
-
-    test('center returns null when no camera position is set', () {
-      wrapper.attach(fake);
-      expect(wrapper.center, isNull);
-    });
-
-    test('center returns the camera target when a camera position is set', () {
-      fake.setCameraPosition(const CameraPosition(target: LatLng(12, 34), zoom: 10));
-      wrapper.attach(fake);
-      expect(wrapper.center, const LatLng(12, 34));
-    });
-
     test('zoom returns kDefaultInitialZoom when camera position is unknown', () {
       wrapper.attach(fake);
       expect(wrapper.zoom, kDefaultInitialZoom);
@@ -124,25 +107,6 @@ void main() {
       expect(fake.animateCalls, isEmpty);
     });
 
-    test('animateZoom uses newLatLngZoom when target is known', () async {
-      fake.setCameraPosition(const CameraPosition(target: LatLng(5, 6), zoom: 3));
-      wrapper.attach(fake);
-      await wrapper.animateZoom(16);
-      expect(fake.animateCalls, hasLength(1));
-    });
-
-    test('animateZoom falls back to zoomTo when target is unknown', () async {
-      wrapper.attach(fake);
-      // cameraPosition is null → fallback path.
-      await wrapper.animateZoom(16);
-      expect(fake.animateCalls, hasLength(1));
-    });
-
-    test('animateZoom is a no-op when not attached', () async {
-      await wrapper.animateZoom(16);
-      expect(fake.animateCalls, isEmpty);
-    });
-
     test('fitBounds with a single point animates to that point at zoom 15', () async {
       wrapper.attach(fake);
       await wrapper.fitBounds([const LatLng(1, 2)]);
@@ -176,34 +140,11 @@ void main() {
       expect(fake.animateCalls, isEmpty);
     });
 
-    test('getVisibleRegion returns the visible region when attached', () async {
-      wrapper.attach(fake);
-      final region = await wrapper.getVisibleRegion();
-      expect(region, isNotNull);
-    });
-
-    test('getVisibleRegion returns null when not attached', () async {
-      final region = await wrapper.getVisibleRegion();
-      expect(region, isNull);
-    });
-
-    test('toScreenLocation returns the projected point when attached', () async {
-      wrapper.attach(fake);
-      final point = await wrapper.toScreenLocation(const LatLng(1, 2));
-      expect(point, isNotNull);
-    });
-
-    test('toScreenLocation returns null when not attached', () async {
-      final point = await wrapper.toScreenLocation(const LatLng(1, 2));
-      expect(point, isNull);
-    });
-
     test('dispose drops the underlying controller reference', () {
       wrapper.attach(fake);
       expect(wrapper.isAttached, isTrue);
       wrapper.dispose();
       expect(wrapper.isAttached, isFalse);
-      expect(wrapper.controller, isNull);
     });
   });
 

@@ -32,7 +32,7 @@ Three hues, three jobs. **Marigold** `#F5B400` is the one action (owner's choice
 | Token | Day | Night | Use |
 | --- | --- | --- | --- |
 | `background` | `#DDEFE9` | `#0F2826` | The page on every screen: the onboarding sky. Equals `tone(PaperTone.sky)`, so a scene header meets the page with no seam. Also the app bar and the compact header. |
-| `surface`, `cardBackground` | `#FFFFFF` | `#1C2F2B` | Sheets on the page: list and form bodies, cards, the navigation strip, dialogs, bottom sheets. |
+| `surface` | `#FFFFFF` | `#1C2F2B` | Sheets on the page: list and form bodies, cards, the navigation strip, dialogs, bottom sheets. |
 | `raised`, `inputBackground` | `#FFFFFF` | `#22372F` | Fields and pressed rows on a sheet. |
 | `sheetLip` | `#DCE4E1` | `#2E403C` | The top edge of a sheet. At night a 1 px lighter lip of the sheet's own colour, where the light catches the cut. |
 | `tabBehind` | `#EEF7F4` | `#162C28` | An unselected folder tab: the sheet mixed halfway toward the page, card stock behind the selected tab. |

@@ -32,14 +32,7 @@ const double kDefaultMaxZoom = 18.0;
 class GharMapController {
   MapLibreMapController? _controller;
 
-  /// The underlying MapLibre controller, or null until [attach] runs.
-  MapLibreMapController? get controller => _controller;
-
   bool get isAttached => _controller != null;
-
-  /// The most recent camera target, or null if the camera position is unknown.
-  /// Requires the map to have been created with `trackCameraPosition: true`.
-  LatLng? get center => _controller?.cameraPosition?.target;
 
   /// The most recent zoom level, or [kDefaultInitialZoom] if unknown.
   double get zoom => _controller?.cameraPosition?.zoom ?? kDefaultInitialZoom;
@@ -70,17 +63,6 @@ class GharMapController {
     );
   }
 
-  /// Animate to a [zoom] level while keeping the current camera target.
-  Future<void> animateZoom(double zoom) async {
-    final controller = _controller;
-    final target = controller?.cameraPosition?.target;
-    if (controller == null || target == null) {
-      await controller?.animateCamera(CameraUpdate.zoomTo(zoom));
-      return;
-    }
-    await controller.animateCamera(CameraUpdate.newLatLngZoom(target, zoom));
-  }
-
   /// Fit the camera so every point in [points] is visible.
   Future<void> fitBounds(
     List<LatLng> points, {
@@ -104,19 +86,6 @@ class GharMapController {
         bottom: padding.bottom,
       ),
     );
-  }
-
-  /// The currently visible geographic region. Async on all platforms.
-  Future<LatLngBounds?> getVisibleRegion() async {
-    return _controller?.getVisibleRegion();
-  }
-
-  /// Project a geographic coordinate to a screen pixel, used to position
-  /// Flutter widget overlays on top of the map. Returns null if not attached.
-  Future<math.Point<num>?> toScreenLocation(LatLng latLng) async {
-    final controller = _controller;
-    if (controller == null) return null;
-    return controller.toScreenLocation(latLng);
   }
 
   void dispose() {

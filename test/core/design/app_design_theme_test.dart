@@ -51,7 +51,6 @@ void main() {
     test('$theme pages sit on the sky and content on card-stock sheets', () {
       expect(p.background, p.tone(PaperTone.sky), reason: 'a scene header meets the page');
       expect(p.appBarBackground, p.background);
-      expect(p.navigationBackground, p.surface);
       expect(p.surface, isNot(p.background));
       expect(p.inputBackground, p.raised);
       // A sheet reads against the page; an unselected tab sits between the two.
@@ -74,7 +73,6 @@ void main() {
     test('$theme shadows take a darker tint of the surface below', () {
       final tint = p.shadowOn(p.surface);
       expect(tint.computeLuminance(), lessThan(p.surface.computeLuminance()));
-      expect(p.cardShadow, paperShadows(PaperElevation.low, p.shadowOn(p.background)));
     });
   }
 
@@ -248,13 +246,5 @@ void main() {
       await push(tester, still: true);
       expect(tester.getTopLeft(find.text('new')).dx, 0);
     });
-  });
-
-  test('contrast helpers pick readable ink', () {
-    expect(AppDesign.getContrastColor(AppDesignTokens.gold500), AppDesignTokens.ink900);
-    expect(AppDesign.getContrastColor(AppDesignTokens.night900), AppDesignTokens.paper);
-    expect(AppDesign.getTextColorForBackground(AppDesignTokens.paper), AppDesign.textDark);
-    expect(AppDesign.lightTheme.brightness, Brightness.light);
-    expect(AppDesign.darkTheme.brightness, Brightness.dark);
   });
 }

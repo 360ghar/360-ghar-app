@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:ghar360/core/design/app_design_theme.dart';
 import 'package:ghar360/core/design/app_design_tokens.dart';
 import 'package:ghar360/core/design/paper/paper_art.dart';
-import 'package:ghar360/core/design/paper/paper_chrome.dart';
 
 typedef _T = AppDesignTokens;
 
@@ -25,7 +23,6 @@ class AppPalette {
   /// A field or a pressed row on a sheet. White by day; a step above the
   /// sheet at night.
   Color get raised => isDark ? _T.night700 : _T.paper;
-  Color get cardBackground => surface;
 
   /// The top edge of a sheet: at night a 1 px lighter lip of the sheet's own
   /// colour, where the light catches the cut; by day the decorative border.
@@ -57,21 +54,12 @@ class AppPalette {
   /// content). Text on it stays ink.
   Color get notice => isDark ? const Color(0xFF2A2616) : const Color(0xFFFFF4D1);
 
-  /// Shadow colour for BoxShadows. Prefer [paperShadows] with [shadowOn].
-  Color get shadow => shadowOn(background).withValues(alpha: 0.16);
-
   /// The top of every screen sits on the sky.
   Color get appBarBackground => background;
-  Color get appBarText => textPrimary;
   Color get appBarIcon => textPrimary;
-
-  Color get navigationBackground => surface;
-  Color get navigationUnselected => textSecondary;
 
   Color get buttonPrimary => _T.gold500;
   Color get buttonPrimaryText => _T.ink900;
-  Color get buttonSecondaryBackground => raised;
-  Color get buttonSecondaryText => textPrimary;
 
   Color get success => isDark ? _T.leafNight : _T.leaf;
   Color get warning => isDark ? _T.warnNight : _T.warn;
@@ -80,7 +68,6 @@ class AppPalette {
   /// The saved heart.
   Color get favoriteActive => isDark ? _T.brick300 : _T.brick600;
   Color get favoriteInactive => textTertiary;
-  List<BoxShadow> get cardShadow => paperShadows(PaperElevation.low, shadowOn(background));
 
   /// The tint a sheet's shadow takes from the surface below it.
   Color shadowOn(Color below) =>
@@ -166,26 +153,9 @@ extension AppDesignContext on BuildContext {
 class AppDesign {
   AppDesign._();
 
-  static const Color primaryYellow = _T.gold500;
-  static const Color primaryYellowDark = _T.gold600;
-  static const Color textDark = _T.ink900;
-  static const Color darkTextPrimary = _T.nightText;
-
   /// Text and scrims over photographs.
   static const Color overlayLight = Color(0xFFFFFFFF);
   static const Color overlayDark = Color(0xFF000000);
 
   static const Color transparent = Colors.transparent;
-
-  static const Duration defaultTransitionDuration = AppDesignTheme.defaultTransitionDuration;
-  static const Curve defaultTransitionCurve = AppDesignTheme.defaultTransitionCurve;
-
-  static ThemeData get lightTheme => AppDesignTheme.light();
-  static ThemeData get darkTheme => AppDesignTheme.dark();
-
-  static Color getTextColorForBackground(Color backgroundColor) =>
-      backgroundColor.computeLuminance() > 0.5 ? textDark : darkTextPrimary;
-
-  static Color getContrastColor(Color color) =>
-      color.computeLuminance() > 0.5 ? _T.ink900 : _T.paper;
 }

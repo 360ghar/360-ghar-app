@@ -53,31 +53,6 @@ class LoadingStates {
     ),
   );
 
-  /// Saved homes: a grid of photo cards.
-  static Widget responsiveGridSkeleton({int crossAxisCount = 2, int itemCount = 6}) => Skeleton(
-    child: GridView.builder(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: crossAxisCount,
-        childAspectRatio: 0.78,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-      ),
-      itemCount: itemCount,
-      itemBuilder: (_, _) => const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: SkeletonBox(radius: 14)),
-          SizedBox(height: 10),
-          SkeletonBox(height: 18, width: 96),
-          SizedBox(height: 6),
-          SkeletonBox(height: 14),
-        ],
-      ),
-    ),
-  );
-
   /// Property details: photo, title, price, facts and description.
   static Widget propertyDetailsSkeleton() => Skeleton(
     paper: const SkeletonSheet(),

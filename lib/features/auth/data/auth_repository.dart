@@ -55,9 +55,6 @@ class AuthRepository {
   /// The current logged-in Supabase user.
   User? get currentUser => _supabase.auth.currentUser;
 
-  /// The current active session, containing the JWT access token.
-  Session? get currentSession => _supabase.auth.currentSession;
-
   // --- LOGIN STATE-MACHINE ---
 
   /// Calls the public `POST /api/v1/auth/identifier-status` endpoint to drive
