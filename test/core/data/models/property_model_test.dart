@@ -460,29 +460,103 @@ void main() {
       expect(restored.bedrooms, original.bedrooms);
     });
 
-    test('a stored copy has no phone number', () {
-      final model = PropertyModel.fromJson(
-        _body({
-          'owner_contact': '+911800000360',
-          'agent': {'id': 4, 'name': 'Ravi', 'contact_number': '+919811111111'},
-        }),
-      );
-
-      final stored = model.toStorableJson();
-
-      expect(stored.containsKey('owner_contact'), isFalse);
-      expect((stored['agent'] as Map).containsKey('contact_number'), isFalse);
-      expect(model.contactNumber, '+919811111111', reason: 'the live model keeps the number');
-
-      // Exhaustive over the model's keys, so a contact or tour key added later is caught too.
-      Iterable<String> keys(Object? value) => switch (value) {
-        final Map<String, dynamic> map => map.keys.followedBy(map.values.expand(keys)),
-        final List<dynamic> list => list.expand(keys),
-        _ => const [],
+    test('a stored copy has no phone number, email or tour id', () {
+      final picture = {
+        'id': 1,
+        'property_id': 42,
+        'image_url': 'https://example.com/a.jpg',
+        'caption': 'Hall',
+        'image_category': 'hall',
       };
-      final private = RegExp('contact|phone|mobile|whatsapp|email|^tour_');
-      expect(keys(model.toJson()).where(private.hasMatch), isNotEmpty);
-      expect(keys(stored).where(private.hasMatch), isEmpty);
+      final model = _parse({
+        'description': 'Two rooms',
+        'latitude': 28.4,
+        'longitude': 77.0,
+        for (final key in [
+          'city',
+          'state',
+          'pincode',
+          'locality',
+          'sub_locality',
+          'landmark',
+          'full_address',
+          'area_type',
+          'other_charges_description',
+          'owner_name',
+          'builder_name',
+        ])
+          key: 'Text',
+        for (final key in [
+          'area_sqft',
+          'bedrooms',
+          'bathrooms',
+          'balconies',
+          'parking_spaces',
+          'windows_count',
+          'ventilation_shafts',
+          'price_per_sqft',
+          'monthly_rent',
+          'daily_rate',
+          'nightly_rate',
+          'security_deposit',
+          'maintenance_charges',
+          'setup_cost',
+          'other_charges',
+          'floor_number',
+          'total_floors',
+          'age_of_property',
+          'max_occupancy',
+          'minimum_stay_days',
+          'distance_km',
+        ])
+          key: 2,
+        'furnishing_level': 'furnished',
+        'kitchen_type': 'any',
+        'ventilation_type': 'good',
+        'amenities': [
+          {'id': 3, 'title': 'Lift', 'icon': 'lift', 'category': 'building'},
+        ],
+        'features': ['Corner'],
+        'listing_preferences': {'gender_preference': 'any', 'sharing_type': 'private_room'},
+        'main_image_url': 'https://example.com/a.jpg',
+        'images': [picture],
+        'floor_plans': [picture],
+        'video_tour_url': 'https://example.com/a.mp4',
+        'video_urls': ['https://example.com/a.mp4'],
+        'virtual_tour_url': 'https://tours.360ghar.com/view/tour-77',
+        'tour_id': 'tour-77',
+        'tour_cover_pano_url': 'https://media.360ghar.com/tour-77/pano.jpg',
+        'google_street_view_url': 'https://example.com/street',
+        'floor_plan_url': 'https://example.com/plan.jpg',
+        'available_from': '2027-01-01',
+        'calendar_data': {'2027-01-01': 'free'},
+        'tags': ['new'],
+        'owner_contact': '+911800000360',
+        'agent': {
+          'id': 4,
+          'name': 'Ravi',
+          'contact_number': '+919811111111',
+          'avatar_url': 'https://example.com/ravi.jpg',
+        },
+        'user_next_visit_date': '2027-01-01T10:00:00Z',
+      });
+      Iterable<(String, Object?)> leaves(Object? value, [String path = '']) => switch (value) {
+        final Map<String, dynamic> map when map.isNotEmpty => map.entries.expand(
+          (field) => leaves(field.value, '$path.${field.key}'),
+        ),
+        final List<dynamic> list when list.isNotEmpty => list.expand((item) => leaves(item, path)),
+        _ => [(path, value)],
+      };
+      final live = leaves(model.toJson());
+      final stored = leaves(model.toStorableJson());
+
+      // No field of the model is empty, so the checks below see every key. Fill a new field above.
+      expect(live.where((leaf) => leaf.$2 == null || leaf.$2 is List || leaf.$2 is Map), isEmpty);
+      final private = RegExp(r'contact|phone|mobile|whatsapp|email|\.tour_');
+      expect(live.where((leaf) => private.hasMatch(leaf.$1)), hasLength(4));
+      expect(stored.where((leaf) => private.hasMatch(leaf.$1)), isEmpty);
+      expect(stored.where((leaf) => '${leaf.$2}'.contains('tour-77')), isEmpty);
+      expect(model.contactNumber, '+919811111111', reason: 'the live model keeps the number');
     });
   });
 
