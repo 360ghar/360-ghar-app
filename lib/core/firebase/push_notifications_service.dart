@@ -392,21 +392,6 @@ class PushNotificationsService {
     DebugLogger.info('Local notification displayed');
   }
 
-  /// Check if notifications are enabled for the app
-  static Future<bool> areNotificationsEnabled() async {
-    try {
-      if (!kIsWeb && Platform.isAndroid) {
-        final androidPlugin = _fln
-            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-        return await androidPlugin?.areNotificationsEnabled() ?? false;
-      }
-      return true; // iOS handles this differently
-    } catch (e, stack) {
-      DebugLogger.warning('Failed to check notification enabled status', e, stack);
-      return false;
-    }
-  }
-
   /// Application ownership ends here, including all Firebase stream listeners.
   static Future<void> dispose() async {
     _generation++;
@@ -419,28 +404,5 @@ class PushNotificationsService {
     final subscriptions = List<StreamSubscription<dynamic>>.of(_subscriptions);
     _subscriptions.clear();
     await Future.wait(subscriptions.map((subscription) => subscription.cancel()));
-  }
-
-  /// Delete the FCM token (useful for logout)
-  static Future<void> deleteToken() async {
-    _generation++;
-    _tokenRequestInFlight = null;
-    try {
-      if (!FirebaseInitializer.isFirebaseReady) {
-        _currentToken = null;
-        return;
-      }
-      final messaging = _messaging;
-      if (messaging == null) {
-        _currentToken = null;
-        return;
-      }
-
-      await messaging.deleteToken();
-      _currentToken = null;
-      DebugLogger.info('🔑 FCM token deleted');
-    } catch (e, st) {
-      DebugLogger.warning('Failed to delete FCM token', e, st);
-    }
   }
 }

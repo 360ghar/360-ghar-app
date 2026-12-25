@@ -43,18 +43,4 @@ void main() {
       expect(RemoteConfigService.iamEnabled, isFalse);
     });
   });
-
-  group('RemoteConfigService getters are stable across calls', () {
-    setUp(() {
-      FirebaseRuntimeState.isEnabled = false;
-      FirebaseRuntimeState.isReady = false;
-    });
-
-    test('all bool getters return consistent defaults', () {
-      expect(RemoteConfigService.analyticsEnabled, isFalse);
-      expect(RemoteConfigService.performanceEnabled, isFalse);
-      expect(RemoteConfigService.crashlyticsEnabled, isTrue);
-      expect(RemoteConfigService.iamEnabled, isFalse);
-    });
-  });
 }

@@ -237,7 +237,7 @@ void main() {
 
     remoteConfig.activated.addAll({'analytics_enabled': true, 'performance_enabled': true});
     await FirebaseInitializer.init(readConsent: (key) => key == 'consent_analytics');
-    expect(FirebaseInitializer.isFirebaseEnabled, isTrue);
+    expect(FirebaseRuntimeState.isEnabled, isTrue);
     expect(FirebaseInitializer.isFirebaseReady, isTrue);
     expect(core.initializations, 1);
     expect(analytics.collectionChanges, [false, true]);

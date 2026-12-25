@@ -150,7 +150,6 @@ class AuthController extends Notifier<AuthState> {
     if (user == null) {
       _passwordRequired = false;
       state = const AuthState(status: AuthStatus.unauthenticated);
-      AnalyticsService.clearSessionState();
       unawaited(_telemetry(null));
       return;
     }

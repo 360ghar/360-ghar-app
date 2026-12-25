@@ -33,47 +33,6 @@ void main() {
       FirebaseRuntimeState.isReady = true;
       expect(FirebaseInitializer.isFirebaseReady, isTrue);
     });
-
-    test('isFirebaseEnabled reflects FirebaseRuntimeState.isEnabled (false)', () {
-      FirebaseRuntimeState.isEnabled = false;
-      expect(FirebaseInitializer.isFirebaseEnabled, isFalse);
-    });
-
-    test('isFirebaseEnabled reflects FirebaseRuntimeState.isEnabled (true)', () {
-      FirebaseRuntimeState.isEnabled = true;
-      expect(FirebaseInitializer.isFirebaseEnabled, isTrue);
-    });
-  });
-
-  group('FirebaseInitializer.init disabled path', () {
-    late bool prevEnabled;
-    late bool prevReady;
-
-    setUp(() {
-      prevEnabled = FirebaseRuntimeState.isEnabled;
-      prevReady = FirebaseRuntimeState.isReady;
-      // AppConfig is not initialized in tests, so config?.firebaseEnabled
-      // resolves to the default `true`. We cannot exercise the disabled branch
-      // without initializing AppConfig (which requires Firebase options).
-      // Instead we assert the runtime state getters behave as documented.
-    });
-
-    tearDown(() {
-      FirebaseRuntimeState.isEnabled = prevEnabled;
-      FirebaseRuntimeState.isReady = prevReady;
-      AppConfig.resetForTest();
-    });
-
-    test('isFirebaseReady is false in the test environment', () {
-      // Firebase is never initialized in unit tests.
-      FirebaseRuntimeState.isReady = false;
-      expect(FirebaseInitializer.isFirebaseReady, isFalse);
-    });
-
-    test('isFirebaseEnabled is false in the test environment by default', () {
-      FirebaseRuntimeState.isEnabled = false;
-      expect(FirebaseInitializer.isFirebaseEnabled, isFalse);
-    });
   });
 
   group('FirebaseInitializer.init with firebaseEnabled=false', () {
@@ -106,7 +65,7 @@ void main() {
       await FirebaseInitializer.init();
 
       expect(
-        FirebaseInitializer.isFirebaseEnabled,
+        FirebaseRuntimeState.isEnabled,
         isFalse,
         reason: 'Firebase should be disabled when FIREBASE_ENABLED=false',
       );
@@ -120,19 +79,13 @@ void main() {
     test('subsequent calls are idempotent (no-op)', () async {
       // First call initializes the disabled state.
       await FirebaseInitializer.init();
-      final enabledAfterFirst = FirebaseInitializer.isFirebaseEnabled;
+      final enabledAfterFirst = FirebaseRuntimeState.isEnabled;
       final readyAfterFirst = FirebaseInitializer.isFirebaseReady;
 
       // Second call should be a no-op (the _initialized guard returns early).
       await FirebaseInitializer.init();
-      expect(FirebaseInitializer.isFirebaseEnabled, enabledAfterFirst);
+      expect(FirebaseRuntimeState.isEnabled, enabledAfterFirst);
       expect(FirebaseInitializer.isFirebaseReady, readyAfterFirst);
-    });
-
-    test('isFirebaseEnabled reflects the disabled state after init', () async {
-      await FirebaseInitializer.init();
-      // The getter reads FirebaseRuntimeState.isEnabled which was set to false.
-      expect(FirebaseInitializer.isFirebaseEnabled, isFalse);
     });
   });
 
@@ -296,86 +249,6 @@ void main() {
 
       // _showBackgroundNotification catches the error internally.
       await expectLater(firebaseMessagingBackgroundHandler(message), completes);
-    });
-  });
-
-  group('FirebaseInitializer.init with firebaseEnabled=false and appCheck disabled', () {
-    late bool prevEnabled;
-    late bool prevReady;
-
-    setUp(() {
-      prevEnabled = FirebaseRuntimeState.isEnabled;
-      prevReady = FirebaseRuntimeState.isReady;
-      AppConfig.initialize(
-        overrides: {
-          'SUPABASE_URL': 'https://example.supabase.co',
-          'SUPABASE_PUBLISHABLE_KEY': 'test-key',
-          'FIREBASE_ENABLED': 'false',
-          'FIREBASE_APPCHECK': 'false',
-          'FIREBASE_CRASHLYTICS': 'false',
-          'FIREBASE_ANALYTICS': 'false',
-        },
-      );
-    });
-
-    tearDown(() {
-      FirebaseRuntimeState.isEnabled = prevEnabled;
-      FirebaseRuntimeState.isReady = prevReady;
-      AppConfig.resetForTest();
-    });
-
-    test('init is idempotent after disabled initialization', () async {
-      // _initialized is already true from the previous group's tests.
-      // This call should be a no-op.
-      await FirebaseInitializer.init();
-      expect(FirebaseInitializer.isFirebaseReady, anyOf(isTrue, isFalse));
-    });
-  });
-
-  group('FirebaseInitializer.init config flag reflection', () {
-    late bool prevEnabled;
-    late bool prevReady;
-
-    setUp(() {
-      prevEnabled = FirebaseRuntimeState.isEnabled;
-      prevReady = FirebaseRuntimeState.isReady;
-    });
-
-    tearDown(() {
-      FirebaseRuntimeState.isEnabled = prevEnabled;
-      FirebaseRuntimeState.isReady = prevReady;
-      AppConfig.resetForTest();
-    });
-
-    test('isFirebaseEnabled is true when FirebaseRuntimeState.isEnabled is true', () {
-      FirebaseRuntimeState.isEnabled = true;
-      expect(FirebaseInitializer.isFirebaseEnabled, isTrue);
-    });
-
-    test('isFirebaseReady is true when FirebaseRuntimeState.isReady is true', () {
-      FirebaseRuntimeState.isReady = true;
-      expect(FirebaseInitializer.isFirebaseReady, isTrue);
-    });
-
-    test('both getters can be true simultaneously', () {
-      FirebaseRuntimeState.isEnabled = true;
-      FirebaseRuntimeState.isReady = true;
-      expect(FirebaseInitializer.isFirebaseEnabled, isTrue);
-      expect(FirebaseInitializer.isFirebaseReady, isTrue);
-    });
-
-    test('both getters can be false simultaneously', () {
-      FirebaseRuntimeState.isEnabled = false;
-      FirebaseRuntimeState.isReady = false;
-      expect(FirebaseInitializer.isFirebaseEnabled, isFalse);
-      expect(FirebaseInitializer.isFirebaseReady, isFalse);
-    });
-
-    test('isEnabled true and isReady false is a valid state', () {
-      FirebaseRuntimeState.isEnabled = true;
-      FirebaseRuntimeState.isReady = false;
-      expect(FirebaseInitializer.isFirebaseEnabled, isTrue);
-      expect(FirebaseInitializer.isFirebaseReady, isFalse);
     });
   });
 }

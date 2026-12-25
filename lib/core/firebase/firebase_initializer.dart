@@ -104,7 +104,6 @@ class FirebaseInitializer {
   @visibleForTesting
   static void resetForTest() => _initialized = false;
 
-  static bool get isFirebaseEnabled => FirebaseRuntimeState.isEnabled;
   static bool get isFirebaseReady => FirebaseRuntimeState.isReady;
 
   static Future<void> init({bool Function(String)? readConsent}) async {
