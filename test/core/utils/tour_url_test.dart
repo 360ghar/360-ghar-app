@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ghar360/core/utils/tour_url.dart';
+import '../../helpers/seeded_cases.dart';
 
 void main() {
   group('TourUrl.validate', () {
@@ -215,5 +216,65 @@ void main() {
       expect(html, contains('&quot;'));
       expect(html, isNot(contains('src="https://kuula.co/share/x"')));
     });
+  });
+
+  test('a tour page can go only to a tour host or its own origin, never down to http', () async {
+    await forSeededCases((random) async {
+      T pick<T>(List<T> from) => from[random.nextInt(from.length)];
+      final hosts = [
+        for (final host in TourUrl.embedHostAllowlist) ...[
+          host,
+          'www.$host',
+          'evil$host',
+          '$host.evil.example',
+          host.toUpperCase(),
+        ],
+        '360ghar.com',
+        'host.example',
+      ];
+      Uri any() => Uri(
+        scheme: pick(['http', 'https', 'https', 'ftp', 'javascript']),
+        userInfo: random.nextInt(8) == 0 ? 'name:pass' : '',
+        host: pick(hosts),
+        port: pick([null, null, 80, 443, 8443]),
+        path: '/embed/${random.nextInt(9)}',
+      );
+      final origin = any(), target = any();
+      final url = '$target', reason = '$origin -> $target';
+      final web = {'http', 'https'};
+      final valid = web.contains(target.scheme) && target.userInfo.isEmpty;
+      final host = target.host.toLowerCase();
+      final trusted = {
+        'kuula.co',
+        'tours.360ghar.com',
+      }.any((base) => host == base || host.endsWith('.$base'));
+      final sameOrigin =
+          web.contains(origin.scheme) &&
+          origin.userInfo.isEmpty &&
+          origin.host == target.host &&
+          ((origin.scheme == target.scheme && origin.port == target.port) ||
+              (origin.scheme == 'http' &&
+                  origin.port == 80 &&
+                  target.scheme == 'https' &&
+                  target.port == 443));
+
+      expect(TourUrl.validate(url), valid ? url : isNull, reason: reason);
+      expect(TourUrl.isAllowedNavigation(url), valid && trusted, reason: reason);
+      expect(
+        TourUrl.isAllowedNavigation(url, allowedOriginUrl: '$origin'),
+        valid && (trusted || sameOrigin),
+        reason: reason,
+      );
+      // The pause script reaches media only in a top-level document, so our tours never use the
+      // iframe shell.
+      expect(TourUrl.usesIframeShell(url), trusted && !TourUrl.isToursHost(url), reason: reason);
+      expect(
+        TourUrl.buildIframeEmbedHtml(
+          tourUrl: '$url"><script>',
+          bodyBackground: pick(['red;}', '#fff']),
+        ),
+        allOf(isNot(contains('"><script>')), isNot(contains('red;}'))),
+      );
+    }, count: 3000);
   });
 }

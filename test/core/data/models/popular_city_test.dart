@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ghar360/core/data/models/popular_city.dart';
 import 'package:ghar360/core/services/google_places_service.dart';
+import '../../../helpers/seeded_cases.dart';
 
 void main() {
   group('PopularCity', () {
@@ -89,4 +90,40 @@ void main() {
       expect(list.listItemCount, PopularCity.defaults.length + 1);
     });
   });
+
+  test(
+    'merging drops only blank rows and exact popular names, and keeps the rest in order',
+    () async {
+      await forSeededCases((random) async {
+        const names = ['Noida', 'Greater Noida', ' noida ', 'Sector 62', 'Sector 62', 'Delhi', ''];
+        const queries = ['', 'noi', 'gurugram', 'ncr', 'pune'];
+        final query = queries[random.nextInt(queries.length)];
+        final remote = [
+          for (var i = random.nextInt(8); i > 0; i--)
+            PlaceSuggestion(
+              placeId: 'r$i',
+              description: '',
+              mainText: names[random.nextInt(names.length)],
+              secondaryText: '',
+            ),
+        ];
+        final popular = PopularCity.matching(query).map((city) => city.name.toLowerCase()).toSet();
+        final list = PopularCity.buildSuggestionsList(query, remote);
+        expect(
+          list.suggestions.take(popular.length).map((row) => row.mainText.toLowerCase()),
+          popular,
+        );
+        expect(list.suggestions.skip(popular.length).map((row) => row.placeId), [
+          for (final row in remote)
+            if (popular.isEmpty ||
+                (row.mainText.isNotEmpty && !popular.contains(row.mainText.trim().toLowerCase())))
+              row.placeId,
+        ], reason: query);
+        expect(
+          [for (var i = 0; i < list.listItemCount; i++) list.suggestionAt(i)].nonNulls,
+          list.suggestions,
+        );
+      }, count: 500);
+    },
+  );
 }

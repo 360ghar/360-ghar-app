@@ -473,6 +473,16 @@ void main() {
       expect(stored.containsKey('owner_contact'), isFalse);
       expect((stored['agent'] as Map).containsKey('contact_number'), isFalse);
       expect(model.contactNumber, '+919811111111', reason: 'the live model keeps the number');
+
+      // Exhaustive over the model's keys, so a contact or tour key added later is caught too.
+      Iterable<String> keys(Object? value) => switch (value) {
+        final Map<String, dynamic> map => map.keys.followedBy(map.values.expand(keys)),
+        final List<dynamic> list => list.expand(keys),
+        _ => const [],
+      };
+      final private = RegExp('contact|phone|mobile|whatsapp|email|^tour_');
+      expect(keys(model.toJson()).where(private.hasMatch), isNotEmpty);
+      expect(keys(stored).where(private.hasMatch), isEmpty);
     });
   });
 

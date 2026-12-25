@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghar360/core/campaign_touch.dart';
+import '../../helpers/seeded_cases.dart';
 
 void main() {
   tearDown(CampaignTouch.clear);
@@ -41,5 +42,67 @@ void main() {
       expect(CampaignTouch.reserve(), {'source': 'organic', 'campaign': slug});
       CampaignTouch.clear();
     }
+  });
+
+  test('a touch is reserved once at a time and only its own reply can settle it', () async {
+    await forSeededCases((random) async {
+      CampaignTouch.clear();
+      Map<String, String>? pending;
+      var reserved = false;
+      final handedOut = <Map<String, String>>[];
+      for (var step = 0; step < 25; step++) {
+        final old = handedOut.isEmpty ? null : handedOut[random.nextInt(handedOut.length)];
+        switch (random.nextInt(5)) {
+          case 0:
+            final slug = 'c${String.fromCharCode(97 + random.nextInt(26))}';
+            CampaignTouch.capture(Uri.parse('https://example.org/?utm_campaign=$slug'));
+            pending = {'source': 'Deep link', 'campaign': slug};
+            reserved = false;
+          case 1:
+            final tags = CampaignTouch.reserve();
+            expect(tags, reserved || pending == null ? isEmpty : pending);
+            if (tags.isNotEmpty) {
+              handedOut.add(pending = tags);
+              reserved = true;
+            }
+          case 2 when old != null:
+            CampaignTouch.acknowledge(old);
+            if (identical(old, pending)) (pending, reserved) = (null, false);
+          case 3 when old != null:
+            CampaignTouch.release(old);
+            if (identical(old, pending)) reserved = false;
+          case 4 when random.nextInt(4) == 0:
+            // Sign-out: a late reply of the old account must not touch the next capture.
+            CampaignTouch.clear();
+            (pending, reserved) = (null, false);
+        }
+      }
+    }, count: 300);
+  });
+  test('no captured label carries prose, contact data or a long number', () async {
+    await forSeededCases((random) async {
+      const alphabet = r'ab_-0123456789 @.+%/';
+      String text() => [
+        for (var i = random.nextInt(24); i > 0; i--) alphabet[random.nextInt(alphabet.length)],
+      ].join();
+      final values = {
+        for (final key in ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'ref'])
+          key: random.nextBool() ? text() : 'x${text()}',
+        'token': 'secret',
+      };
+      CampaignTouch.capture(Uri.https('example.org', '/', values));
+      final labels = CampaignTouch.reserve();
+      expect(labels['source'], isNotNull);
+      for (final MapEntry(:key, :value) in labels.entries) {
+        expect(key, isIn(['source', 'medium', 'campaign', 'content', 'referral']));
+        if (key == 'source' && value == 'Deep link') continue;
+        expect(value, matches(RegExp(r'^[A-Za-z][A-Za-z0-9_-]{0,63}$')));
+        final digits = value.replaceAll(RegExp(r'\D'), '').length;
+        expect(digits < 7 || (key == 'campaign' && digits == 8), isTrue, reason: '$key=$value');
+      }
+    }, count: 2000);
+  });
+  test('a malformed link never throws into navigation', () {
+    CampaignTouch.capture(Uri.parse('https://example.org/?utm_source=%FF%FE'));
   });
 }

@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/presentation/property_labels.dart';
+import 'package:ghar360/core/translations/app_messages.dart';
 import '../../helpers/provider_test_app.dart';
+import '../../helpers/seeded_cases.dart';
 
 PropertyModel _home({
   double? area,
@@ -135,6 +137,25 @@ void main() {
       'society_name',
       'vastu_compliant',
     ];
+    // Random key arrays in both languages: a highlight is a catalog label, never a raw key.
+    await forSeededCases((random) async {
+      final locale = random.nextBool() ? const Locale('en', 'US') : const Locale('hi', 'IN');
+      final messages = appMessages['${locale.languageCode}_${locale.countryCode}']!;
+      final known = messages.keys.where((key) => key.startsWith('feature_')).toList();
+      final features = [
+        for (var i = random.nextInt(6); i > 0; i--)
+          switch (random.nextInt(3)) {
+            0 => prod[random.nextInt(prod.length)],
+            1 =>
+              ' ${known[random.nextInt(known.length)].substring(8).replaceAll('_', ' ')}'
+                  .toUpperCase(),
+            _ => 'x_${random.nextInt(100)}',
+          },
+      ];
+      final shown = await highlights(locale, features);
+      expect(messages.values.toSet().containsAll(shown), isTrue, reason: '$features');
+      expect(shown.length, lessThanOrEqualTo(features.length));
+    }, count: 60);
     const en = Locale('en', 'US');
     expect(await highlights(en, prod), ['RERA registered', 'Vastu compliant']);
     expect(await highlights(en, ['gym', 'Power Backup', 'slug', 'pool']), [

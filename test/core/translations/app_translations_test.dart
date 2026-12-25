@@ -112,4 +112,16 @@ void main() {
           'The localization fallback renders the key itself when a lookup misses, so these show as raw text',
     );
   });
+
+  test('en_US and hi_IN use the same placeholders in every message', () {
+    // Exhaustive over the catalog: a placeholder that only one language has shows as raw text.
+    Set<String> placeholders(String message) => {
+      for (final match in RegExp(r'@([a-zA-Z0-9_]+)|\{([a-zA-Z0-9_]+)\}').allMatches(message))
+        match[1] ?? match[2]!,
+    };
+    final hi = appMessages['hi_IN']!;
+    appMessages['en_US']!.forEach((key, message) {
+      expect(placeholders(hi[key]!), placeholders(message), reason: key);
+    });
+  });
 }
