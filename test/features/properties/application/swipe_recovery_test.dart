@@ -253,6 +253,25 @@ void main() {
     expect(state().entries[1]!.operationId, isNot(action.operationId));
   });
 
+  test('a newer swipe that fails rolls back to what the retry before it confirmed', () async {
+    final action = await pending();
+    final completion = Completer<SwipeOutcome>();
+    h.swipes.retryResponse = (_) => completion.future;
+    final retry = history().retryPending(action);
+    await waitForQuery(() => h.swipes.retryRequests.isNotEmpty);
+    h.swipes.mutation = (_, _) async => throw ValidationException('Rejected');
+    final newer = history().record(queryProperty(1), false);
+    await confirm(action);
+    completion.complete(ConfirmedSwipe(operationId: action.operationId));
+    expect(await retry, true);
+    expect(await newer, false);
+    expect(state().entries[1]!.isLiked, true);
+    expect(state().entries[1]!.phase, SwipePhase.confirmed);
+    expect(state().entries[1]!.operationId, action.operationId);
+    expect(state().excluded, contains(1));
+    expect(state().failures, contains(1));
+  });
+
   test('action can recover after crash before its property summary was saved', () async {
     final action = await queue.enqueueSwipe(
       propertyId: 42,

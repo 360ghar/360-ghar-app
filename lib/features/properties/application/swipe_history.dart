@@ -459,6 +459,12 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
                 : state.unresolvedExcluded,
           );
           await _persist();
+        } else if (id is int && _settled.containsKey(id)) {
+          _settled[id] = (
+            entry: recovering?.withOutcome(outcome),
+            excluded: recovering?.restored != true,
+            unsaved: true,
+          );
         }
         if (!_active(generation, scope)) return false;
         final confirmed = outcome is ConfirmedSwipe;
