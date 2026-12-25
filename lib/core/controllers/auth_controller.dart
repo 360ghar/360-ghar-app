@@ -259,7 +259,12 @@ class AuthController extends Notifier<AuthState> {
         // A confirmed backend rejection must never leave protected UI active.
         _client.cancelPendingRequests();
         _acceptSession(null);
+        // signOut() does nothing while another mutation runs. A session left in the SDK would
+        // sign the rejected account in again.
+        await _auth.signOut();
       }
+    } catch (error, stack) {
+      DebugLogger.warning('Rejected session could not be removed', error.runtimeType, stack);
     } finally {
       _handlingUnauthorized = false;
     }

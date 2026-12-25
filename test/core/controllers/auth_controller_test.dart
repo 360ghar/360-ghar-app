@@ -275,6 +275,18 @@ void main() {
     await h.client.onUnauthorized!(unauthorized());
     expect(h.state.status, AuthStatus.unauthenticated);
   });
+  test('a rejected session is removed even while a profile update runs', () async {
+    await h.authenticate();
+    final update = Completer<UserModel>();
+    when(() => h.profiles.updateUserProfile(any())).thenAnswer((_) => update.future);
+    final pending = h.controller.updateUserProfile({'full_name': 'New'});
+    await h.client.onUnauthorized!(unauthorized());
+    expect(h.state.status, AuthStatus.unauthenticated);
+    verify(() => h.repository.signOut()).called(1);
+    update.completeError(NetworkException('late'));
+    expect(await pending, isFalse);
+    expect(h.state.status, AuthStatus.unauthenticated);
+  });
   test('unauthorized while logged out is ignored', () async {
     h.controller;
     await h.client.onUnauthorized!(unauthorized());
