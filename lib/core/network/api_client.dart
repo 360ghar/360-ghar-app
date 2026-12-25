@@ -985,7 +985,8 @@ Duration? retryAfterOf(Map<String, String> headers, {DateTime? now}) {
   final Duration wait;
   final seconds = int.tryParse(value.trim());
   if (seconds != null) {
-    wait = Duration(seconds: seconds);
+    // Clamp first: a Duration counts microseconds, so a huge number of seconds would wrap.
+    wait = Duration(seconds: seconds.clamp(1, 600));
   } else {
     try {
       wait = HttpDate.parse(value.trim()).difference(now ?? DateTime.now());

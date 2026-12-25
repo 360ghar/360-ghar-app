@@ -13,6 +13,8 @@ import 'package:http/testing.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:mocktail/mocktail.dart';
 
+import '../../helpers/seeded_cases.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -1023,6 +1025,99 @@ void main() {
       final res = const ApiResponse(statusCode: 500, body: {}, headers: {});
       expect(res.isSuccess, isFalse);
     });
+  });
+
+  test('every method, status and failure is sent as often as its retry rule allows', () async {
+    // Exhaustive over what the rule reads. A mutation without `idempotent` is sent once: a second
+    // POST could book, like or upload twice.
+    final methods = <String, (int, Future<ApiResponse> Function(ApiClient))>{
+      'GET': (3, (c) => c.get('/x', useCache: false)),
+      'POST': (1, (c) => c.post('/x')),
+      'PUT': (1, (c) => c.put('/x')),
+      'DELETE': (1, (c) => c.delete('/x')),
+      'idempotent POST': (2, (c) => c.post('/x', idempotent: true)),
+      'idempotent PUT': (2, (c) => c.put('/x', idempotent: true)),
+    };
+    final transport = {
+      'timeout': TimeoutException('slow'),
+      'connection': NetworkException('down', code: 'NETWORK_ERROR'),
+      'cancelled': NetworkException('gone', code: 'CANCELLED'),
+    };
+    final cases = <Future<void>>[];
+    void expectSends(
+      String name,
+      Future<ApiResponse> Function(ApiClient) call,
+      int sends,
+      ApiResponse Function() reply,
+    ) {
+      var sent = 0;
+      final client = ApiClient(
+        baseUrl: 'http://localhost:9999',
+        authProvider: _FakeAuthHeaderProvider(),
+        enablePerformanceMetrics: false,
+        requestDispatcher: (method, url, {body, required headers}) async {
+          sent++;
+          return reply();
+        },
+      );
+      cases.add(() async {
+        await expectLater(call(client), throwsA(isA<AppException>()), reason: name);
+        expect(sent, sends, reason: name);
+        client.close();
+      }());
+    }
+
+    for (final MapEntry(key: method, value: (budget, call)) in methods.entries) {
+      for (final status in [400, 401, 403, 404, 409, 422, 429, 500, 502, 503, 504]) {
+        for (final wait in [null, '1', '60', '9' * 18]) {
+          final sends = switch (status) {
+            // One forced token refresh, then one replay: the server refused the first unread.
+            401 => 2,
+            >= 500 when wait == null || wait == '1' => budget,
+            _ => 1,
+          };
+          expectSends(
+            '$method $status Retry-After: $wait',
+            call,
+            sends,
+            () => ApiResponse(
+              statusCode: status,
+              body: const <String, dynamic>{},
+              headers: {'retry-after': ?wait},
+            ),
+          );
+        }
+      }
+      for (final MapEntry(key: name, value: error) in transport.entries) {
+        expectSends('$method $name', call, name == 'cancelled' ? 1 : budget, () => throw error);
+      }
+    }
+    await Future.wait(cases);
+  });
+
+  test('Retry-After reads as null or a wait from 1 second to 10 minutes', () async {
+    final now = DateTime.utc(2026, 12, 25);
+    const minimum = Duration(seconds: 1), maximum = Duration(minutes: 10);
+    await forSeededCases((random) async {
+      final sign = random.nextInt(4) == 0 ? '-' : '';
+      final digits = List.generate(1 + random.nextInt(18), (_) => random.nextInt(10)).join();
+      final offset = random.nextInt(2000) - 500;
+      final (value, exact) = switch (random.nextInt(3)) {
+        0 => ('$sign$digits', BigInt.parse('$sign$digits')),
+        1 => (HttpDate.format(now.add(Duration(seconds: offset))), BigInt.from(offset)),
+        _ => (['', ' ', 'soon', '1.5', '9' * 30][random.nextInt(5)], null),
+      };
+      final wait = retryAfterOf({'retry-after': value}, now: now);
+      if (exact == null) {
+        expect(wait, isNull, reason: value);
+      } else if (exact < BigInt.one) {
+        expect(wait, minimum, reason: value);
+      } else if (exact > BigInt.from(600)) {
+        expect(wait, maximum, reason: value);
+      } else {
+        expect(wait, Duration(seconds: exact.toInt()), reason: value);
+      }
+    }, count: 2000);
   });
 }
 
