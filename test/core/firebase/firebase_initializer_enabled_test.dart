@@ -108,8 +108,11 @@ class _FakeInAppMessaging extends Fake
   @override
   FirebaseInAppMessagingPlatform delegateFor({FirebaseApp? app}) => this;
 
+  final collectionChanges = <bool>[];
   @override
-  Future<void> setAutomaticDataCollectionEnabled(bool enabled) async {}
+  Future<void> setAutomaticDataCollectionEnabled(bool enabled) async {
+    collectionChanges.add(enabled);
+  }
 }
 
 class _FakeAppCheck extends Fake
@@ -138,7 +141,6 @@ class _FakeAppCheck extends Fake
 class _FakeRemoteConfig extends Fake
     with MockPlatformInterfaceMixin
     implements FirebaseRemoteConfigPlatform {
-  final Map<String, Object?> _defaults = <String, Object?>{};
   Object? fetchError;
   final activated = <String, bool>{};
 
@@ -166,55 +168,15 @@ class _FakeRemoteConfig extends Fake
   Future<void> setConfigSettings(RemoteConfigSettings remoteConfigSettings) async {}
 
   @override
-  Future<void> setDefaults(Map<String, dynamic> defaultParameters) async {
-    _defaults.addAll(defaultParameters);
-  }
-
-  @override
   Future<bool> fetchAndActivate() async => fetchError == null ? true : throw fetchError!;
 
   @override
   Future<void> ensureInitialized() async {}
 
   @override
-  Map<String, RemoteConfigValue> getAll() => {
-    for (final entry in _defaults.entries)
-      entry.key: RemoteConfigValue(utf8.encode('${entry.value}'), ValueSource.valueDefault),
-    for (final entry in activated.entries)
-      entry.key: RemoteConfigValue(utf8.encode('${entry.value}'), ValueSource.valueRemote),
-  };
-
-  @override
-  bool getBool(String key) {
-    final v = activated[key] ?? _defaults[key];
-    if (v is bool) return v;
-    if (v is String) return v == 'true' || v == '1';
-    return false;
-  }
-
-  @override
-  double getDouble(String key) {
-    final v = _defaults[key];
-    if (v is num) return v.toDouble();
-    return double.tryParse(v?.toString() ?? '') ?? 0;
-  }
-
-  @override
-  int getInt(String key) {
-    final v = _defaults[key];
-    if (v is num) return v.toInt();
-    return int.tryParse(v?.toString() ?? '') ?? 0;
-  }
-
-  @override
-  String getString(String key) => _defaults[key]?.toString() ?? '';
-
-  @override
-  RemoteConfigValue getValue(String key) {
-    // Construct via a dynamic call path that platform code uses; if unavailable
-    // throw — getBool/getString are what RemoteConfigService uses.
-    throw UnimplementedError('getValue not needed in this fake');
-  }
+  RemoteConfigValue getValue(String key) => activated.containsKey(key)
+      ? RemoteConfigValue(utf8.encode('${activated[key]}'), ValueSource.valueRemote)
+      : RemoteConfigValue(null, ValueSource.valueStatic);
 }
 
 void main() {
@@ -225,6 +187,7 @@ void main() {
   final analytics = _FakeAnalytics();
   final performance = _FakePerformance();
   final crashlytics = _FakeCrashlytics();
+  final inAppMessaging = _FakeInAppMessaging();
   final remoteConfig = _FakeRemoteConfig();
   late bool prevEnabled;
   late bool prevReady;
@@ -243,7 +206,7 @@ void main() {
     FirebaseCrashlyticsPlatform.instance = crashlytics..collectionChanges.clear();
     FirebaseAnalyticsPlatform.instance = analytics..collectionChanges.clear();
     FirebasePerformancePlatform.instance = performance..collectionChanges.clear();
-    FirebaseInAppMessagingPlatform.instance = _FakeInAppMessaging();
+    FirebaseInAppMessagingPlatform.instance = inAppMessaging..collectionChanges.clear();
     FirebaseAppCheckPlatform.instance = _FakeAppCheck();
     FirebaseRemoteConfigPlatform.instance = remoteConfig
       ..fetchError = null
@@ -287,7 +250,7 @@ void main() {
     expect(FirebaseInitializer.isFirebaseReady, isTrue);
   });
 
-  group('when Remote Config cannot be fetched', () {
+  group('a toggle without a Remote Config value', () {
     setUp(() {
       remoteConfig.fetchError = Exception('offline');
       AppConfig.initialize(
@@ -298,6 +261,7 @@ void main() {
           'FIREBASE_CRASHLYTICS': 'false',
           'FIREBASE_ANALYTICS': 'true',
           'FIREBASE_PERFORMANCE': 'true',
+          'FIREBASE_IAM': 'true',
         },
       );
     });
@@ -321,6 +285,26 @@ void main() {
       await FirebaseInitializer.init(readConsent: (_) => true);
       expect(crashlytics.collectionEnabled, isTrue);
       expect(analytics.collectionChanges.last, isFalse);
+      expect(await FirebaseInitializer.allowCustomerMeasurement(), isFalse);
+    });
+
+    test('keeps its env flag after a fetch that has no value for it', () async {
+      remoteConfig.fetchError = null;
+      await FirebaseInitializer.init(readConsent: (_) => true);
+      expect(crashlytics.collectionEnabled, isFalse);
+      expect(analytics.collectionChanges.last, isTrue);
+      expect(performance.collectionChanges.last, isTrue);
+      expect(inAppMessaging.collectionChanges.last, isTrue);
+      expect(await FirebaseInitializer.allowCustomerMeasurement(), isTrue);
+    });
+
+    test('keeps its env flag when only another key was activated earlier', () async {
+      remoteConfig.activated.addAll({'unrelated': true, 'performance_enabled': false});
+      await FirebaseInitializer.init(readConsent: (_) => true);
+      expect(crashlytics.collectionEnabled, isFalse);
+      expect(analytics.collectionChanges.last, isTrue);
+      expect(performance.collectionChanges.last, isFalse);
+      expect(inAppMessaging.collectionChanges.last, isTrue);
     });
   });
 

@@ -2,28 +2,19 @@ import 'dart:async';
 
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
+import 'package:ghar360/core/config/app_config.dart';
 import 'package:ghar360/core/firebase/firebase_runtime_state.dart';
 import 'package:ghar360/core/utils/debug_logger.dart';
 
 class RemoteConfigService {
   static FirebaseRemoteConfig get _rc => FirebaseRemoteConfig.instance;
 
-  static const _defaults = <String, dynamic>{
-    'analytics_enabled': false,
-    'performance_enabled': false,
-    'crashlytics_enabled': true,
-    'iam_enabled': false,
-  };
-
-  /// Whether the toggles below hold values from the server: from this fetch, or from an earlier
-  /// session when this one fails.
-  static Future<bool> initializeAndFetch() async {
+  static Future<void> initializeAndFetch() async {
     if (!FirebaseRuntimeState.isReady) {
       DebugLogger.debug('Remote Config init skipped: Firebase is not ready');
-      return false;
+      return;
     }
     try {
-      await _rc.setDefaults(_defaults);
       await _rc.setConfigSettings(
         RemoteConfigSettings(
           fetchTimeout: const Duration(seconds: 15),
@@ -34,36 +25,34 @@ class RemoteConfigService {
       );
       await _rc.fetchAndActivate();
       DebugLogger.startup('Remote Config fetched.');
-      return true;
     } catch (e, st) {
       DebugLogger.warning('Remote Config init failed', e, st);
-    }
-    try {
-      return _rc.getAll().values.any((value) => value.source == ValueSource.valueRemote);
-    } catch (e, st) {
-      DebugLogger.warning('Remote Config values could not be read', e, st);
-      return false;
     }
   }
 
   // ─────────────────────────────────────────────────────────────────────────
   // Feature Toggles
   // ─────────────────────────────────────────────────────────────────────────
-  static bool get analyticsEnabled => _getBool('analytics_enabled');
-  static bool get performanceEnabled => _getBool('performance_enabled');
-  static bool get crashlyticsEnabled => _getBool('crashlytics_enabled');
-  static bool get iamEnabled => _getBool('iam_enabled');
+  // Each toggle is its Remote Config value once the server sent one, in this session or an earlier
+  // one. A toggle the server never set keeps its env flag.
+  static bool get analyticsEnabled =>
+      _toggle('analytics_enabled', _config?.firebaseAnalytics ?? false);
+  static bool get performanceEnabled =>
+      _toggle('performance_enabled', _config?.firebasePerformance ?? false);
+  static bool get crashlyticsEnabled =>
+      _toggle('crashlytics_enabled', _config?.firebaseCrashlytics ?? true);
+  static bool get iamEnabled => _toggle('iam_enabled', _config?.firebaseIam ?? false);
 
-  static bool _getBool(String key) {
-    if (!FirebaseRuntimeState.isReady) {
-      return (_defaults[key] as bool?) ?? false;
-    }
+  static AppConfig? get _config => AppConfig.isInitialized ? AppConfig.instance : null;
 
+  static bool _toggle(String key, bool envFlag) {
+    if (!FirebaseRuntimeState.isReady) return envFlag;
     try {
-      return _rc.getBool(key);
+      final value = _rc.getValue(key);
+      return value.source == ValueSource.valueRemote ? value.asBool() : envFlag;
     } catch (e, st) {
-      DebugLogger.warning('Remote Config bool read failed for "$key"', e, st);
-      return (_defaults[key] as bool?) ?? false;
+      DebugLogger.warning('Remote Config read failed for "$key"', e, st);
+      return envFlag;
     }
   }
 }

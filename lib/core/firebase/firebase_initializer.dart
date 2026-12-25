@@ -184,34 +184,27 @@ class FirebaseInitializer {
       config?.firebaseIam ?? false,
     );
 
-    // The toggles come from Remote Config once a fetch has worked, now or in an earlier session.
-    // Until then its built-in defaults must not override the env flags.
-    final remote = await RemoteConfigService.initializeAndFetch();
+    // From here on a toggle that Remote Config has set replaces its env flag.
+    await RemoteConfigService.initializeAndFetch();
 
     // Default allow until an explicit choice, as before the migration. An opt-out always wins.
     _consent = readConsent;
     bool consent(String key) => readConsent?.call(key) ?? true;
     try {
       final analyticsOn =
-          (remote ? RemoteConfigService.analyticsEnabled : analyticsEnabled) &&
-          consent(StorageKeys.consentAnalytics);
+          RemoteConfigService.analyticsEnabled && consent(StorageKeys.consentAnalytics);
       final perfOn =
-          (remote ? RemoteConfigService.performanceEnabled : perfEnabled) &&
-          consent(StorageKeys.consentPerformance);
+          RemoteConfigService.performanceEnabled && consent(StorageKeys.consentPerformance);
 
       await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(analyticsOn);
       await FirebasePerformance.instance.setPerformanceCollectionEnabled(perfOn);
-      if (remote) {
-        await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
-          RemoteConfigService.crashlyticsEnabled,
-        );
-        await FirebaseInAppMessaging.instance.setAutomaticDataCollectionEnabled(
-          RemoteConfigService.iamEnabled,
-        );
-      }
-      DebugLogger.startup(
-        'Collection (remote=$remote) → analytics=$analyticsOn, performance=$perfOn',
+      await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
+        RemoteConfigService.crashlyticsEnabled,
       );
+      await FirebaseInAppMessaging.instance.setAutomaticDataCollectionEnabled(
+        RemoteConfigService.iamEnabled,
+      );
+      DebugLogger.startup('Collection → analytics=$analyticsOn, performance=$perfOn');
     } catch (e, st) {
       DebugLogger.warning('Failed applying collection toggles', e, st);
     }
