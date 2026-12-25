@@ -139,15 +139,12 @@ class VisitModel {
   /// Empty when the backend sent no nested property; the UI then shows a
   /// localized placeholder.
   String get propertyTitle => property?.title ?? '';
-  String get agentPhone => agents?.phone ?? '';
   String get notes => visitNotes ?? '';
 
   /// A meeting with another flatmate, not a property tour.
   bool get isFlatmateMeet => visitContext == VisitContext.flatmateMeet;
 
   bool get isUpcoming => DateTime.now().isBefore(scheduledDate) && canCancel;
-  bool get isCompleted => status == VisitStatus.completed;
-  bool get isCancelled => status == VisitStatus.cancelled;
 
   /// Translation key of the status. A status this app does not know gets a neutral label.
   String get statusStringKey => switch (status) {

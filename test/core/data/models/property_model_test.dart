@@ -331,28 +331,14 @@ void main() {
       );
     }
 
-    test('formattedPrice formats crore values', () {
-      expect(make(basePrice: 25000000).formattedPrice, '₹2.5 Cr');
-    });
-
-    test('formattedPrice formats lakh values', () {
-      expect(make(basePrice: 5000000).formattedPrice, '₹50 L');
-    });
-
-    test('formattedPrice formats small values', () {
-      expect(make(basePrice: 50000).formattedPrice, '₹50,000');
-    });
-
     test('the price follows the purpose: monthly_rent for rent', () {
       final model = make(basePrice: 100000, purpose: PropertyPurpose.rent, monthlyRent: 25000);
       expect(model.effectivePrice, 25000);
-      expect(model.formattedPrice, '₹25,000');
     });
 
     test('a rent listing with no monthly_rent has no price: no fallback to base_price', () {
       final model = make(basePrice: 100000, purpose: PropertyPurpose.rent);
       expect(model.effectivePrice, isNull);
-      expect(model.formattedPrice, isEmpty);
     });
 
     test('the price follows the purpose: nightly_rate for a short stay', () {
@@ -399,21 +385,6 @@ void main() {
         _parse({'property_type': 'apartment', 'purpose': 'short_stay'}).listingTranslationKey,
         'short_stay',
       );
-    });
-
-    test('formattedPrice handles very large values (100 Cr+)', () {
-      expect(make(basePrice: 1000000000).formattedPrice, '₹100 Cr');
-      expect(make(basePrice: 150000000).formattedPrice, '₹15 Cr');
-    });
-
-    test('formattedPrice handles zero price', () {
-      expect(make(basePrice: 0).formattedPrice, '₹0');
-    });
-
-    test('formattedPrice handles negative price', () {
-      // Negative values keep the Indian sign-before-symbol convention.
-      expect(make(basePrice: -1000).formattedPrice, '-₹1,000');
-      expect(make(basePrice: -5000000).formattedPrice, '-₹50 L');
     });
 
     test('virtualTourUrl and hasVirtualTour getters', () {
@@ -580,26 +551,6 @@ void main() {
       expect(model.mainImage, '');
     });
 
-    test('imageUrls combines mainImageUrl and image list', () {
-      final model = make(
-        mainImageUrl: 'https://example.com/main.jpg',
-        images: [img('https://example.com/1.jpg', order: 0)],
-        floorPlanUrl: 'https://example.com/floor.jpg',
-      );
-      final urls = model.imageUrls;
-      expect(urls, contains('https://example.com/main.jpg'));
-      expect(urls, contains('https://example.com/1.jpg'));
-      expect(urls, contains('https://example.com/floor.jpg'));
-    });
-
-    test('imageUrls deduplicates', () {
-      final model = make(
-        mainImageUrl: 'https://example.com/dup.jpg',
-        images: [img('https://example.com/dup.jpg', order: 0)],
-      );
-      expect(model.imageUrls.where((u) => u == 'https://example.com/dup.jpg').length, 1);
-    });
-
     test('galleryImages filters by category and image extension', () {
       final model = make(
         images: [
@@ -719,7 +670,6 @@ void main() {
       expect(model.hasStreetView, true);
       expect(model.streetViewTarget, 'https://maps.google.com/streetview');
       expect(model.streetViewLaunchUrl, 'https://maps.google.com/streetview');
-      expect(model.streetViewEmbedUrl, 'https://maps.google.com/streetview');
     });
 
     test('hasStreetView is true when location is available', () {
@@ -755,7 +705,6 @@ void main() {
       expect(model.hasStreetView, false);
       expect(model.streetViewTarget, isNull);
       expect(model.streetViewLaunchUrl, isNull);
-      expect(model.streetViewEmbedUrl, isNull);
     });
 
     test('streetViewStaticImage returns URL with API key and location', () {
@@ -816,7 +765,6 @@ void main() {
         ],
       });
       expect(model.hasAmenities, true);
-      expect(model.amenitiesList, ['Pool']);
       expect(model.amenitiesData, hasLength(1));
     });
 
@@ -831,7 +779,6 @@ void main() {
         interestCount: 0,
       );
       expect(model.hasAmenities, false);
-      expect(model.amenitiesList, isEmpty);
       expect(model.amenitiesData, isEmpty);
     });
 
@@ -842,7 +789,6 @@ void main() {
       });
 
       expect(model.contactNumber, '+919811111111');
-      expect(model.hasContact, true);
     });
 
     test(
@@ -856,7 +802,7 @@ void main() {
 
     test('contactNumber is null when the server sent no number', () {
       expect(_parse({'owner_contact': null}).contactNumber, isNull);
-      expect(_parse({'owner_contact': '  '}).hasContact, false);
+      expect(_parse({'owner_contact': '  '}).contactNumber, isNull);
     });
   });
 
@@ -932,47 +878,6 @@ void main() {
         interestCount: 0,
       );
       expect(model2.addressDisplay, isEmpty);
-    });
-
-    test('hasUserScheduled is true when userHasScheduledVisit is true', () {
-      const model = PropertyModel(
-        id: 1,
-        title: 'Test',
-        basePrice: 0,
-        isAvailable: true,
-        viewCount: 0,
-        likeCount: 0,
-        interestCount: 0,
-        userHasScheduledVisit: true,
-      );
-      expect(model.hasUserScheduled, true);
-    });
-
-    test('hasUserScheduled is true when userNextVisitDate is set', () {
-      final model = PropertyModel(
-        id: 1,
-        title: 'Test',
-        basePrice: 0,
-        isAvailable: true,
-        viewCount: 0,
-        likeCount: 0,
-        interestCount: 0,
-        userNextVisitDate: DateTime(2025, 1, 1),
-      );
-      expect(model.hasUserScheduled, true);
-    });
-
-    test('hasUserScheduled is false when neither is set', () {
-      const model = PropertyModel(
-        id: 1,
-        title: 'Test',
-        basePrice: 0,
-        isAvailable: true,
-        viewCount: 0,
-        likeCount: 0,
-        interestCount: 0,
-      );
-      expect(model.hasUserScheduled, false);
     });
 
     test('genderPreferenceTranslationKey maps all values', () {

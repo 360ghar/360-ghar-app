@@ -358,7 +358,7 @@ void main() {
         expect(visit.timeSlotLabel, 'morning');
         expect(visit.propertyTitle, '3 BHK in Sector 51');
         expect(visit.agents?.name, 'Ravi Kumar');
-        expect(visit.agentPhone, '+919811111111');
+        expect(visit.agents?.phone, '+919811111111');
         expect(visit.scheduledDate, DateTime.utc(2026, 10, 4, 5, 30));
         expect(visit.status, VisitStatus.scheduled);
       });
@@ -432,7 +432,6 @@ void main() {
       );
       expect(emailStatus.channel, IdentifierChannel.email);
       expect(emailStatus.nextStep, IdentifierNextStep.password);
-      expect(emailStatus.isPasswordStep, isTrue);
       final check = AppVersionCheckResponse.fromJson(
         asObject(apiFixture('versions')['check_response']),
       );

@@ -1,4 +1,3 @@
-import 'package:ghar360/core/data/models/unified_filter_model.dart';
 import 'package:ghar360/core/services/google_places_service.dart';
 
 /// Curated quick-pick cities for location search (NCR focus).
@@ -21,9 +20,6 @@ class PopularCity {
     required this.longitude,
     this.aliases = const [],
   });
-
-  LocationData toLocationData() =>
-      LocationData(name: name, latitude: latitude, longitude: longitude);
 
   PlaceSuggestion toPlaceSuggestion() {
     final placeId = 'popular:$name|$latitude|$longitude';

@@ -55,26 +55,4 @@ class PropertyImageModel {
 
   /// Every photo that is not a floor plan belongs in the gallery.
   bool get isGallery => !isFloorPlan;
-
-  String get thumbnailUrl {
-    // If using a CDN, can append thumbnail parameters
-    if (imageUrl.contains('cloudinary.com') || imageUrl.contains('imgur.com')) {
-      final uri = Uri.parse(imageUrl);
-      final newParams = {'w': '300', 'h': '200', 'fit': 'crop'};
-      final mergedParams = {...uri.queryParameters, ...newParams};
-      return uri.replace(queryParameters: mergedParams).toString();
-    }
-    return imageUrl;
-  }
-
-  String get fullSizeUrl {
-    // If using a CDN, can append full size parameters
-    if (imageUrl.contains('cloudinary.com') || imageUrl.contains('imgur.com')) {
-      final uri = Uri.parse(imageUrl);
-      final newParams = {'w': '1200', 'h': '800', 'fit': 'crop'};
-      final mergedParams = {...uri.queryParameters, ...newParams};
-      return uri.replace(queryParameters: mergedParams).toString();
-    }
-    return imageUrl;
-  }
 }

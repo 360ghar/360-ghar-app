@@ -94,7 +94,6 @@ void main() {
       expect(model.email, isNull);
       expect(model.fullName, isNull);
       expect(model.phone, isNull);
-      expect(model.hasLocation, isFalse);
       expect(model.updatedAt, isNull);
     });
 
@@ -262,12 +261,6 @@ void main() {
       expect(make().name, isEmpty);
     });
 
-    test('hasLocation requires both coordinates', () {
-      expect(make(currentLatitude: 28.0, currentLongitude: 77.0).hasLocation, true);
-      expect(make(currentLatitude: 28.0).hasLocation, false);
-      expect(make().hasLocation, false);
-    });
-
     test('dateOfBirthAsDate parses valid date string', () {
       final model = make(dateOfBirth: '1990-06-15');
       expect(model.dateOfBirthAsDate, DateTime(1990, 6, 15));
@@ -276,17 +269,6 @@ void main() {
     test('dateOfBirthAsDate returns null for invalid string', () {
       expect(make(dateOfBirth: 'not-a-date').dateOfBirthAsDate, isNull);
       expect(make().dateOfBirthAsDate, isNull);
-    });
-
-    test('age returns null when dateOfBirth is null', () {
-      expect(make().age, isNull);
-    });
-
-    test('age calculates correctly for known birthdate', () {
-      // Use a fixed date far in the past for deterministic testing
-      final age = make(dateOfBirth: '2000-01-01').age;
-      expect(age, isNotNull);
-      expect(age!, greaterThanOrEqualTo(25));
     });
 
     test('profileCompletionPercentage counts filled fields', () {
@@ -332,14 +314,6 @@ void main() {
         true,
         reason: 'Email should not affect profile completion',
       );
-    });
-
-    test('lastLogin returns updatedAt if present, else createdAt', () {
-      final base = make();
-      expect(base.lastLogin, DateTime(2025, 1, 1));
-
-      final withUpdate = base.copyWith(updatedAt: DateTime(2025, 6, 1));
-      expect(withUpdate.lastLogin, DateTime(2025, 6, 1));
     });
   });
 

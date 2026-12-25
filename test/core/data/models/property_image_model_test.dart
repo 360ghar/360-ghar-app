@@ -120,60 +120,6 @@ void main() {
       expect(make(category: ImageCategory.floorPlan).isFloorPlan, true);
       expect(make(category: ImageCategory.floorPlan).isGallery, false);
     });
-
-    test('thumbnailUrl appends params for cloudinary URLs', () {
-      final model = make(imageUrl: 'https://res.cloudinary.com/demo/image/upload/v1/photo.jpg');
-      final thumb = model.thumbnailUrl;
-
-      final uri = Uri.parse(thumb);
-      expect(uri.host, 'res.cloudinary.com');
-      expect(uri.queryParameters['w'], '300');
-      expect(uri.queryParameters['h'], '200');
-      expect(uri.queryParameters['fit'], 'crop');
-    });
-
-    test('thumbnailUrl appends params for imgur URLs', () {
-      final model = make(imageUrl: 'https://i.imgur.com/abc.png');
-      final thumb = model.thumbnailUrl;
-
-      final uri = Uri.parse(thumb);
-      expect(uri.host, 'i.imgur.com');
-      expect(uri.queryParameters['w'], '300');
-      expect(uri.queryParameters['h'], '200');
-      expect(uri.queryParameters['fit'], 'crop');
-    });
-
-    test('thumbnailUrl preserves existing query params on CDN URLs', () {
-      final model = make(
-        imageUrl: 'https://res.cloudinary.com/demo/image/upload/w_500/v1/photo.jpg',
-      );
-      final thumb = model.thumbnailUrl;
-      final uri = Uri.parse(thumb);
-
-      expect(uri.queryParameters['w'], '300', reason: 'new w param overrides existing');
-      expect(uri.queryParameters['h'], '200');
-      expect(uri.queryParameters['fit'], 'crop');
-    });
-
-    test('thumbnailUrl returns as-is for non-CDN URLs', () {
-      final model = make(imageUrl: 'https://example.com/image.jpg');
-      expect(model.thumbnailUrl, 'https://example.com/image.jpg');
-    });
-
-    test('fullSizeUrl appends larger params for cloudinary URLs', () {
-      final model = make(imageUrl: 'https://res.cloudinary.com/demo/image/upload/v1/photo.jpg');
-      final full = model.fullSizeUrl;
-      final uri = Uri.parse(full);
-
-      expect(uri.queryParameters['w'], '1200');
-      expect(uri.queryParameters['h'], '800');
-      expect(uri.queryParameters['fit'], 'crop');
-    });
-
-    test('fullSizeUrl returns as-is for non-CDN URLs', () {
-      final model = make(imageUrl: 'https://example.com/image.jpg');
-      expect(model.fullSizeUrl, 'https://example.com/image.jpg');
-    });
   });
 
   group('PropertyImageModel.toJson roundtrip', () {

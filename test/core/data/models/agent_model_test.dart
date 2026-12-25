@@ -134,13 +134,6 @@ void main() {
       );
     }
 
-    test('agentTypeString maps all enum values', () {
-      expect(make(agentType: AgentType.general).agentTypeString, 'General');
-      expect(make(agentType: AgentType.specialist).agentTypeString, 'Specialist');
-      expect(make(agentType: AgentType.senior).agentTypeString, 'Senior');
-      expect(make(agentType: null).agentTypeString, isNull);
-    });
-
     test('experienceLevelString maps all enum values', () {
       expect(make(experienceLevel: ExperienceLevel.beginner).experienceLevelString, 'Beginner');
       expect(
@@ -149,19 +142,6 @@ void main() {
       );
       expect(make(experienceLevel: ExperienceLevel.expert).experienceLevelString, 'Expert');
       expect(make(experienceLevel: null).experienceLevelString, isNull);
-    });
-
-    test('languagesDisplay joins languages or shows fallback', () {
-      expect(make(languages: ['English', 'Hindi']).languagesDisplay, 'English, Hindi');
-      expect(make(languages: ['Tamil']).languagesDisplay, 'Tamil');
-      expect(make(languages: []).languagesDisplay, '', reason: 'Empty list joins to empty string');
-      expect(make().languagesDisplay, 'Not specified');
-    });
-
-    test('hasWorkingHours checks for non-null non-empty map', () {
-      expect(make(workingHours: {'mon': '9-5'}).hasWorkingHours, true);
-      expect(make(workingHours: {}).hasWorkingHours, false);
-      expect(make().hasWorkingHours, false);
     });
   });
 

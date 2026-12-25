@@ -297,33 +297,12 @@ class UserModel {
     }
   }
 
-  int? get age {
-    final dob = dateOfBirthAsDate;
-    if (dob == null) return null;
-    final now = DateTime.now();
-    int age = now.year - dob.year;
-    if (now.month < dob.month || (now.month == dob.month && now.day < dob.day)) {
-      age--;
-    }
-    return age;
-  }
-
   // Helper methods for location
-  double? get latitudeAsDouble {
-    return currentLatitude;
-  }
-
-  double? get longitudeAsDouble {
-    return currentLongitude;
-  }
-
-  bool get hasLocation => currentLatitude != null && currentLongitude != null;
 
   // Convenience getters for UI consumption.
   /// Empty when the account has no name yet; the UI shows localized text for that.
   String get name => fullName ?? '';
   String? get profileImage => profileImageUrl;
-  DateTime get lastLogin => updatedAt ?? createdAt;
 
   // Profile completion percentage
   int get profileCompletionPercentage {

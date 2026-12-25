@@ -93,7 +93,7 @@ void main() {
       json['agents'] = {'id': 7, 'name': 'Ravi', 'phone': null, 'avatar_url': null};
       final model = VisitModel.fromJson(json);
       expect(model.agents?.name, 'Ravi');
-      expect(model.agentPhone, '');
+      expect(model.agents?.phone, isNull);
     });
 
     test('reads the visitor and the counterparty as name and avatar only', () {
@@ -242,22 +242,6 @@ void main() {
       expect(make(status: VisitStatus.completed).statusStringKey, 'visit_status_completed');
       expect(make(status: VisitStatus.cancelled).statusStringKey, 'visit_status_cancelled');
       expect(make(status: VisitStatus.rescheduled).statusStringKey, 'visit_status_rescheduled');
-    });
-
-    test('isCompleted is true only for completed status', () {
-      expect(make(status: VisitStatus.completed).isCompleted, true);
-      expect(make(status: VisitStatus.scheduled).isCompleted, false);
-      expect(make(status: VisitStatus.confirmed).isCompleted, false);
-      expect(make(status: VisitStatus.cancelled).isCompleted, false);
-      expect(make(status: VisitStatus.rescheduled).isCompleted, false);
-    });
-
-    test('isCancelled is true only for cancelled status', () {
-      expect(make(status: VisitStatus.cancelled).isCancelled, true);
-      expect(make(status: VisitStatus.scheduled).isCancelled, false);
-      expect(make(status: VisitStatus.confirmed).isCancelled, false);
-      expect(make(status: VisitStatus.completed).isCancelled, false);
-      expect(make(status: VisitStatus.rescheduled).isCancelled, false);
     });
 
     test('canReschedule is false for completed and cancelled, true otherwise', () {

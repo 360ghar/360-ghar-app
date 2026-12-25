@@ -160,11 +160,6 @@ class UnifiedFilterModel {
     return mapped.where(_canonicalPropertyTypes.contains).toList();
   }
 
-  static String? normalizePropertyTypeToken(String? rawValue) {
-    final normalized = normalizePropertyTypeTokens(rawValue);
-    return normalized.isNotEmpty ? normalized.first : null;
-  }
-
   static List<String> normalizePropertyTypes(Iterable<String>? values) {
     if (values == null) return const <String>[];
     return values.expand(normalizePropertyTypeTokens).toSet().toList();

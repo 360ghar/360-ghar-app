@@ -81,14 +81,6 @@ void main() {
       expect(merged.map((s) => s.placeId), containsAll(['google-a', 'google-b']));
     });
 
-    test('toLocationData exposes coordinates', () {
-      final city = PopularCity.defaults.first;
-      final loc = city.toLocationData();
-      expect(loc.name, city.name);
-      expect(loc.latitude, city.latitude);
-      expect(loc.longitude, city.longitude);
-    });
-
     test('buildSuggestionsList exposes header when remote empty', () {
       final list = PopularCity.buildSuggestionsList('', const []);
       expect(list.showPopularHeader, isTrue);

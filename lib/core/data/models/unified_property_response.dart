@@ -37,7 +37,4 @@ class UnifiedPropertyResponse with CursorPagination {
       _$UnifiedPropertyResponseFromJson(json);
 
   Map<String, dynamic> toJson() => _$UnifiedPropertyResponseToJson(this);
-
-  bool get isEmpty => items.isEmpty;
-  int get currentItemCount => items.length;
 }

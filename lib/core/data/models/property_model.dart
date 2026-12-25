@@ -1,6 +1,5 @@
 import 'package:ghar360/core/data/models/property_image_model.dart';
 import 'package:ghar360/core/data/models/wire_enums.dart';
-import 'package:ghar360/core/utils/indian_currency.dart';
 import 'package:ghar360/core/utils/tour_url.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -376,15 +375,6 @@ class PropertyModel {
     return json;
   }
 
-  /// Compact Indian-format price (e.g. `₹2.5 Cr`, `₹50.0 L`, `₹50,000`), or an empty string when
-  /// the listing has no price for its purpose.
-  ///
-  /// Single-digit precision for crore/lakh forms; smaller amounts get Indian digit grouping.
-  String get formattedPrice {
-    final price = effectivePrice;
-    return price == null ? '' : IndianCurrency.compact(price, fractionDigits: 1);
-  }
-
   /// The price that matches the purpose: `monthly_rent` for rent, `nightly_rate` for a short
   /// stay, `base_price` for a sale. Null when that field is empty (or the purpose is unknown).
   /// There is no fallback to `base_price`: a short stay with no nightly rate has no nightly price.
@@ -528,15 +518,6 @@ class PropertyModel {
   }
 
   // Also make the imageUrls getter safer
-  List<String> get imageUrls {
-    final urls = <String>[];
-    if (mainImageUrl?.isNotEmpty == true) urls.add(mainImageUrl!);
-    for (final img in _sortedImages) {
-      if (img.imageUrl.isNotEmpty) urls.add(img.imageUrl);
-    }
-    if (floorPlanUrl?.isNotEmpty == true) urls.add(floorPlanUrl!);
-    return urls.toSet().toList();
-  }
 
   // Images suitable for gallery (filter out known non-image URLs like 360 tour links)
   List<String> get galleryImageUrls {
@@ -600,9 +581,6 @@ class PropertyModel {
     return 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=$latitude,$longitude';
   }
 
-  String? get streetViewEmbedUrl =>
-      googleStreetViewUrl != null && googleStreetViewUrl!.isNotEmpty ? googleStreetViewUrl : null;
-
   String? streetViewStaticImage(String apiKey, {int width = 640, int height = 320}) {
     if (apiKey.isEmpty) return null;
     final target = hasLocation ? '$latitude,$longitude' : null;
@@ -621,7 +599,6 @@ class PropertyModel {
 
   // Amenities convenience methods
   bool get hasAmenities => amenities?.isNotEmpty == true;
-  List<String> get amenitiesList => amenities?.map((a) => a.title).toList() ?? [];
   List<PropertyAmenity> get amenitiesData => amenities ?? [];
 
   // Virtual tour convenience methods
@@ -667,13 +644,10 @@ class PropertyModel {
     return null;
   }
 
-  bool get hasContact => contactNumber != null;
-
   // Ownership
   /// True when [userId] is the backend id of this listing's owner ([ownerId]). A guest (null
   /// [userId]) or a listing with no owner id is never a match.
   bool isOwnedBy(int? userId) => userId != null && ownerId != null && ownerId == userId;
 
   // User visit helpers
-  bool get hasUserScheduled => userHasScheduledVisit || userNextVisitDate != null;
 }

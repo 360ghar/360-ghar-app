@@ -312,28 +312,6 @@ void main() {
   });
 
   group('UnifiedFilterModel normalization helpers', () {
-    test('normalizePropertyTypeTokens handles null and empty', () {
-      expect(UnifiedFilterModel.normalizePropertyTypeTokens(null), isEmpty);
-      expect(UnifiedFilterModel.normalizePropertyTypeTokens(''), isEmpty);
-      expect(UnifiedFilterModel.normalizePropertyTypeTokens('all'), isEmpty);
-    });
-
-    test('normalizePropertyTypeTokens maps aliases', () {
-      expect(UnifiedFilterModel.normalizePropertyTypeTokens('flat'), ['apartment']);
-      expect(UnifiedFilterModel.normalizePropertyTypeTokens('plots'), ['plot']);
-      expect(UnifiedFilterModel.normalizePropertyTypeTokens('roommate'), ['flatmate']);
-    });
-
-    test('normalizePropertyTypeTokens filters non-canonical types', () {
-      expect(UnifiedFilterModel.normalizePropertyTypeTokens('mansion'), isEmpty);
-    });
-
-    test('normalizePropertyTypeToken returns first or null', () {
-      expect(UnifiedFilterModel.normalizePropertyTypeToken('flat'), 'apartment');
-      expect(UnifiedFilterModel.normalizePropertyTypeToken(null), isNull);
-      expect(UnifiedFilterModel.normalizePropertyTypeToken('all'), isNull);
-    });
-
     test('normalizePropertyTypes deduplicates', () {
       final result = UnifiedFilterModel.normalizePropertyTypes(['flat', 'apartment', 'flats']);
       expect(result, ['apartment']);

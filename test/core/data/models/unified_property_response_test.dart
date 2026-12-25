@@ -97,8 +97,6 @@ void main() {
       });
 
       expect(response.items, []);
-      expect(response.isEmpty, true);
-      expect(response.currentItemCount, 0);
     });
   });
 
@@ -129,24 +127,6 @@ void main() {
       const response = UnifiedPropertyResponse(hasMore: true, nextCursor: '');
 
       expect(response.hasMorePages, false);
-    });
-
-    test('isEmpty reflects items list', () {
-      expect(const UnifiedPropertyResponse().isEmpty, true);
-      expect(const UnifiedPropertyResponse(items: []).isEmpty, true);
-    });
-
-    test('currentItemCount returns items length', () {
-      final response = UnifiedPropertyResponse.fromJson({
-        'items': [_item(1, 'A'), _item(2, 'B'), _item(3, 'C')],
-        'limit': 20,
-        'next_cursor': null,
-        'has_more': false,
-        'total': null,
-      });
-
-      expect(response.currentItemCount, 3);
-      expect(response.isEmpty, false);
     });
   });
 
