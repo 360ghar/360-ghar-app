@@ -74,6 +74,9 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Check that dev_env.g.dart holds no secrets
+        run: dart run tool/sync_dev_env.dart --check-clean
+
       - name: Check formatting
         run: dart format -o none --set-exit-if-changed .
 

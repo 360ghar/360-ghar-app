@@ -33,6 +33,13 @@ repos:
   # Flutter/Dart specific hooks
   - repo: local
     hooks:
+      - id: dev-env-clean
+        name: no secrets in dev_env.g.dart
+        entry: dart run tool/sync_dev_env.dart --check-clean
+        language: system
+        files: ^lib/core/config/dev_env\.g\.dart$
+        pass_filenames: false
+
       - id: dart-format-check
         name: dart format (check only)
         entry: python hooks/flutter_tools.py format
