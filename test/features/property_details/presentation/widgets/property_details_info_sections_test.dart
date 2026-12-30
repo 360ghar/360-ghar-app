@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ghar360/core/data/models/property_model.dart';
+import 'package:ghar360/core/widgets/property/property_facts.dart';
 import 'package:ghar360/features/property_details/presentation/widgets/property_details_info_sections.dart';
 import '../../../../helpers/provider_test_app.dart';
 
@@ -88,14 +89,16 @@ void main() {
   }
 
   group('PropertyDetailsInfoSection', () {
-    testWidgets('renders property information header and type/purpose rows', (tester) async {
+    testWidgets('lists the builder, but not the type and purpose of the first line', (
+      tester,
+    ) async {
       await pumpWidget(tester, PropertyDetailsInfoSection(property: _buyProperty()));
 
       expect(find.text('Property Information'), findsOneWidget);
-      expect(find.text('Property Type'), findsOneWidget);
-      expect(find.text('House'), findsOneWidget);
-      expect(find.text('Purpose'), findsOneWidget);
-      expect(find.text('Buy'), findsOneWidget);
+      expect(find.text('Builder'), findsOneWidget);
+      expect(find.text('ABC Builders'), findsOneWidget);
+      expect(find.text('Property Type'), findsNothing);
+      expect(find.text('Purpose'), findsNothing);
     });
 
     testWidgets('renders age row when ageOfProperty is set', (tester) async {
@@ -114,7 +117,7 @@ void main() {
       expect(find.text('Shared room'), findsOneWidget);
     });
 
-    testWidgets('hides age row when ageOfProperty is null', (tester) async {
+    testWidgets('is hidden when it has no rows', (tester) async {
       final property = const PropertyModel(
         id: 5,
         title: 'No Age',
@@ -128,7 +131,8 @@ void main() {
       );
       await pumpWidget(tester, PropertyDetailsInfoSection(property: property));
 
-      expect(find.text('Age'), findsNothing);
+      expect(find.byType(SectionTitle), findsNothing);
+      expect(tester.getSize(find.byType(PropertyDetailsInfoSection)).height, 0);
     });
   });
 
@@ -201,34 +205,6 @@ void main() {
 
       expect(find.text('Daily Rate'), findsNothing);
       expect(find.text('₹3,000'), findsNothing);
-    });
-  });
-
-  group('PropertyDetailsContactSection', () {
-    testWidgets('renders builder information header and builder name', (tester) async {
-      await pumpWidget(tester, PropertyDetailsContactSection(property: _buyProperty()));
-
-      expect(find.text('Builder Information'), findsOneWidget);
-      expect(find.text('Builder'), findsOneWidget);
-      expect(find.text('ABC Builders'), findsOneWidget);
-    });
-
-    testWidgets('hides builder name row when builderName is null', (tester) async {
-      final property = const PropertyModel(
-        id: 8,
-        title: 'No Builder',
-        basePrice: 1000000,
-        propertyType: PropertyType.house,
-        purpose: PropertyPurpose.buy,
-        isAvailable: true,
-        viewCount: 0,
-        likeCount: 0,
-        interestCount: 0,
-      );
-      await pumpWidget(tester, PropertyDetailsContactSection(property: property));
-
-      expect(find.text('Builder Information'), findsOneWidget);
-      expect(find.text('Builder'), findsNothing);
     });
   });
 

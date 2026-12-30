@@ -575,9 +575,19 @@ class _PropertyContentViewState extends ConsumerState<_PropertyContentView> {
             );
           },
         ),
+        KeyedSubtree(
+          key: _specsKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PropertyDetailsPricingSection(property: property),
+              PropertyDetailsInfoSection(property: property),
+            ],
+          ),
+        ),
         _buildDescriptionSection(context, property),
-        gap,
         if (features.isNotEmpty) ...[
+          gap,
           SectionTitle(context.l10n.text('highlights')),
           for (final feature in features.take(6))
             Padding(
@@ -599,23 +609,7 @@ class _PropertyContentViewState extends ConsumerState<_PropertyContentView> {
                 ],
               ),
             ),
-          gap,
         ],
-        KeyedSubtree(
-          key: _specsKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              PropertyDetailsInfoSection(property: property),
-              gap,
-              PropertyDetailsPricingSection(property: property),
-              if (property.builderName?.isNotEmpty == true) ...[
-                gap,
-                PropertyDetailsContactSection(property: property),
-              ],
-            ],
-          ),
-        ),
         if (property.hasAmenities) ...[gap, PropertyDetailsAmenitiesGrid(property: property)],
         if (property.hasLocation) ...[
           gap,

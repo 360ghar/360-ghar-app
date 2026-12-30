@@ -8,12 +8,14 @@ import 'package:ghar360/core/design/paper/knife_icons.dart';
 import 'package:ghar360/core/design/paper/paper_chrome.dart';
 import 'package:ghar360/core/presentation/property_labels.dart';
 import 'package:ghar360/core/translations/app_localizations.dart';
+import 'package:ghar360/core/utils/app_spacing.dart';
 import 'package:ghar360/core/utils/indian_currency.dart';
 import 'package:ghar360/core/utils/phone_launcher.dart';
 import 'package:ghar360/core/widgets/paper/paper_icon.dart';
 import 'package:ghar360/core/widgets/property/property_facts.dart';
 
-/// What kind of home it is: type, purpose, tenant rules and age.
+/// Tenant rules, age and builder. The first line of the page already gives the
+/// type and the purpose.
 class PropertyDetailsInfoSection extends StatelessWidget {
   final PropertyModel property;
 
@@ -25,18 +27,14 @@ class PropertyDetailsInfoSection extends StatelessWidget {
     return _FactSection(
       title: l10n.text('property_information'),
       facts: [
-        Fact(
-          KnifeIcon.building,
-          l10n.text(property.propertyTypeLabelKey),
-          l10n.text('property_type'),
-        ),
-        Fact(KnifeIcon.key, l10n.text(property.purposeTranslationKey), l10n.text('purpose')),
         if (property.genderPreferenceTranslationKey case final key?)
           Fact(KnifeIcon.guests, l10n.text(key), l10n.text('gender_preference')),
         if (property.sharingTypeTranslationKey case final key?)
           Fact(KnifeIcon.sofa, l10n.text(key), l10n.text('room_type')),
         if (property.localizedAge(context).isNotEmpty)
           Fact(KnifeIcon.age, property.localizedAge(context), l10n.text('age')),
+        if (property.builderName case final builder? when builder.isNotEmpty)
+          Fact(KnifeIcon.briefcase, builder, l10n.text('builder')),
       ],
     );
   }
@@ -78,26 +76,6 @@ class PropertyDetailsPricingSection extends StatelessWidget {
       ],
     };
     return _FactSection(title: l10n.text('pricing_details'), facts: facts);
-  }
-}
-
-/// The builder of the project.
-class PropertyDetailsContactSection extends StatelessWidget {
-  final PropertyModel property;
-
-  const PropertyDetailsContactSection({super.key, required this.property});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final builder = property.builderName;
-    return _FactSection(
-      title: l10n.text('builder_information'),
-      facts: [
-        if (builder != null && builder.isNotEmpty)
-          Fact(KnifeIcon.briefcase, builder, l10n.text('builder')),
-      ],
-    );
   }
 }
 
@@ -177,6 +155,7 @@ class PropertyDetailsAgentRow extends StatelessWidget {
   }
 }
 
+/// A heading, its rows and the gap to the next section, or nothing without rows.
 class _FactSection extends StatelessWidget {
   const _FactSection({required this.title, required this.facts});
 
@@ -184,11 +163,16 @@ class _FactSection extends StatelessWidget {
   final List<Fact> facts;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      SectionTitle(title),
-      FactRows(facts: facts),
-    ],
-  );
+  Widget build(BuildContext context) => facts.isEmpty
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SectionTitle(title),
+              FactRows(facts: facts),
+            ],
+          ),
+        );
 }

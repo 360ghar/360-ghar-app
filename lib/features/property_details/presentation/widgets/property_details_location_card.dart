@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:ghar360/core/data/models/property_model.dart';
-import 'package:ghar360/core/design/app_design_extensions.dart';
 import 'package:ghar360/core/design/paper/knife_icons.dart';
 import 'package:ghar360/core/design/paper/paper_chrome.dart';
 import 'package:ghar360/core/map/mini_map_view.dart';
 import 'package:ghar360/core/translations/app_localizations.dart';
-import 'package:ghar360/core/utils/app_spacing.dart';
 import 'package:ghar360/core/widgets/paper/paper_icon.dart';
 import 'package:ghar360/core/widgets/property/property_facts.dart';
 
@@ -27,7 +25,6 @@ class PropertyDetailsLocationCard extends StatelessWidget {
     final lng = property.longitude;
     if (lat == null || lng == null) return const SizedBox.shrink();
     final l10n = context.l10n;
-    final design = context.design;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,23 +44,6 @@ class PropertyDetailsLocationCard extends StatelessWidget {
             ),
           ),
         ),
-        if (property.shortAddressDisplay.isNotEmpty)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              PaperIcon(KnifeIcon.pin, size: 18, color: design.accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  property.shortAddressDisplay,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: design.textSecondary),
-                ),
-              ),
-            ],
-          ),
-        const SizedBox(height: AppSpacing.md),
         // The map is a print with a hand-cut edge.
         ClipPath(
           clipper: const ShapeBorderClipper(shape: CutBorder(seed: 'map')),

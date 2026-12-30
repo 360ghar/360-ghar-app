@@ -524,7 +524,6 @@ void main() {
     'Description',
     'Highlights',
     'Amenities',
-    'Builder Information',
     'Property Information',
     'Pricing Details',
     'ABC Builders',
@@ -537,6 +536,16 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  testWidgets('the pricing comes before the description and the address shows once', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(
+      tester.getTopLeft(find.text('Pricing Details')).dy,
+      lessThan(tester.getTopLeft(find.text('Description')).dy),
+    );
+    expect(find.textContaining('Indiranagar'), findsOneWidget);
+  });
   testWidgets('highlights show labels and never internal keys', (tester) async {
     await pump(tester);
     expect(find.text('Swimming pool'), findsOneWidget);
