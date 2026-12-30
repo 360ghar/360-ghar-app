@@ -66,6 +66,13 @@ class _AppEffectsState extends ConsumerState<AppEffects> with WidgetsBindingObse
     });
   }
 
+  /// The page on screen. An unknown address matches no route, and then
+  /// `state` throws.
+  Uri get _location {
+    final matches = _router.routerDelegate.currentConfiguration;
+    return matches.isEmpty ? matches.uri : _router.state.uri;
+  }
+
   void _routeChanged() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _maybeAskForPush();
@@ -76,7 +83,7 @@ class _AppEffectsState extends ConsumerState<AppEffects> with WidgetsBindingObse
   void _updateLocationVisibility({bool reset = false}) {
     final page = !_foreground
         ? null
-        : switch (_router.state.uri.path) {
+        : switch (_location.path) {
             AppRoutes.discover => PageType.discover,
             AppRoutes.explore => PageType.explore,
             AppRoutes.likes => PageType.likes,
@@ -105,7 +112,7 @@ class _AppEffectsState extends ConsumerState<AppEffects> with WidgetsBindingObse
       PushNotificationsService.onNotificationTap = (payload) {
         if (!mounted) return;
         final path = notificationDestination(payload);
-        if (path != null && _router.state.uri.toString() != path) _router.go(path);
+        if (path != null && _location.toString() != path) _router.go(path);
       };
       PushNotificationsService.onTokenRegistration = (token) async {
         if (!mounted) return;
@@ -127,7 +134,7 @@ class _AppEffectsState extends ConsumerState<AppEffects> with WidgetsBindingObse
   void _maybeAskForPush() {
     if (_pushAsked || !_pushReady || !mounted || !_foreground) return;
     if (ref.read(storageScopeProvider).accountId == null) return;
-    if (!_shellPaths.contains(_router.state.uri.path)) return;
+    if (!_shellPaths.contains(_location.path)) return;
     _pushAsked = true;
     unawaited(() async {
       try {

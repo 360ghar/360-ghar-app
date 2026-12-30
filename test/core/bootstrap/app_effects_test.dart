@@ -125,6 +125,17 @@ void main() {
     expect(events.last, (PageType.discover, true, 'a'));
   });
 
+  testWidgets('an unknown address shows the error page and hides the covered feed', (tester) async {
+    await pump(tester);
+    router.go('/no-such-page');
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(events.last, (PageType.discover, false, 'a'));
+    router.go('/explore');
+    await tester.pumpAndSettle();
+    expect(events.last, (PageType.explore, true, 'a'));
+  });
+
   testWidgets('branch changes deactivate old location before activating new one', (tester) async {
     await pump(tester);
     router.go('/explore');
