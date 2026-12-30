@@ -372,6 +372,8 @@ class _SceneHeaderDelegate extends SliverPersistentHeaderDelegate {
                   window: window,
                   focusX: scene.focusX,
                   litCount: scene.litCount,
+                  // The scene only ever rises, by at most a quarter of the band.
+                  bleed: EdgeInsets.only(bottom: band * 0.25),
                   transform: (b, size) {
                     // Deeper layers rise less as the sheet comes up over them.
                     final rise = reduce ? 0.0 : shrink * 0.25 * b.layer.depth;

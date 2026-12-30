@@ -66,6 +66,15 @@ Finder get _titleText =>
 void main() {
   setUpAll(loadAppFonts);
 
+  testWidgets('bakes no pixels beside the screen', (tester) async {
+    await _pump(tester);
+    final images = tester.widgetList<RawImage>(find.byType(RawImage)).toList();
+    expect(images, isNotEmpty);
+    for (final raw in images) {
+      expect(raw.image!.width, lessThanOrEqualTo(390));
+    }
+  });
+
   testWidgets('the title is visible, inside the header, at max and min extent', (tester) async {
     final controller = await _pump(tester);
     final header = find.byType(SceneHeaderSliver);
