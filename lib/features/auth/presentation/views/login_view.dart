@@ -56,13 +56,12 @@ class _LoginViewState extends ConsumerState<LoginView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(args.identifier),
-              TextButton(
-                onPressed: () => context.go(authLocation(context, AppRoutes.phoneEntry)),
-                child: Text(l.text('change')),
+              AuthIdentifierRow(
+                isOtp
+                    ? l.text('otp_sent_to', params: {'identifier': args.identifier})
+                    : args.identifier,
               ),
               if (isOtp) ...[
-                Text(l.text('otp_sent_to', params: {'identifier': args.identifier})),
                 OtpInputField(
                   controller: _otp,
                   semanticsLabel: 'qa.auth.login.otp_input',

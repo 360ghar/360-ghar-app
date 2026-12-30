@@ -27,6 +27,11 @@ void main() {
       expect(find.byType(TextFormField), findsNWidgets(2));
       expect(find.byKey(const ValueKey('qa.auth.set_password.submit')), findsOneWidget);
       expect(find.textContaining('a***@example.com'), findsOneWidget);
+      final fields = find.byType(TextFormField);
+      expect(
+        tester.getTopLeft(fields.at(1)).dy - tester.getBottomLeft(fields.at(0)).dy,
+        greaterThanOrEqualTo(16),
+      );
     } finally {
       await tester.pumpWidget(const SizedBox());
       h.close();

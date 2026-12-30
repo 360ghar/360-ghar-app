@@ -48,7 +48,11 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
               ? 'enter_otp'
               : 'set_new_password',
         ),
-        subtitle: l.text('reset_password_subtitle'),
+        subtitle: state.step == 0
+            ? l.text('reset_password_subtitle')
+            : state.step == 1
+            ? l.text('otp_sent_to', params: {'identifier': _identifier.text.trim()})
+            : '',
         onBack: state.step > 0 && state.step != 2
             ? controller.back
             : () => context.go(authLocation(context, AppRoutes.phoneEntry)),

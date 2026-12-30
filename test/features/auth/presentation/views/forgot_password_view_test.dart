@@ -53,11 +53,13 @@ void main() {
   });
   testWidgets('successful request shows OTP and cooldown', (tester) async {
     try {
-      await h.pump(tester, const ForgotPasswordView());
+      await h.pump(tester, const ForgotPasswordView(identifier: 'test@example.com'));
       await h.container.read(forgotPasswordProvider.notifier).sendResetOtp('test@example.com');
       await tester.pump();
       expect(find.byKey(const ValueKey('qa.auth.forgot_password.otp_input')), findsOneWidget);
       expect(find.textContaining('30'), findsOneWidget);
+      expect(find.text('We sent a 6-digit code to test@example.com'), findsOneWidget);
+      expect(find.textContaining('Enter your registered email'), findsNothing);
     } finally {
       await tester.pumpWidget(const SizedBox());
       h.close();

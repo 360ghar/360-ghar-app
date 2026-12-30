@@ -111,6 +111,13 @@ void main() {
       await tester.pump();
       expect(find.byKey(const ValueKey('qa.auth.login.otp_input')), findsOneWidget);
       expect(find.byKey(const ValueKey('qa.auth.login.verify')), findsOneWidget);
+      // One line names the address, with Change beside it and a clear gap to the field.
+      final sent = find.textContaining('test@example.com');
+      expect(sent, findsOneWidget);
+      final change = tester.getRect(find.widgetWithText(TextButton, 'Change'));
+      expect(change.center.dy, moreOrLessEquals(tester.getCenter(sent).dy, epsilon: 1));
+      final field = tester.getRect(find.byKey(const ValueKey('qa.auth.login.otp_input')));
+      expect(field.top - change.bottom, greaterThanOrEqualTo(16));
       expect(find.textContaining('30'), findsOneWidget);
     } finally {
       await tester.pumpWidget(const SizedBox());

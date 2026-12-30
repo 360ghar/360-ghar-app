@@ -112,6 +112,25 @@ class AuthSubmitButton extends StatelessWidget {
   );
 }
 
+/// The number or email a step is about, with Change beside it.
+class AuthIdentifierRow extends StatelessWidget {
+  const AuthIdentifierRow(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Row(
+      children: [
+        Expanded(child: Text(text)),
+        TextButton(
+          onPressed: () => context.go(authLocation(context, AppRoutes.phoneEntry)),
+          child: Text(context.l10n.text('change')),
+        ),
+      ],
+    ),
+  );
+}
+
 class AuthResendButton extends StatelessWidget {
   const AuthResendButton({
     super.key,
@@ -147,12 +166,13 @@ class AuthMissingIdentifier extends StatelessWidget {
   );
 }
 
+/// The strength of a typed password, or only the gap to the next field.
 class PasswordStrength extends StatelessWidget {
   const PasswordStrength({super.key, required this.password});
   final String password;
   @override
   Widget build(BuildContext context) {
-    if (password.isEmpty) return const SizedBox.shrink();
+    if (password.isEmpty) return const SizedBox(height: 16);
     final score = [
       password.length >= 8,
       RegExp(r'[A-Z]').hasMatch(password),
@@ -165,7 +185,7 @@ class PasswordStrength extends StatelessWidget {
         ? 'password_strength_medium'
         : 'password_strength_strong';
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.only(top: 8, bottom: 16),
       child: Text(context.l10n.text(key)),
     );
   }

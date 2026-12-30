@@ -108,11 +108,7 @@ class _SignUpViewState extends ConsumerState<SignUpView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(args.identifier),
-                      TextButton(
-                        onPressed: () => context.go(authLocation(context, AppRoutes.phoneEntry)),
-                        child: Text(l.text('change')),
-                      ),
+                      AuthIdentifierRow(args.identifier),
                       TextFormField(
                         key: const ValueKey('qa.auth.signup.full_name_input'),
                         controller: _name,
@@ -264,6 +260,7 @@ class _SignUpViewState extends ConsumerState<SignUpView> {
                 ),
               if (state.step == 2) ...[
                 Text(l.text('otp_sent_to', params: {'identifier': args.identifier})),
+                const SizedBox(height: 16),
                 OtpInputField(
                   controller: _otp,
                   semanticsLabel: 'qa.auth.signup.otp_input',
