@@ -51,11 +51,7 @@ extension PropertyLabels on PropertyModel {
     final price = effectivePrice;
     return price == null
         ? ''
-        : IndianCurrency.compact(
-            price,
-            fractionDigits: 1,
-            languageCode: Localizations.localeOf(context).languageCode,
-          );
+        : IndianCurrency.compact(price, languageCode: Localizations.localeOf(context).languageCode);
   }
 
   /// `1,450 sq ft`, grouped the Indian way.

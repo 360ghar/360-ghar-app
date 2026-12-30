@@ -21,7 +21,7 @@ class ExplorePropertyMarkers {
   String deriveMarkerLabel(PropertyModel property, {String languageCode = 'en'}) {
     final price = property.effectivePrice;
     if (price == null || !price.isFinite || price <= 0) return '₹--';
-    return IndianCurrency.compact(price, fractionDigits: 1, languageCode: languageCode);
+    return IndianCurrency.compact(price, languageCode: languageCode);
   }
 
   List<PropertyMarker> build({

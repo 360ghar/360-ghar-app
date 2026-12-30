@@ -5,10 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/presentation/property_labels.dart';
 import 'package:ghar360/core/translations/app_messages.dart';
+import 'package:ghar360/features/explore/presentation/controllers/explore_property_markers.dart';
 import '../../helpers/provider_test_app.dart';
 import '../../helpers/seeded_cases.dart';
 
 PropertyModel _home({
+  double price = 8500000,
   double? area,
   int? floor,
   int? total,
@@ -18,7 +20,7 @@ PropertyModel _home({
 }) => PropertyModel(
   id: 1,
   title: 'Home',
-  basePrice: 8500000,
+  basePrice: price,
   purpose: PropertyPurpose.buy,
   areaSqft: area,
   floorNumber: floor,
@@ -71,6 +73,22 @@ void main() {
     ]);
     expect((await labels(tester, const Locale('en', 'US'), _home(age: 1)))[3], '1 year old');
     expect(await labels(tester, const Locale('en', 'US'), _home()), ['₹85 L', '', '', '', '']);
+  });
+
+  testWidgets('a listing price is within half a lakh of the real one', (tester) async {
+    Future<String> shown(double price) async =>
+        (await labels(tester, const Locale('en', 'US'), _home(price: price))).first;
+    expect(await shown(48500000), '₹4.85 Cr');
+    expect(await shown(21500000), '₹2.15 Cr');
+    await forSeededCases(count: 20, (random) async {
+      // 1 lakh to 50 crore, in steps of 1,000.
+      final price = (100 + random.nextInt(499900)) * 1000.0;
+      final text = await shown(price);
+      final [amount, unit] = text.substring(1).split(' ');
+      final read = double.parse(amount) * (unit == 'Cr' ? 10000000 : 100000);
+      expect((read - price).abs(), lessThanOrEqualTo(50000.01), reason: '$price shows $text');
+      expect(const ExplorePropertyMarkers().deriveMarkerLabel(_home(price: price)), text);
+    });
   });
 
   testWidgets('the price follows the purpose and is empty when the backend sent none', (

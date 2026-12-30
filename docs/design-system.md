@@ -147,7 +147,7 @@ The scenes are cut from coloured card stock, one colour per element, drawn from 
 - Erode replaced Quilon on 1 October 2026: Quilon's wide, poster-like shapes made headings and prices look clumsy, and its sans Hindi fallback did not match it. Erode was picked from 14 Fontshare faces with ₹, rendered with real app content (prices, card titles, state headings, Hindi). Its print-like warmth suits paper craft and reads well at card sizes; it suits rentals and PGs as well as purchases.
 - Licence: ITF Free Font License (`assets/fonts/erode/FFL.txt`). It allows use in apps and self-hosting. It forbids modified files, so the TTFs ship unmodified and are not subset. `assets/fonts/sources.json` records source and SHA-256.
 - Display styles use line height 1.25, so Devanagari matras do not clip, and no negative tracking.
-- Prices are compact and trimmed: `₹85 L`, `₹1.25 Cr`, `₹43,400` (`IndianCurrency.compact`).
+- Prices are compact and trimmed: `₹85 L`, `₹1.25 Cr`, `₹43,400` (`IndianCurrency.compact`). A listing price keeps two digits, so it is never more than half a lakh off.
 - Property facts come from `lib/core/presentation/property_labels.dart`, never from the model:
   area (`1,450 sq ft`, en_IN grouping), floor, age and distance, each from the message catalogue
   in English and Hindi. An unknown address is hidden, not shown as a placeholder.
