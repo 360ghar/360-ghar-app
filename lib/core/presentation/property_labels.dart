@@ -30,6 +30,10 @@ const _highlightKeys = {
   'rera_registered',
 };
 
+/// `1,450 sq ft`, grouped the Indian way.
+String areaText(BuildContext context, double sqft) =>
+    context.l10n.text('area_sq_ft', params: {'value': _grouped.format(sqft.round())});
+
 /// Display text for a property, in the reader's language. The model keeps
 /// numbers only; words and units live here.
 extension PropertyLabels on PropertyModel {
@@ -54,10 +58,9 @@ extension PropertyLabels on PropertyModel {
         : IndianCurrency.compact(price, languageCode: Localizations.localeOf(context).languageCode);
   }
 
-  /// `1,450 sq ft`, grouped the Indian way.
-  String localizedArea(BuildContext context) => areaSqft == null
-      ? ''
-      : context.l10n.text('area_sq_ft', params: {'value': _grouped.format(areaSqft!.round())});
+  /// The area as [areaText], or an empty string when it is not known.
+  String localizedArea(BuildContext context) =>
+      areaSqft == null ? '' : areaText(context, areaSqft!);
 
   /// `Floor 4/12`, or `Floor 4` when the building height is not known.
   String localizedFloor(BuildContext context) {

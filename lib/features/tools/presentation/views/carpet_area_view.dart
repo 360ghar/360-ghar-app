@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:ghar360/core/presentation/property_labels.dart';
 import 'package:ghar360/core/translations/app_localizations.dart';
 import 'package:ghar360/core/widgets/common/error_states.dart';
 import 'package:ghar360/features/tools/presentation/controllers/carpet_area_controller.dart';
@@ -41,7 +42,7 @@ class _CarpetAreaViewState extends ConsumerState<CarpetAreaView> {
     ref.watch(carpetAreaProvider);
     final l10n = context.l10n;
     final sqFt = l10n.text('sq_ft');
-    String area(double value) => '${value.toStringAsFixed(0)} $sqFt';
+    String area(double value) => areaText(context, value);
     return CalculatorScaffold(
       screenKey: 'qa.tools.carpet_area.screen',
       title: l10n.text('carpet_area_calculator'),

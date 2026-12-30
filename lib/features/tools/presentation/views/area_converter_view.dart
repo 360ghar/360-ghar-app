@@ -9,6 +9,7 @@ import 'package:ghar360/core/utils/app_spacing.dart';
 import 'package:ghar360/core/widgets/paper/paper_icon.dart';
 import 'package:ghar360/features/tools/presentation/controllers/area_converter_controller.dart';
 import 'package:ghar360/features/tools/presentation/widgets/calculator_widgets.dart';
+import 'package:intl/intl.dart';
 
 class AreaConverterView extends ConsumerStatefulWidget {
   const AreaConverterView({super.key});
@@ -116,9 +117,7 @@ class _AreaConverterViewState extends ConsumerState<AreaConverterView> {
     );
   }
 
-  String _formatNumber(double value) {
-    if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(2)}M';
-    if (value >= 1000) return '${(value / 1000).toStringAsFixed(2)}K';
-    return value.toStringAsFixed(value >= 1 ? 2 : 4);
-  }
+  /// The full figure with Indian grouping: a converter never rounds to K or M.
+  String _formatNumber(double value) =>
+      NumberFormat(value >= 1 ? '#,##,##0.##' : '0.0000', 'en_IN').format(value);
 }

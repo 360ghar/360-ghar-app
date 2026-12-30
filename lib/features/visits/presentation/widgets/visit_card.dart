@@ -42,10 +42,11 @@ class VisitCard extends StatelessWidget {
       // A listing with no price for its purpose has no price to show.
       if (property != null && property.effectivePrice != null) property.localizedPrice(context),
       if (property != null) context.l10n.text(property.listingTranslationKey),
-      if (property?.bedrooms != null) '${property!.bedrooms} BHK',
-      if (property?.bathrooms != null) '${property!.bathrooms} ${context.l10n.text('bathrooms')}',
-      if (property?.areaSqft != null)
-        '${property!.areaSqft!.toStringAsFixed(0)} ${context.l10n.text('sqft')}',
+      if (property?.bedrooms != null)
+        context.l10n.text('bedrooms_short', params: {'count': '${property!.bedrooms}'}),
+      if (property?.bathrooms != null)
+        context.l10n.text('bathrooms_short', params: {'count': '${property!.bathrooms}'}),
+      if (property?.areaSqft != null) property!.localizedArea(context),
     ];
     final actions = [
       if (showActions && isUpcoming && visit.canReschedule)

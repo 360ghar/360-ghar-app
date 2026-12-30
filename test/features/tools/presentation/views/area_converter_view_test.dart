@@ -137,7 +137,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('_formatNumber formats millions (M) branch', (tester) async {
+    testWidgets('a large area shows the full figure', (tester) async {
       await tester.pumpProviderApp(const AreaConverterView());
       await tester.pump();
 
@@ -148,21 +148,21 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('qa.tools.area_converter.input')), '100');
       await tester.pump();
 
-      expect(find.text('4.36M'), findsOneWidget);
+      expect(find.text('43,56,000'), findsOneWidget);
     });
 
-    testWidgets('_formatNumber formats thousands (K) branch', (tester) async {
+    testWidgets('thousands show the full figure', (tester) async {
       await tester.pumpProviderApp(const AreaConverterView());
       await tester.pump();
 
-      // Select acres, enter 1 -> sq ft = 43,560 -> "43.56K"
+      // Select acres, enter 1 -> sq ft = 43,560
       await tester.tap(find.widgetWithText(ChoiceChip, 'Acres'));
       await tester.pump();
 
       await tester.enterText(find.byKey(const ValueKey('qa.tools.area_converter.input')), '1');
       await tester.pump();
 
-      expect(find.text('43.56K'), findsOneWidget);
+      expect(find.text('43,560'), findsOneWidget);
     });
 
     testWidgets('_formatNumber formats >=1 branch', (tester) async {
