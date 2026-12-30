@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:ghar360/core/data/models/visit_model.dart';
 import 'package:ghar360/core/design/app_design_extensions.dart';
+import 'package:ghar360/core/design/paper/knife_icons.dart';
 import 'package:ghar360/core/translations/app_localizations.dart';
 import 'package:ghar360/core/widgets/common/loading_states.dart';
+import 'package:ghar360/core/widgets/paper/choice_slip.dart';
 import 'package:ghar360/features/visits/presentation/controllers/visits_controller.dart';
 import 'package:ghar360/features/visits/presentation/widgets/visit_card.dart';
 import 'package:ghar360/features/visits/presentation/widgets/visit_failure_message.dart';
@@ -98,9 +100,11 @@ class _VisitEditDialogState extends ConsumerState<VisitEditDialog> {
                 ),
               )
             else ...[
-              ListTile(
-                title: Text(context.l10n.text('date')),
-                subtitle: Text(MaterialLocalizations.of(context).formatMediumDate(_date)),
+              ChoiceSlip(
+                seed: 'visit-date',
+                icon: KnifeIcon.calendar,
+                label: context.l10n.text('date'),
+                value: MaterialLocalizations.of(context).formatMediumDate(_date),
                 onTap: _busy
                     ? null
                     : () async {
@@ -116,9 +120,12 @@ class _VisitEditDialogState extends ConsumerState<VisitEditDialog> {
                         if (mounted && picked != null) setState(() => _date = picked);
                       },
               ),
-              ListTile(
-                title: Text(context.l10n.text('time')),
-                subtitle: Text(_time.format(context)),
+              const SizedBox(height: 8),
+              ChoiceSlip(
+                seed: 'visit-time',
+                icon: KnifeIcon.clock,
+                label: context.l10n.text('time'),
+                value: _time.format(context),
                 onTap: _busy
                     ? null
                     : () async {
@@ -126,6 +133,7 @@ class _VisitEditDialogState extends ConsumerState<VisitEditDialog> {
                         if (mounted && picked != null) setState(() => _time = picked);
                       },
               ),
+              const SizedBox(height: 8),
               Text(
                 context.l10n.text('visits_local_time'),
                 style: Theme.of(

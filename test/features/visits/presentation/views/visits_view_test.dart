@@ -14,6 +14,7 @@ import 'package:ghar360/core/providers/pending_actions_provider.dart';
 import 'package:ghar360/core/storage/app_database.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/core/widgets/common/loading_states.dart';
+import 'package:ghar360/core/widgets/paper/choice_slip.dart';
 import 'package:ghar360/core/widgets/paper/folder_tabs.dart';
 import 'package:ghar360/features/properties/application/swipe_history.dart';
 import 'package:ghar360/features/property_details/presentation/controllers/property_details_controller.dart';
@@ -244,6 +245,7 @@ void main() {
     expect(find.byType(VisitEditDialog), findsOneWidget);
     expect(find.text('Date'), findsOneWidget);
     expect(find.text('Time'), findsOneWidget);
+    expect(find.byType(ChoiceSlip), findsNWidgets(2));
     await tester.tap(find.widgetWithText(FilledButton, 'Reschedule'));
     await tester.pumpAndSettle();
     expect(controller.reschedules, 1);
@@ -451,20 +453,20 @@ void main() {
       await pumpWide(tester);
       expect(find.text('Select a visit'), findsOneWidget);
       expect(find.byType(PropertyDetailsView), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
       // The pass keeps its actions until the pane takes them over.
       expect(find.text('Reschedule'), findsOneWidget);
       expect(find.text('Cancel'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
     testWidgets('selecting a row shows its facts and actions over the home', (tester) async {
       await pumpWide(tester);
       await tester.tap(find.text('Test Property 100').first);
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const ValueKey('qa.visits.pane.facts')), findsOneWidget);
       expect(find.byKey(const ValueKey('qa.visits.pane.reschedule')), findsOneWidget);
+      expect(find.text('Reschedule'), findsOneWidget);
       expect(find.byType(PropertyDetailsView), findsOneWidget);
       // The pane shows the visit actions itself; the details booking bar would repeat them.
-      expect(find.text('Reschedule'), findsOneWidget);
       expect(
         tester.widget<PropertyDetailsView>(find.byType(PropertyDetailsView)).showBookingBar,
         isFalse,

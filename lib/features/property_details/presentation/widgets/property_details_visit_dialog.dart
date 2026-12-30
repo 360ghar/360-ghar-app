@@ -5,14 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/design/app_design_extensions.dart';
 import 'package:ghar360/core/design/paper/knife_icons.dart';
-import 'package:ghar360/core/design/paper/paper_chrome.dart';
 import 'package:ghar360/core/providers/app_database_provider.dart';
 import 'package:ghar360/core/providers/network_providers.dart';
 import 'package:ghar360/core/routes/app_routes.dart';
 import 'package:ghar360/core/storage/app_database.dart';
 import 'package:ghar360/core/translations/app_localizations.dart';
 import 'package:ghar360/core/widgets/common/loading_states.dart';
-import 'package:ghar360/core/widgets/paper/paper_icon.dart';
+import 'package:ghar360/core/widgets/paper/choice_slip.dart';
 import 'package:ghar360/features/visits/data/visits_repository.dart';
 import 'package:ghar360/features/visits/presentation/controllers/visits_controller.dart';
 import 'package:ghar360/features/visits/presentation/widgets/visit_failure_message.dart';
@@ -182,7 +181,7 @@ class _BookVisitDialogState extends ConsumerState<BookVisitDialog> {
               context.l10n.text('schedule_visit_to', params: {'property': widget.property.title}),
             ),
             const SizedBox(height: 16),
-            _ChoiceSlip(
+            ChoiceSlip(
               seed: 'visit-date',
               icon: KnifeIcon.calendar,
               label: context.l10n.text('date'),
@@ -206,7 +205,7 @@ class _BookVisitDialogState extends ConsumerState<BookVisitDialog> {
                     },
             ),
             const SizedBox(height: 8),
-            _ChoiceSlip(
+            ChoiceSlip(
               seed: 'visit-time',
               icon: KnifeIcon.clock,
               label: context.l10n.text('time'),
@@ -286,67 +285,6 @@ class _BookVisitDialogState extends ConsumerState<BookVisitDialog> {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// A date or time choice in the dialog: a mint paper slip with a hand-cut
-/// edge, the value in bold under its name, and a chevron that says it opens a
-/// picker.
-class _ChoiceSlip extends StatelessWidget {
-  const _ChoiceSlip({
-    required this.seed,
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  final String seed;
-  final KnifeIcon icon;
-  final String label;
-  final String value;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final design = context.design;
-    final text = Theme.of(context).textTheme;
-    final shape = CutBorder(seed: seed, amp: 1.5);
-    return Semantics(
-      button: true,
-      child: Material(
-        color: design.slip,
-        shape: shape,
-        child: InkWell(
-          customBorder: shape,
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
-              child: Row(
-                children: [
-                  PaperIcon(icon, size: 20, color: design.accent),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(label, style: text.labelSmall),
-                        Text(value, style: text.titleMedium),
-                      ],
-                    ),
-                  ),
-                  if (onTap != null)
-                    PaperIcon(KnifeIcon.chevronDown, size: 18, color: design.textSecondary),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
