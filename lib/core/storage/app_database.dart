@@ -454,18 +454,27 @@ class AppDatabase {
 
   /// Oldest first, in the order they were stored. `created_at` cannot give that order: the device
   /// clock can be set back between two actions.
-  Future<List<PendingAction>> listActions({required StorageScope scope}) =>
-      _guard('read actions', () async {
-        _checkScope(scope);
-        final rows = await _database.query(
-          'actions',
-          where: 'scope = ?',
-          whereArgs: [scope.key],
-          orderBy: 'rowid',
-        );
-        _checkScope(scope);
-        return rows.map(_action).toList(growable: false);
-      });
+  ///
+  /// Every swipe of the account stays in this table, so a caller that needs only the
+  /// [unfinished] actions, or the action [from] and the ones after it, asks for those.
+  Future<List<PendingAction>> listActions({
+    required StorageScope scope,
+    bool unfinished = false,
+    String? from,
+  }) => _guard('read actions', () async {
+    _checkScope(scope);
+    final rows = await _database.query(
+      'actions',
+      where:
+          'scope = ?'
+          "${unfinished ? " AND status != 'confirmed'" : ''}"
+          "${from == null ? '' : ' AND rowid >= (SELECT rowid FROM actions WHERE operation_id = ?)'}",
+      whereArgs: [scope.key, ?from],
+      orderBy: 'rowid',
+    );
+    _checkScope(scope);
+    return rows.map(_action).toList(growable: false);
+  });
 
   /// A separate review path. These records must never enter automatic replay.
   Future<List<PendingAction>> readUnownedLegacyActions() => _guard('read legacy actions', () async {

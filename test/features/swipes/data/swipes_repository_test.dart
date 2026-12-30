@@ -18,6 +18,22 @@ import '../../../helpers/test_data.dart';
 
 class SwipeApi extends Mock implements ApiClient {}
 
+/// Counts the saved actions that a caller reads.
+class _CountingQueue extends OfflineQueueService {
+  _CountingQueue({required super.database, required super.scope});
+  int rows = 0;
+  @override
+  Future<List<PendingAction>> list({
+    StorageScope? scope,
+    bool unfinished = false,
+    String? from,
+  }) async {
+    final actions = await super.list(scope: scope, unfinished: unfinished, from: from);
+    rows += actions.length;
+    return actions;
+  }
+}
+
 /// A `SwipeOut` receipt, as `POST /swipes` answers.
 ApiResponse receipt() => const ApiResponse(
   statusCode: 201,
@@ -58,6 +74,28 @@ void main() {
       ),
     ).thenThrow(NetworkException('Offline'));
   }
+
+  test('a swipe reads its own saved action, not every past swipe', () async {
+    final batch = h.raw.batch();
+    for (var id = 1; id <= 300; id++) {
+      batch.insert('actions', {
+        'operation_id': 'past-$id',
+        'scope': scope.key,
+        'kind': 'swipe',
+        'payload': '{"property_id":$id,"is_liked":true}',
+        'created_at': id,
+        'status': 'confirmed',
+      });
+    }
+    await batch.commit(noResult: true);
+    final counting = _CountingQueue(database: h.database, scope: () => scope);
+    addTearDown(counting.close);
+    final swipes = SwipesRepository(apiClient: api, offlineQueue: counting);
+
+    // Home 7 has a confirmed swipe from before.
+    expect(await swipes.recordSwipe(propertyId: 7, isLiked: false), isA<ConfirmedSwipe>());
+    expect(counting.rows, lessThanOrEqualTo(4));
+  });
 
   for (final liked in [true, false]) {
     test('persist $liked intent before POST and confirm the same operation', () async {

@@ -58,14 +58,11 @@ class PendingActionsController extends Notifier<PendingActionsState> {
       phase: state.actions.isEmpty ? PendingActionsPhase.loading : PendingActionsPhase.refreshing,
     );
     try {
-      final actions = scope.accountId == null ? <PendingAction>[] : await queue.list(scope: scope);
+      final actions = scope.accountId == null
+          ? <PendingAction>[]
+          : await queue.list(scope: scope, unfinished: true);
       if (ref.mounted && generation == _generation && request == _request) {
-        state = PendingActionsState(
-          actions: actions
-              .where((action) => action.status != PendingActionStatus.confirmed)
-              .toList(),
-          phase: PendingActionsPhase.ready,
-        );
+        state = PendingActionsState(actions: actions, phase: PendingActionsPhase.ready);
       }
     } catch (error) {
       if (ref.mounted && generation == _generation && request == _request) {

@@ -24,7 +24,11 @@ export 'location_test_harness.dart' show delhi, mumbai;
 
 class ExploreDatabase extends LocationTestDatabase {
   @override
-  Future<List<PendingAction>> listActions({required StorageScope scope}) async => [];
+  Future<List<PendingAction>> listActions({
+    required StorageScope scope,
+    bool unfinished = false,
+    String? from,
+  }) async => [];
 }
 
 class ExploreDevice extends LocationTestDevice {

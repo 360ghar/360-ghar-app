@@ -30,8 +30,9 @@ class OfflineQueueService {
   Stream<void> get changes => _changes.stream;
   StorageScope get scope => _scope();
 
-  Future<List<PendingAction>> list({StorageScope? scope}) =>
-      _database.listActions(scope: scope ?? _scope());
+  /// See [AppDatabase.listActions].
+  Future<List<PendingAction>> list({StorageScope? scope, bool unfinished = false, String? from}) =>
+      _database.listActions(scope: scope ?? _scope(), unfinished: unfinished, from: from);
 
   Future<PendingAction> enqueueSwipe({
     required int propertyId,
@@ -46,11 +47,10 @@ class OfflineQueueService {
         payload: {'property_id': propertyId, 'is_liked': isLiked},
       );
       // Persist the replacement first. A failed write leaves the old intent intact.
-      for (final previous in await list(scope: owner)) {
+      for (final previous in await list(scope: owner, unfinished: true)) {
         if (previous.kind == 'swipe' &&
             previous.operationId != action.operationId &&
-            previous.payload['property_id'] == propertyId &&
-            previous.status != PendingActionStatus.confirmed) {
+            previous.payload['property_id'] == propertyId) {
           await _update(
             previous,
             scope: owner,

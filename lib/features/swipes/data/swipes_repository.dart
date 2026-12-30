@@ -70,7 +70,7 @@ class SwipesRepository implements SwipesPort {
     if (propertyId is! int || propertyId <= 0 || expected.payload['is_liked'] is! bool) {
       throw ValidationException('Invalid saved swipe.', code: 'INVALID_SWIPE');
     }
-    final matches = (await offlineQueue.list(scope: scope))
+    final matches = (await offlineQueue.list(scope: scope, from: expected.operationId))
         .where((action) => action.kind == 'swipe' && action.payload['property_id'] == propertyId)
         .toList();
     if (matches.isEmpty ||

@@ -376,13 +376,14 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
         expected.payload['is_liked'] is! bool) {
       throw ValidationException('Saved swipe is not owned by this account.', code: 'INVALID_SWIPE');
     }
-    final actions = (await ref.read(offlineQueueServiceProvider).list(scope: scope))
-        .where(
-          (action) =>
-              action.kind == 'swipe' &&
-              action.payload['property_id'] == expected.payload['property_id'],
-        )
-        .toList();
+    final actions =
+        (await ref.read(offlineQueueServiceProvider).list(scope: scope, from: expected.operationId))
+            .where(
+              (action) =>
+                  action.kind == 'swipe' &&
+                  action.payload['property_id'] == expected.payload['property_id'],
+            )
+            .toList();
     final candidates = actions.where((action) => action.operationId == expected.operationId);
     if (candidates.isEmpty) {
       throw ValidationException('Saved swipe no longer exists.', code: 'SWIPE_NOT_FOUND');

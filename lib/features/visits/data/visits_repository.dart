@@ -74,11 +74,9 @@ class VisitsRepository {
   }) async {
     PendingAction action;
     try {
-      final existing = await _queue.list(scope: scope);
+      final existing = await _queue.list(scope: scope, unfinished: true);
       for (final item in existing) {
-        if (item.kind == 'visit' &&
-            item.payload['property_id'] == propertyId &&
-            item.status != PendingActionStatus.confirmed) {
+        if (item.kind == 'visit' && item.payload['property_id'] == propertyId) {
           return VisitUnresolved(item);
         }
       }
