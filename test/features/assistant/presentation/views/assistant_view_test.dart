@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ghar360/core/design/app_design_extensions.dart';
 import 'package:ghar360/core/design/paper/knife_icons.dart';
 import 'package:ghar360/core/design/paper/paper_scene_data.dart';
 import 'package:ghar360/core/widgets/paper/scene_header_sliver.dart';
@@ -97,9 +98,17 @@ void main() {
     uninstallFakeWebViewPlatform();
     harness.dispose();
   });
-  Future<void> pumpView(WidgetTester tester) async {
+  Future<void> pumpView(
+    WidgetTester tester, {
+    bool isWeb = false,
+    Locale locale = const Locale('en', 'US'),
+  }) async {
     await tester.pumpProviderApp(
-      UncontrolledProviderScope(container: harness.container, child: const AssistantView()),
+      UncontrolledProviderScope(
+        container: harness.container,
+        child: AssistantView(isWeb: isWeb),
+      ),
+      locale: locale,
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -194,6 +203,24 @@ void main() {
 
       expect(find.byType(ChatMessageBubble), findsOneWidget);
     });
+
+    for (final (locale, note) in [
+      (const Locale('en', 'US'), 'Open the mobile app to see this'),
+      (const Locale('hi', 'IN'), 'इसे देखने के लिए मोबाइल ऐप खोलें'),
+    ]) {
+      testWidgets('on web a widget reply is a quiet note, not an error: $locale', (tester) async {
+        controller.seed(
+          controller.snapshot.copyWith(messages: [_assistantMessage(), _widgetMessage()]),
+        );
+        await pumpView(tester, isWeb: true, locale: locale);
+
+        final line = find.text(note);
+        final design = tester.element(line).design;
+        expect(tester.widget<Text>(line).style?.color, design.textSecondary);
+        expect(find.byType(ChatWidgetBubble), findsNothing);
+        expect(findKnife(KnifeIcon.alert), findsNothing);
+      });
+    }
 
     testWidgets('renders widget message as ChatWidgetBubble', (tester) async {
       controller.seed(controller.snapshot.copyWith(messages: [_widgetMessage()]));

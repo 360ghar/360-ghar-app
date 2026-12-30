@@ -33,8 +33,11 @@ typedef _Conversation = NotifierProvider<AssistantController, AssistantState>;
 const _pageTrigger = 400.0;
 
 class AssistantView extends ConsumerStatefulWidget {
-  const AssistantView({super.key, this.conversationId});
+  const AssistantView({super.key, this.conversationId, this.isWeb = kIsWeb});
   final int? conversationId;
+
+  /// Set only by tests.
+  final bool isWeb;
   @override
   ConsumerState<AssistantView> createState() => _AssistantViewState();
 }
@@ -161,7 +164,11 @@ class _AssistantViewState extends ConsumerState<AssistantView> with WidgetsBindi
               children: [
                 // Keyed: each conversation opens at its newest message.
                 Expanded(
-                  child: _MessagePane(key: ValueKey(_conversationId), provider: provider),
+                  child: _MessagePane(
+                    key: ValueKey(_conversationId),
+                    provider: provider,
+                    isWeb: widget.isWeb,
+                  ),
                 ),
                 ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.35),
@@ -268,8 +275,9 @@ class _KiteSkyPageState extends State<_KiteSkyPage> {
 
 /// The conversation, newest at the bottom. Older pages load near the top.
 class _MessagePane extends ConsumerStatefulWidget {
-  const _MessagePane({super.key, required this.provider});
+  const _MessagePane({super.key, required this.provider, required this.isWeb});
   final _Conversation provider;
+  final bool isWeb;
   @override
   ConsumerState<_MessagePane> createState() => _MessagePaneState();
 }
@@ -377,11 +385,14 @@ class _MessagePaneState extends ConsumerState<_MessagePane> {
           case ChatRole.widget:
             // The web build's WebView runs no scripts, so a widget cannot load
             // there. The reply text still answers.
-            if (kIsWeb) {
+            if (widget.isWeb) {
               return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: ErrorStates.inlineError(
-                  message: context.l10n.text('assistant_widget_unavailable'),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Text(
+                  l10n.text('assistant_widget_web'),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(color: context.design.textSecondary),
                 ),
               );
             }
