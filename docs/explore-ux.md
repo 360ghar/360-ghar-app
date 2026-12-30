@@ -69,6 +69,7 @@ A marker is a small price slip (`PropertyMarkerChip`): `CutBorder(seed: 'marker'
 
 - Liked and Passed are two tabs in `SegmentedControl`. A pale slip slides under the selected tab. The count shows as text after the label.
 - The list is flat: `PropertyListCard(row: true)` rows with the photo beside the words, 4 px apart. There is no grid.
+- The place selector and the filter icon sit in the header's bar, as on Discover and Explore. The search field is the only control above the rows.
 - Empty Liked uses the `liked` scene; empty Passed uses the `passed` scene. Each has one action, Go to Discover.
 - A search with no match shows `ErrorStates.searchEmpty` with Clear Search.
 - A failed first load shows `ErrorStates.genericError(seed: 'saved')`.

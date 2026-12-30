@@ -184,7 +184,13 @@ class _SavedListState extends ConsumerState<_SavedList> {
     // Provider guards stop concurrent requests and failed-page retry storms.
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadMore());
 
-    final actions = [
+    // The place and the filter share the header's bar. The place leaves 120 px
+    // for the title, which moves up beside it as the list scrolls.
+    List<Widget> actions(double width) => [
+      ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: width - 4 - (saveFailed ? 96 : 48) - 120),
+        child: const LocationSelector(pageType: PageType.likes),
+      ),
       if (saveFailed)
         IconButton(
           key: const ValueKey('qa.topbar.filters.retry'),
@@ -215,15 +221,6 @@ class _SavedListState extends ConsumerState<_SavedList> {
       const SliverPadding(
         padding: EdgeInsets.fromLTRB(16, 6, 16, 0),
         sliver: SliverToBoxAdapter(child: _SearchSlip()),
-      ),
-      const SliverPadding(
-        padding: EdgeInsets.fromLTRB(8, 4, 8, 0),
-        sliver: SliverToBoxAdapter(
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: LocationSelector(pageType: PageType.likes),
-          ),
-        ),
       ),
       if (rows > 0 && locationBusy)
         const SliverToBoxAdapter(
@@ -267,7 +264,7 @@ class _SavedListState extends ConsumerState<_SavedList> {
                 title: l10n.text('saved'),
                 qaId: 'qa.likes.title',
                 scene: PaperSceneSpec.saved(litCount: math.max(0, liked.rows)),
-                actions: actions,
+                actions: actions(constraints.maxWidth),
                 tabs: FolderTabs(
                   labels: [
                     label('liked', shown.$1, liked.more),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -6,6 +7,7 @@ import 'package:ghar360/core/data/models/likes_segment.dart';
 import 'package:ghar360/core/data/models/property_model.dart';
 import 'package:ghar360/core/providers/network_providers.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
+import 'package:ghar360/core/widgets/common/location_selector.dart';
 import 'package:ghar360/core/widgets/common/property_list_card.dart';
 import 'package:ghar360/core/widgets/paper/paper_vignette.dart';
 import 'package:ghar360/core/widgets/paper/scene_header_sliver.dart';
@@ -13,6 +15,7 @@ import 'package:ghar360/features/likes/presentation/controllers/likes_controller
 import 'package:ghar360/features/likes/presentation/views/likes_view.dart';
 import 'package:ghar360/features/properties/application/property_queries.dart';
 import 'package:ghar360/features/properties/application/swipe_history.dart';
+import '../../../../helpers/load_app_fonts.dart';
 import '../../../../helpers/property_query_test_support.dart';
 import '../../../../helpers/property_screen_harness.dart';
 
@@ -216,6 +219,44 @@ void main() {
       });
     }
   }
+  group('header bar', () {
+    // The title's real width needs the app's fonts.
+    setUpAll(loadAppFonts);
+    for (final (locale, scale, width) in [
+      (const Locale('en', 'US'), 1.0, 390.0),
+      (const Locale('hi', 'IN'), 2.0, 320.0),
+    ]) {
+      testWidgets('the place shares the header bar and never meets the title: $locale', (
+        tester,
+      ) async {
+        final h = await setup(
+          tester,
+          liked: content(List.generate(12, (i) => i + 1)),
+          size: Size(width, 844),
+          scale: scale,
+          locale: locale,
+        );
+        final place = find.byType(LocationSelector);
+        final filter = find.byKey(const ValueKey('qa.topbar.filter.likes'));
+        expect(tester.getCenter(place).dy, tester.getCenter(filter).dy);
+        expect(tester.getRect(place).right, lessThanOrEqualTo(tester.getRect(filter).left));
+        // Collapsed, the title sits in the same bar.
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+        await tester.pumpAndSettle();
+        final title = find.descendant(
+          of: find.bySemanticsIdentifier('qa.likes.title'),
+          matching: find.byType(RichText),
+        );
+        final words = tester.renderObject<RenderParagraph>(title);
+        expect(
+          tester.getRect(title).left + words.getMaxIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(tester.getRect(place).left),
+        );
+        expect(tester.takeException(), isNull);
+        await h.close(tester);
+      });
+    }
+  });
   for (final liked in [true, false]) {
     final name = liked ? 'liked' : 'passed';
     testWidgets('empty $name shows its own scene and one action to Discover', (tester) async {
