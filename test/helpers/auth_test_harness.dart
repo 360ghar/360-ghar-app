@@ -78,7 +78,7 @@ class AuthHarness {
     currentUser = initialUser;
     sqfliteFfiInit();
     database = await AppDatabase.open(
-      factory: databaseFactoryFfi,
+      factory: databaseFactoryFfiNoIsolate,
       databasePath: inMemoryDatabasePath,
       legacyReader: () async => {},
     );
