@@ -168,7 +168,7 @@ it is allowed.
 
 ## Backend endpoints the app does not call
 
-`POST /leads`, `/swipes/undo`, `/swipes/batch-remove`, `/swipes/stats`,
+`POST /leads`, `/swipes/batch-remove`,
 `/properties/recommendations`, `/visits/{id}`, `/visits/upcoming`, `/visits/past`, `/upload`,
 `/notifications/me`, `/users/me/auth-state`, `POST /versions/check`, `/auth/delete-account`.
 The app deletes an account with `DELETE /users/me`.

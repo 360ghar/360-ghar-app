@@ -144,14 +144,6 @@
       "422"
     ]
   },
-  "DELETE /api/v1/swipes/undo": {
-    "body": null,
-    "query": {},
-    "responses": [
-      "204",
-      "422"
-    ]
-  },
   "DELETE /api/v1/tours/{tour_id}": {
     "body": null,
     "query": {},
@@ -173,15 +165,6 @@
     "query": {},
     "responses": [
       "204",
-      "422"
-    ]
-  },
-  "DELETE /api/v1/tours/{tour_id}/worlds/{world_id}": {
-    "body": null,
-    "query": {},
-    "responses": [
-      "204",
-      "404",
       "422"
     ]
   },
@@ -423,41 +406,9 @@
       "422"
     ]
   },
-  "GET /api/v1/agents/available": {
-    "body": null,
-    "query": {
-      "agent_type": {},
-      "cursor": {},
-      "include_total": {},
-      "limit": {
-        "maximum": 100,
-        "minimum": 1
-      },
-      "specialization": {}
-    },
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
   "GET /api/v1/agents/me": {
     "body": null,
     "query": {},
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
-  "GET /api/v1/agents/specializations/{specialization}": {
-    "body": null,
-    "query": {
-      "cursor": {},
-      "include_total": {},
-      "limit": {
-        "maximum": 100,
-        "minimum": 1
-      }
-    },
     "responses": [
       "200",
       "422"
@@ -486,21 +437,6 @@
       "422"
     ]
   },
-  "GET /api/v1/agents/types/{agent_type}": {
-    "body": null,
-    "query": {
-      "cursor": {},
-      "include_total": {},
-      "limit": {
-        "maximum": 100,
-        "minimum": 1
-      }
-    },
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
   "GET /api/v1/agents/{agent_id}": {
     "body": null,
     "query": {},
@@ -510,29 +446,6 @@
     ]
   },
   "GET /api/v1/agents/{agent_id}/stats": {
-    "body": null,
-    "query": {},
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
-  "GET /api/v1/agents/{agent_id}/visits": {
-    "body": null,
-    "query": {
-      "cursor": {},
-      "include_total": {},
-      "limit": {
-        "maximum": 100,
-        "minimum": 1
-      }
-    },
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
-  "GET /api/v1/ai/credits": {
     "body": null,
     "query": {},
     "responses": [
@@ -706,54 +619,9 @@
       "422"
     ]
   },
-  "GET /api/v1/bookings/past": {
-    "body": null,
-    "query": {
-      "cursor": {},
-      "include_total": {},
-      "limit": {
-        "maximum": 100,
-        "minimum": 1
-      }
-    },
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
-  "GET /api/v1/bookings/upcoming": {
-    "body": null,
-    "query": {
-      "cursor": {},
-      "include_total": {},
-      "limit": {
-        "maximum": 100,
-        "minimum": 1
-      }
-    },
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
   "GET /api/v1/bookings/{booking_id}": {
     "body": null,
     "query": {},
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
-  "GET /api/v1/bookings/{booking_id}/messages": {
-    "body": null,
-    "query": {
-      "cursor": {},
-      "include_total": {},
-      "limit": {
-        "maximum": 100,
-        "minimum": 1
-      }
-    },
     "responses": [
       "200",
       "422"
@@ -1169,15 +1037,6 @@
       "503"
     ]
   },
-  "GET /api/v1/data-hub/developers/{slug}/score": {
-    "body": null,
-    "query": {},
-    "responses": [
-      "200",
-      "422",
-      "503"
-    ]
-  },
   "GET /api/v1/data-hub/gazette": {
     "body": null,
     "query": {
@@ -1295,42 +1154,6 @@
     ]
   },
   "GET /api/v1/data-hub/projects/{slug}": {
-    "body": null,
-    "query": {},
-    "responses": [
-      "200",
-      "422",
-      "503"
-    ]
-  },
-  "GET /api/v1/data-hub/projects/{slug}/documents": {
-    "body": null,
-    "query": {},
-    "responses": [
-      "200",
-      "422",
-      "503"
-    ]
-  },
-  "GET /api/v1/data-hub/projects/{slug}/faq": {
-    "body": null,
-    "query": {},
-    "responses": [
-      "200",
-      "422",
-      "503"
-    ]
-  },
-  "GET /api/v1/data-hub/projects/{slug}/nearby": {
-    "body": null,
-    "query": {},
-    "responses": [
-      "200",
-      "422",
-      "503"
-    ]
-  },
-  "GET /api/v1/data-hub/projects/{slug}/price-history": {
     "body": null,
     "query": {},
     "responses": [
@@ -1928,14 +1751,6 @@
       "422"
     ]
   },
-  "GET /api/v1/pm/documents/{document_id}/download": {
-    "body": null,
-    "query": {},
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
   "GET /api/v1/pm/expenses": {
     "body": null,
     "query": {
@@ -2170,32 +1985,6 @@
         "maximum": 100,
         "minimum": 1
       },
-      "owner_id": {}
-    },
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
-  "GET /api/v1/pm/tenants": {
-    "body": null,
-    "query": {
-      "cursor": {},
-      "include_total": {},
-      "limit": {
-        "maximum": 100,
-        "minimum": 1
-      },
-      "owner_id": {}
-    },
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
-  "GET /api/v1/pm/tenants/{tenant_user_id}": {
-    "body": null,
-    "query": {
       "owner_id": {}
     },
     "responses": [
@@ -2476,115 +2265,6 @@
       "422"
     ]
   },
-  "GET /api/v1/properties/semantic-search": {
-    "body": null,
-    "query": {
-      "age_max": {
-        "maximum": 500,
-        "minimum": 0
-      },
-      "amenities": {},
-      "area_max": {
-        "maximum": 1000000,
-        "minimum": 0
-      },
-      "area_min": {
-        "maximum": 1000000,
-        "minimum": 0
-      },
-      "available_from": {},
-      "bathrooms_max": {
-        "maximum": 50,
-        "minimum": 0
-      },
-      "bathrooms_min": {
-        "maximum": 50,
-        "minimum": 0
-      },
-      "bedrooms_max": {
-        "maximum": 50,
-        "minimum": 0
-      },
-      "bedrooms_min": {
-        "maximum": 50,
-        "minimum": 0
-      },
-      "check_in": {},
-      "check_out": {},
-      "city": {},
-      "cursor": {},
-      "exclude_swiped": {},
-      "features": {},
-      "floor_number_max": {
-        "maximum": 200,
-        "minimum": -5
-      },
-      "floor_number_min": {
-        "maximum": 200,
-        "minimum": -5
-      },
-      "furnishing": {},
-      "gender_preference": {},
-      "guests": {
-        "maximum": 20,
-        "minimum": 1
-      },
-      "has_lift": {},
-      "ids": {},
-      "include_total": {},
-      "kitchen_type": {},
-      "lat": {
-        "maximum": 90,
-        "minimum": -90
-      },
-      "limit": {
-        "maximum": 100,
-        "minimum": 1
-      },
-      "lng": {
-        "maximum": 180,
-        "minimum": -180
-      },
-      "locality": {},
-      "move_in": {},
-      "parking_spaces_min": {
-        "maximum": 100,
-        "minimum": 0
-      },
-      "pincode": {},
-      "price_max": {
-        "maximum": 9999999999.99,
-        "minimum": 0
-      },
-      "price_min": {
-        "maximum": 9999999999.99,
-        "minimum": 0
-      },
-      "property_type": {},
-      "purpose": {},
-      "q": {},
-      "radius": {
-        "maximum": 100,
-        "minimum": 1
-      },
-      "semantic_search": {},
-      "sharing_type": {},
-      "society_type": {},
-      "society_vibe_tags": {},
-      "sort_by": {},
-      "status": {},
-      "sub_locality": {},
-      "ventilation_type": {},
-      "windows_min": {
-        "maximum": 100,
-        "minimum": 0
-      }
-    },
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
   "GET /api/v1/properties/{property_id}": {
     "body": null,
     "query": {},
@@ -2606,21 +2286,6 @@
   "GET /api/v1/public/tours/{tour_id}/media/{generation}/{resource}": {
     "body": null,
     "query": {},
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
-  "GET /api/v1/public/tours/{tour_id}/scenes": {
-    "body": null,
-    "query": {
-      "cursor": {},
-      "include_total": {},
-      "limit": {
-        "maximum": 100,
-        "minimum": 1
-      }
-    },
     "responses": [
       "200",
       "422"
@@ -2746,14 +2411,6 @@
         "minimum": 0
       }
     },
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
-  "GET /api/v1/swipes/stats": {
-    "body": null,
-    "query": {},
     "responses": [
       "200",
       "422"
@@ -3018,14 +2675,6 @@
       "422"
     ]
   },
-  "GET /api/v1/vastu/health": {
-    "body": null,
-    "query": {},
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
   "GET /api/v1/versions": {
     "body": null,
     "query": {
@@ -3224,14 +2873,6 @@
       "422"
     ]
   },
-  "PATCH /api/v1/pm/assignments/{owner_user_id}": {
-    "body": "OwnerRMAssignmentUpdate",
-    "query": {},
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
   "PATCH /api/v1/pm/documents/{document_id}": {
     "body": "DocumentUpdate",
     "query": {},
@@ -3365,16 +3006,6 @@
       "422"
     ]
   },
-  "POST /api/v1/agents/assign": {
-    "body": null,
-    "query": {
-      "agent_id": {}
-    },
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
   "POST /api/v1/ai/jobs/{job_id}/cancel": {
     "body": null,
     "query": {},
@@ -3407,16 +3038,6 @@
       "200",
       "402",
       "409",
-      "422",
-      "429"
-    ]
-  },
-  "POST /api/v1/ai/tours/generate": {
-    "body": null,
-    "query": {},
-    "responses": [
-      "200",
-      "402",
       "422",
       "429"
     ]
@@ -3582,14 +3203,6 @@
       "422"
     ]
   },
-  "POST /api/v1/bookings/{booking_id}/messages": {
-    "body": "BookingMessageCreate",
-    "query": {},
-    "responses": [
-      "201",
-      "422"
-    ]
-  },
   "POST /api/v1/bugs": {
     "body": "BugReportCreate",
     "query": {},
@@ -3711,14 +3324,6 @@
       "422"
     ]
   },
-  "POST /api/v1/data-hub/neighbourhood/{listing_id}/refresh": {
-    "body": null,
-    "query": {},
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
   "POST /api/v1/data-hub/watchlist": {
     "body": "WatchlistItemCreate",
     "query": {},
@@ -3802,14 +3407,6 @@
     ]
   },
   "POST /api/v1/flatmates/maintenance/pause-stale-listings": {
-    "body": null,
-    "query": {},
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
-  "POST /api/v1/flatmates/moderation/prescreen/{listing_id}": {
     "body": null,
     "query": {},
     "responses": [
@@ -3929,15 +3526,6 @@
       "422"
     ]
   },
-  "POST /api/v1/notifications/send/topic": {
-    "body": "SendToTopic",
-    "query": {},
-    "responses": [
-      "200",
-      "409",
-      "422"
-    ]
-  },
   "POST /api/v1/notifications/send/typed/user": {
     "body": "TypedUserNotification",
     "query": {},
@@ -3978,14 +3566,6 @@
       "422"
     ]
   },
-  "POST /api/v1/pm/assignments": {
-    "body": "OwnerRMAssignmentCreate",
-    "query": {},
-    "responses": [
-      "201",
-      "422"
-    ]
-  },
   "POST /api/v1/pm/documents/upload": {
     "body": null,
     "query": {},
@@ -4023,6 +3603,14 @@
     "query": {},
     "responses": [
       "201",
+      "422"
+    ]
+  },
+  "POST /api/v1/pm/leases/{lease_id}/activate": {
+    "body": null,
+    "query": {},
+    "responses": [
+      "200",
       "422"
     ]
   },
@@ -4225,14 +3813,6 @@
       "422"
     ]
   },
-  "POST /api/v1/tours/{tour_id}/floor-plans/{floor_plan_id}/analyze": {
-    "body": null,
-    "query": {},
-    "responses": [
-      "202",
-      "422"
-    ]
-  },
   "POST /api/v1/tours/{tour_id}/plan-model/confirm": {
     "body": null,
     "query": {
@@ -4279,18 +3859,6 @@
     "responses": [
       "201",
       "422"
-    ]
-  },
-  "POST /api/v1/tours/{tour_id}/scenes/from-upload": {
-    "body": "SceneFromUpload",
-    "query": {},
-    "responses": [
-      "202",
-      "404",
-      "409",
-      "422",
-      "429",
-      "503"
     ]
   },
   "POST /api/v1/tours/{tour_id}/scenes/from-uploads": {
@@ -4745,14 +4313,6 @@
       "422"
     ]
   },
-  "PUT /api/v1/tours/{tour_id}/floor-plans/{floor_plan_id}/markers": {
-    "body": "",
-    "query": {},
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
   "PUT /api/v1/tours/{tour_id}/plan-model": {
     "body": "PlanModelPut",
     "query": {},
@@ -4810,24 +4370,8 @@
       "422"
     ]
   },
-  "PUT /api/v1/users/notifications": {
-    "body": "NotificationSettingsWrite",
-    "query": {},
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
   "PUT /api/v1/users/preferences": {
     "body": "UserPreferencesPatch",
-    "query": {},
-    "responses": [
-      "200",
-      "422"
-    ]
-  },
-  "PUT /api/v1/users/privacy": {
-    "body": "PrivacySettingsPatch",
     "query": {},
     "responses": [
       "200",
