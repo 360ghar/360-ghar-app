@@ -251,21 +251,9 @@ class AssistantController extends Notifier<AssistantState> {
       final page = await _repository.getMessagesPage(id);
       if (!_current(generation)) return;
       _olderCursors.clear();
-      final messages = page.items;
-      // The local interrupted reply stays visible when the server has not saved it. Older
-      // stored messages go: their page is asked for again through the new cursor.
-      final local = _pendingPrompt == null ? const <ChatMessageModel>[] : state.messages;
-      final missing = local.where(
-        (localMessage) =>
-            localMessage.id.startsWith('local_') &&
-            !messages.any(
-              (serverMessage) =>
-                  serverMessage.role == localMessage.role &&
-                  serverMessage.content == localMessage.content,
-            ),
-      );
+      // Older stored messages go: their page is asked for again through the new cursor.
       state = state.copyWith(
-        messages: [...messages, ...missing],
+        messages: _pendingPrompt == null ? page.items : _withUnsaved(page.items),
         loadStatus: ConversationLoadStatus.ready,
         olderCursor: page.nextPageCursor(),
       );
@@ -274,6 +262,49 @@ class AssistantController extends Notifier<AssistantState> {
       DebugLogger.warning('Assistant messages failed.', error.runtimeType, stack);
       state = state.copyWith(loadStatus: ConversationLoadStatus.failed, loadError: error);
     }
+  }
+
+  /// The [stored] page plus the local rows the server has not saved.
+  ///
+  /// The server saves a question before the first piece of its reply. So every reply that
+  /// arrived has a stored question; the two are paired from the newest back, as a question can
+  /// be asked twice. Once a stored answer follows that question, only the stored one shows.
+  List<ChatMessageModel> _withUnsaved(List<ChatMessageModel> stored) {
+    final merged = [...stored];
+    final unsent = <ChatMessageModel>[];
+    var reply = <ChatMessageModel>[];
+    var end = stored.length;
+    for (final message in state.messages.reversed) {
+      final isLocal = message.id.startsWith('local_');
+      if (message.role != ChatRole.user) {
+        final arrived = message.content.isNotEmpty || message.role == ChatRole.widget;
+        if (isLocal && arrived) reply.insert(0, message);
+        continue;
+      }
+      bool isQuestion(ChatMessageModel row) => isLocal
+          ? row.role == ChatRole.user && row.content == message.content
+          : row.id == message.id;
+      if (reply.isEmpty) {
+        if (isLocal && !stored.any(isQuestion)) unsent.insert(0, message);
+        continue;
+      }
+      final at = stored.lastIndexWhere(isQuestion, end - 1);
+      if (at < 0) {
+        unsent.insertAll(0, [if (isLocal) message, ...reply]);
+      } else {
+        end = at;
+        final answer = stored.skip(at + 1).takeWhile((row) => row.role != ChatRole.user);
+        // A failed reply can be stored as its widgets with an empty text.
+        if (answer.every((row) => row.content.isEmpty)) {
+          merged.insertAll(
+            at + 1 + answer.length,
+            reply.where((row) => answer.isEmpty || row.role != ChatRole.widget),
+          );
+        }
+      }
+      reply = [];
+    }
+    return [...merged, ...unsent];
   }
 
   /// Prepends the page before the first message shown. The list is reversed, so
@@ -320,7 +351,13 @@ class AssistantController extends Notifier<AssistantState> {
   }
 
   Map<String, Object?> _snapshot() {
+    // Only the reply to the kept question: an earlier reply must not come back under it.
+    final question = state.messages.lastIndexWhere(
+      (message) => message.role == ChatRole.user && message.content == _pendingPrompt,
+    );
     final partial = state.messages
+        .skip(question + 1)
+        .takeWhile((message) => message.role != ChatRole.user)
         .where((message) => message.role == ChatRole.assistant)
         .lastOrNull;
     return {

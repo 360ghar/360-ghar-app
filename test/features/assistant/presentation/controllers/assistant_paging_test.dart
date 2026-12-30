@@ -27,6 +27,9 @@ ChatMessageModel _message(int id) => ChatMessageModel(
   timestamp: DateTime.utc(2024, 1, 1, 0, 0, id),
 );
 
+ChatMessageModel _row(int id, ChatRole role, String content) =>
+    ChatMessageModel(id: '$id', role: role, content: content, timestamp: DateTime.utc(2024));
+
 ConversationModel _conversation(int id) => ConversationModel(
   id: id,
   title: 'Chat $id',
@@ -180,6 +183,136 @@ void main() {
         }
         harness.dispose();
       }, count: 60);
+    });
+
+    test('reopening shows the stored reply instead of the part that arrived', () async {
+      final stored = [_message(1), _message(2)];
+      when(
+        () => harness.repository.getMessagesPage(3),
+      ).thenAnswer((_) async => MessagesPage(items: [...stored], hasMore: false));
+      when(
+        () => harness.repository.streamChat(message: 'Find a flat', conversationId: 3),
+      ).thenAnswer((_) => Stream.value(const TextChunkFrame('Here are')));
+      final controller = harness.conversation(3);
+      await controller.loadMessages();
+      controller.sendMessage('Find a flat');
+      await pumpEventQueue();
+      expect(controller.snapshot.streamStatus, AssistantStreamStatus.interrupted);
+
+      stored
+        ..add(_row(3, ChatRole.user, 'Find a flat'))
+        ..add(_row(4, ChatRole.assistant, 'Here are three flats.'));
+      harness.container.invalidate(assistantControllerProvider(3));
+      final reopened = harness.conversation(3);
+      await reopened.initialize();
+
+      expect(reopened.snapshot.messages.map((m) => m.content), [
+        'm1',
+        'm2',
+        'Find a flat',
+        'Here are three flats.',
+      ]);
+    });
+
+    test('each reply shows once: the stored one, or the part that arrived until then', () async {
+      await forSeededCases((random) async {
+        final harness = AssistantTestHarness();
+        final server = <ChatMessageModel>[];
+        void store(ChatRole role, String content) =>
+            server.add(_row(server.length + 1, role, content));
+
+        // The backend saves the question before the first frame, and the reply after the last
+        // one or when it sees that the reader left. A failed reply is never saved.
+        ({String text, bool widget})? late;
+        void saveReply() {
+          final reply = late;
+          late = null;
+          if (reply == null) return;
+          if (reply.widget) store(ChatRole.widget, '');
+          store(ChatRole.assistant, reply.text);
+        }
+
+        when(
+          () => harness.repository.getMessagesPage(3),
+        ).thenAnswer((_) async => MessagesPage(items: [...server], hasMore: false));
+        // What the phone alone holds: the part that arrived and the id of its question.
+        final parts = <String, String>{};
+        ({String part, String question})? last;
+        var frames = const Stream<AssistantFrame>.empty();
+        when(
+          () => harness.repository.streamChat(message: any(named: 'message'), conversationId: 3),
+        ).thenAnswer((_) => frames);
+
+        var controller = harness.conversation(3);
+        await controller.initialize();
+        for (var step = 0; step < 12; step++) {
+          switch (random.nextInt(4)) {
+            case 0:
+              saveReply();
+            case 1:
+              harness.container.invalidate(assistantControllerProvider(3));
+              controller = harness.conversation(3);
+              await controller.initialize();
+              // Only the last question is kept across a restart.
+              parts.clear();
+              if (last != null) parts[last.part] = last.question;
+            default:
+              saveReply();
+              final prompt = ['Yes', 'More'][random.nextInt(2)];
+              final part = 'r$step.';
+              final ending = random.nextInt(4);
+              last = null;
+              if (ending == 0) {
+                frames = Stream.error(NetworkException('offline'));
+              } else {
+                store(ChatRole.user, prompt);
+                final widget = random.nextBool();
+                frames = Stream.fromIterable([
+                  TextChunkFrame(part),
+                  if (widget) const WidgetFrame(widgetName: 'property-list', structuredContent: {}),
+                  if (ending == 1) DoneFrame('$part done'),
+                  if (ending == 2)
+                    const ErrorFrame(code: AssistantErrorCode.agentError, message: 'private'),
+                ]);
+                if (ending == 2) {
+                  if (widget) late = (text: '', widget: true);
+                } else {
+                  late = (text: '$part done', widget: widget);
+                }
+                if (ending == 1) {
+                  saveReply();
+                  parts.clear();
+                } else {
+                  last = (part: part, question: server.last.id);
+                  parts[part] = last.question;
+                }
+              }
+              controller.sendMessage(prompt);
+              await pumpEventQueue();
+              // Several questions can wait for one refresh.
+              if (random.nextBool()) continue;
+          }
+          await controller.loadMessages();
+
+          final shown = controller.snapshot.messages;
+          expect([
+            for (final m in shown)
+              if (int.tryParse(m.id) != null) m.id,
+          ], server.map((m) => m.id));
+          for (final m in server.where((m) => m.content.startsWith('r'))) {
+            final part = m.content.split(' ').first;
+            parts.remove(part);
+            expect(shown.where((s) => s.content.startsWith(part)).map((s) => s.id), [m.id]);
+          }
+          for (final MapEntry(key: part, value: question) in parts.entries) {
+            final at = shown.indexWhere((m) => m.content == part);
+            expect(at, isNot(-1), reason: 'the part that arrived is lost');
+            expect(shown.where((m) => m.content == part), hasLength(1));
+            expect(shown.take(at).lastWhere((m) => m.role == ChatRole.user).id, question);
+          }
+        }
+        harness.dispose();
+      }, count: 100);
     });
 
     test('a refresh blocks older requests until the new cursor is known', () async {
