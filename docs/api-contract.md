@@ -165,6 +165,8 @@ Other valid tour URLs (http or https), including
 `tours.360ghar.com`, load directly as the top-level document, so the media pause script reaches
 their audio and video. `tours.360ghar.com` is on `TourUrl.embedHostAllowlist`, so navigation to
 it is allowed.
+On the web build the WebView is itself an iframe with no scripts or load events, so every tour
+loads straight into it and the assistant's widgets show one "Widget unavailable" line.
 
 ## Backend endpoints the app does not call
 

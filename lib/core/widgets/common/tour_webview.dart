@@ -117,30 +117,13 @@ class _TourWebViewState extends State<TourWebView> with WidgetsBindingObserver {
     if (!TickerMode.valuesOf(context).enabled) _pauseMedia();
   }
 
-  void _pauseMedia() {
-    final controller = _controller;
-    if (controller == null) return;
-    unawaited(
-      controller
-          .runJavaScript(
-            "document.querySelectorAll('video,audio').forEach(function(media){media.pause();});",
-          )
-          .catchError((Object error) {
-            DebugLogger.warning('Tour pause failed: ${error.runtimeType}');
-          }),
-    );
-  }
+  void _pauseMedia() => _runScript(
+    "document.querySelectorAll('video,audio').forEach(function(media){media.pause();});",
+  );
 
   void _stopController() {
     _pauseMedia();
-    final controller = _controller;
-    if (controller != null) {
-      unawaited(
-        controller.runJavaScript('window.stop();').catchError((Object error) {
-          DebugLogger.warning('Tour stop failed: ${error.runtimeType}');
-        }),
-      );
-    }
+    _runScript('window.stop();');
   }
 
   void _startLoadTimeout() {
@@ -201,7 +184,8 @@ class _TourWebViewState extends State<TourWebView> with WidgetsBindingObserver {
 
   void _runScript(String script) {
     final controller = _controller;
-    if (controller == null) return;
+    // The web build's WebView runs no scripts.
+    if (controller == null || kIsWeb) return;
     unawaited(
       controller.runJavaScript(script).catchError((Object error) {
         DebugLogger.warning('Tour script failed: ${error.runtimeType}');
@@ -275,6 +259,17 @@ class _TourWebViewState extends State<TourWebView> with WidgetsBindingObserver {
       _usesEmbedWrapper = useEmbed;
       final bg = widget.backgroundColor ?? const Color(0x00000000);
       final controller = WebViewHelper.createBaseController();
+      if (kIsWeb) {
+        // The web build's WebView is a plain iframe. It has no settings,
+        // scripts or load events, so the tour page shows its own progress.
+        unawaited(controller.loadRequest(Uri.parse(validated)));
+        _controller = controller;
+        _hasError = false;
+        _isLoading = false;
+        widget.onLoadingChanged?.call(false);
+        return;
+      }
+
       final delegate = NavigationDelegate(
         onNavigationRequest: (request) {
           if (!active()) return NavigationDecision.prevent;

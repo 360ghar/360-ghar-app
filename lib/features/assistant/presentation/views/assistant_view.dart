@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -374,6 +375,16 @@ class _MessagePaneState extends ConsumerState<_MessagePane> {
             }
             return ChatMessageBubble(key: ValueKey(message.id), message: message);
           case ChatRole.widget:
+            // The web build's WebView runs no scripts, so a widget cannot load
+            // there. The reply text still answers.
+            if (kIsWeb) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: ErrorStates.inlineError(
+                  message: context.l10n.text('assistant_widget_unavailable'),
+                ),
+              );
+            }
             return ChatWidgetBubble(
               key: ValueKey(message.id),
               message: message,
