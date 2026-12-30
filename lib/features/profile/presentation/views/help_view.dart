@@ -118,6 +118,7 @@ class HelpView extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       titleAlignment: ListTileTitleAlignment.top,
+      minTileHeight: 0,
       leading: PaperIcon(icon, color: design.accent, size: 22),
       title: Text(title),
       subtitle: Text(description),

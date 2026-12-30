@@ -5,6 +5,7 @@ import 'package:ghar360/core/controllers/auth_controller.dart';
 import 'package:ghar360/core/data/models/auth_status.dart';
 import 'package:ghar360/core/design/paper/knife_icons.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
+import 'package:ghar360/core/widgets/paper/paper_icon.dart';
 import 'package:ghar360/features/profile/presentation/views/privacy_view.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
@@ -47,6 +48,21 @@ void main() {
     await tester.enterText(fields.at(1), newPassword);
     await tester.enterText(fields.at(2), newPassword);
   }
+
+  testWidgets('the icon and the chevron are level with the title', (tester) async {
+    await pumpPrivacyView(tester);
+    final row = find.byKey(const ValueKey('qa.profile.privacy.change_password')).last;
+    final title = find.descendant(of: row, matching: find.byType(Text)).first;
+    for (final icon in tester.widgetList(
+      find.descendant(of: row, matching: find.byType(PaperIcon)),
+    )) {
+      expect(
+        tester.getCenter(find.byWidget(icon)).dy,
+        moreOrLessEquals(tester.getCenter(title).dy, epsilon: 2),
+      );
+    }
+    expect(tester.getSize(row).height, greaterThanOrEqualTo(60));
+  });
 
   testWidgets('verifies the current password before updating to a new password', (tester) async {
     when(

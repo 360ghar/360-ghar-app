@@ -398,6 +398,7 @@ class _MenuGroup extends StatelessWidget {
                       // Icon and chevron sit level with the title line, also when
                       // large text wraps the row.
                       titleAlignment: ListTileTitleAlignment.top,
+                      minTileHeight: 0,
                       leading: PaperIcon(item.icon, color: design.accent, size: 22),
                       title: Text(context.l10n.text(item.titleKey)),
                       subtitle: Text(context.l10n.text(item.subtitleKey)),

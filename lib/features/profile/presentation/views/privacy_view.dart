@@ -62,6 +62,7 @@ class PrivacyView extends StatelessWidget {
       key: key,
       contentPadding: EdgeInsets.zero,
       titleAlignment: ListTileTitleAlignment.top,
+      minTileHeight: 0,
       leading: PaperIcon(icon, color: design.accent, size: 22),
       title: Text(l.text(titleKey)),
       subtitle: Text(l.text(subtitleKey)),
@@ -314,7 +315,7 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
             onPressed: state.loading ? null : () => Navigator.of(context).pop(),
             child: Text(l.text('cancel')),
           ),
-          TextButton(
+          FilledButton(
             onPressed: state.loading ? null : _submit,
             child: Stack(
               alignment: Alignment.center,
