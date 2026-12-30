@@ -30,6 +30,20 @@ void main() {
       h.close();
     }
   });
+  testWidgets('the terms line opens the terms', (tester) async {
+    try {
+      await h.pump(tester, const PhoneEntryView());
+      final terms = find.byKey(const ValueKey('qa.auth.phone_entry.terms'));
+      await tester.ensureVisible(terms);
+      await tester.pump();
+      await tester.tap(terms);
+      await tester.pumpAndSettle();
+      expect(find.text('/policy/terms-of-service'), findsOneWidget);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      h.close();
+    }
+  });
   for (final value in ['', 'invalid', '  ']) {
     testWidgets('invalid identifier "$value" blocks repository request', (tester) async {
       try {

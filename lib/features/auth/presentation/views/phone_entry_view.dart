@@ -63,7 +63,11 @@ class _PhoneEntryViewState extends ConsumerState<PhoneEntryView> {
         subtitle: l.text('auth_entry_subtitle'),
         // A guest can always go back to browsing; after login's back button the stack is gone.
         onBack: () => context.canPop() ? context.pop() : context.go(AppRoutes.discover),
-        footer: Text(l.text('terms_footer'), textAlign: TextAlign.center),
+        footer: TextButton(
+          key: const ValueKey('qa.auth.phone_entry.terms'),
+          onPressed: () => context.push('/policy/terms-of-service'),
+          child: Text(l.text('terms_footer'), textAlign: TextAlign.center),
+        ),
         child: AutofillGroup(
           child: Form(
             key: _form,

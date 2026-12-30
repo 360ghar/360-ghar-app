@@ -152,7 +152,13 @@ class AuthFormHarness {
     final router = GoRouter(
       routes: [
         GoRoute(path: '/', builder: (_, _) => child),
-        for (final route in ['/phone-entry', '/login', '/signup', '/forgot-password'])
+        for (final route in [
+          '/phone-entry',
+          '/login',
+          '/signup',
+          '/forgot-password',
+          '/policy/terms-of-service',
+        ])
           GoRoute(path: route, builder: (_, _) => Text(route)),
       ],
     );
