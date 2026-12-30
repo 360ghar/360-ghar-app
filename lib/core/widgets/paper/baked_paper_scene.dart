@@ -7,7 +7,8 @@ import 'package:flutter/widgets.dart';
 import 'package:ghar360/core/design/app_design_extensions.dart';
 import 'package:ghar360/core/design/paper/paper_art.dart';
 
-/// Scene images are baked at most at this pixel ratio (memory knob).
+/// Scene images are baked at most at this pixel ratio (memory knob), unless the
+/// scene raises it with [BakedPaperScene.maxDpr].
 const kPaperSceneMaxRasterDpr = 2.0;
 
 /// One baked group of layers: its image, where the image sits in the widget,
