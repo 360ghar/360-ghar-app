@@ -187,12 +187,26 @@ void main() {
       await pumpView(tester);
 
       expect(find.byType(Switch), findsNothing);
-      expect(find.text('Notification settings could not be loaded.'), findsOneWidget);
+      expect(
+        find.text(
+          'Notification settings could not be loaded. '
+          'Unable to reach the server. Please check your internet connection.',
+        ),
+        findsOneWidget,
+      );
 
       settings.readError = null;
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.byType(Switch), findsNWidgets(3));
+    });
+
+    testWidgets('a refused load says why and offers no retry that cannot help', (tester) async {
+      settings.readError = AuthenticationException('Forbidden', code: 'FORBIDDEN');
+      await pumpView(tester);
+
+      expect(find.textContaining("You don't have permission to access this."), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
     });
   });
 

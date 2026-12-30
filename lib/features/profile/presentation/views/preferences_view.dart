@@ -7,6 +7,7 @@ import 'package:ghar360/core/controllers/theme_controller.dart';
 import 'package:ghar360/core/design/app_design_extensions.dart';
 import 'package:ghar360/core/design/paper/knife_icons.dart';
 import 'package:ghar360/core/translations/app_localizations.dart';
+import 'package:ghar360/core/utils/error_message.dart';
 import 'package:ghar360/core/widgets/common/error_states.dart';
 import 'package:ghar360/core/widgets/common/loading_states.dart';
 import 'package:ghar360/core/widgets/paper/paper_icon.dart';
@@ -50,8 +51,10 @@ class _NotificationSwitches extends ConsumerWidget {
     }
     if (state.settings == null) {
       return ErrorStates.inlineError(
-        message: l10n.text('notification_settings_load_error'),
-        onRetry: controller.load,
+        message:
+            '${l10n.text('notification_settings_load_error')} '
+            '${errorMessage(context, state.loadError)}',
+        onRetry: isRetryableFailure(state.loadError) ? controller.load : null,
       );
     }
     return Column(
