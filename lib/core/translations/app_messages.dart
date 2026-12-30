@@ -318,7 +318,7 @@ const appMessages = <String, Map<String, String>>{
     // Login/Auth
     'continue_btn': 'Continue',
     'network_error': 'Network error. Please try again.',
-    'terms_footer': 'By continuing, you agree to our Terms & Conditions',
+    'terms_footer': 'By continuing, you agree to our {terms}',
     // Unified auth entry (email or phone + Google)
     'auth_entry_title': 'Sign in or create your account',
     'auth_entry_subtitle': 'Continue with Google, or use your email or phone number.',
@@ -2000,7 +2000,7 @@ const appMessages = <String, Map<String, String>>{
     // users despite the app being set to Hindi.
     'continue_btn': 'जारी रखें',
     'change': 'बदलें',
-    'terms_footer': 'जारी रखकर, आप हमारे नियम और शर्तों से सहमत होते हैं',
+    'terms_footer': 'जारी रखकर, आप हमारे {terms} से सहमत होते हैं',
     'full_name_required': 'पूरा नाम आवश्यक है',
     'email_required': 'ईमेल आवश्यक है',
     'email_invalid': 'कृपया मान्य ईमेल दर्ज करें',

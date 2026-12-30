@@ -148,6 +148,7 @@ class AuthFormHarness {
     Widget child, {
     double scale = 1,
     Brightness brightness = Brightness.light,
+    Locale locale = const Locale('en', 'US'),
   }) async {
     final router = GoRouter(
       routes: [
@@ -169,6 +170,8 @@ class AuthFormHarness {
         child: MaterialApp.router(
           routerConfig: router,
           theme: ThemeData(brightness: brightness),
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: const [
             AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,

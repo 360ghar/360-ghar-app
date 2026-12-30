@@ -66,7 +66,7 @@ class _PhoneEntryViewState extends ConsumerState<PhoneEntryView> {
         footer: TextButton(
           key: const ValueKey('qa.auth.phone_entry.terms'),
           onPressed: () => context.push('/policy/terms-of-service'),
-          child: Text(l.text('terms_footer'), textAlign: TextAlign.center),
+          child: const _TermsLine(),
         ),
         child: AutofillGroup(
           child: Form(
@@ -166,6 +166,33 @@ class _PhoneEntryViewState extends ConsumerState<PhoneEntryView> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The quiet terms sentence. Only the words that name the terms look like a link.
+class _TermsLine extends StatelessWidget {
+  const _TermsLine();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final design = context.design;
+    final terms = l.text('terms_and_conditions');
+    final parts = l.text('terms_footer').split('{terms}');
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: parts.first),
+          TextSpan(
+            text: terms,
+            style: TextStyle(color: design.accent, decoration: TextDecoration.underline),
+          ),
+          TextSpan(text: parts.last),
+        ],
+      ),
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: design.textSecondary),
+      textAlign: TextAlign.center,
     );
   }
 }

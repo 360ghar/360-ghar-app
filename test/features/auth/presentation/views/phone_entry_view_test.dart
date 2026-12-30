@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ghar360/core/design/app_design_extensions.dart';
 import 'package:ghar360/features/auth/data/auth_method.dart';
 import 'package:ghar360/features/auth/presentation/controllers/phone_entry_controller.dart';
 import 'package:ghar360/features/auth/presentation/views/phone_entry_view.dart';
@@ -44,6 +45,46 @@ void main() {
       h.close();
     }
   });
+  for (final (locale, sentence, link) in [
+    (
+      const Locale('en', 'US'),
+      'By continuing, you agree to our Terms and Conditions',
+      'Terms and Conditions',
+    ),
+    (
+      const Locale('hi', 'IN'),
+      'जारी रखकर, आप हमारे नियम और शर्तों से सहमत होते हैं',
+      'नियम और शर्तों',
+    ),
+  ]) {
+    testWidgets('only the terms words look like a link in $locale', (tester) async {
+      try {
+        await h.pump(tester, const PhoneEntryView(), locale: locale);
+        final line = find.text(sentence, findRichText: true);
+        final design = tester.element(line).design;
+        final linked = <String>[];
+        tester.widget<RichText>(line).text.visitChildren((span) {
+          final text = (span as TextSpan).text;
+          if (span.style?.decoration == TextDecoration.underline) {
+            expect(span.style?.color, design.accent);
+            linked.add(text!);
+          }
+          return true;
+        });
+        expect(linked, [link]);
+        final theme = Theme.of(tester.element(line)).textTheme;
+        expect(tester.widget<RichText>(line).text.style?.fontSize, theme.bodySmall!.fontSize);
+        expect(tester.widget<RichText>(line).text.style?.fontWeight, isNot(FontWeight.w700));
+        expect(
+          tester.getSize(find.byKey(const ValueKey('qa.auth.phone_entry.terms'))).height,
+          greaterThanOrEqualTo(44),
+        );
+      } finally {
+        await tester.pumpWidget(const SizedBox());
+        h.close();
+      }
+    });
+  }
   for (final value in ['', 'invalid', '  ']) {
     testWidgets('invalid identifier "$value" blocks repository request', (tester) async {
       try {
