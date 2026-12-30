@@ -15,6 +15,7 @@ import 'package:ghar360/core/utils/app_toast.dart';
 import 'package:ghar360/core/widgets/common/loading_states.dart';
 import 'package:ghar360/core/widgets/common/symmetric_safe_area.dart';
 import 'package:ghar360/core/widgets/paper/paper_icon.dart';
+import 'package:ghar360/core/widgets/paper/scene_header_sliver.dart';
 import 'package:ghar360/features/location/application/location_search_controller.dart';
 import 'package:ghar360/features/location/application/location_source.dart';
 import 'package:ghar360/features/properties/application/property_filters.dart';
@@ -39,25 +40,41 @@ class LocationSelector extends ConsumerWidget {
   final PageType pageType;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (area, source) = ref.watch(
+    final (place, source) = ref.watch(
       propertyLocationProvider(pageType).select((state) => (state.location?.name, state.source)),
     );
-    final name = area?.trim();
+    final name = place?.trim();
     final text = name == null
         ? context.l10n.text('select_location')
         : name.isEmpty
         ? context.l10n.text('current_location')
         : name;
-    final label = source == LocationSource.ip
-        ? '$text · ${context.l10n.text('location_approximate')}'
-        : text;
+    final approximate = source == LocationSource.ip
+        ? context.l10n.text('location_approximate')
+        : null;
     final id = 'qa.location.selector.trigger.${pageType.name}';
     final design = context.design;
-    // A flat text control: bare pin, the area, a chevron. No pill.
+    final area = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+        ),
+        const SizedBox(width: 4),
+        PaperIcon(KnifeIcon.chevronDown, size: 18, color: design.textSecondary),
+      ],
+    );
+    // A flat text control: bare pin, the area, a chevron. No pill. A guessed
+    // place says so on its own line, so a long name is cut and the mark never.
     return Semantics(
       identifier: id,
       button: true,
-      label: label,
+      label: approximate == null ? text : '$text · $approximate',
       child: InkWell(
         key: ValueKey(id),
         borderRadius: BorderRadius.circular(AppBorderRadius.sm),
@@ -65,22 +82,36 @@ class LocationSelector extends ConsumerWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            padding: EdgeInsets.symmetric(horizontal: 8, vertical: approximate == null ? 8 : 0),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 PaperIcon(KnifeIcon.pin, size: 18, color: design.accent),
                 const SizedBox(width: 6),
                 Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
+                  child: approximate == null
+                      ? area
+                      // Two lines share a 56 px bar, so they grow only as far as its title.
+                      : MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: SceneHeaderSliver.maxTitleScale,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              area,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  approximate,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.bodySmall?.copyWith(color: design.textSecondary),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                 ),
-                const SizedBox(width: 4),
-                PaperIcon(KnifeIcon.chevronDown, size: 18, color: design.textSecondary),
               ],
             ),
           ),

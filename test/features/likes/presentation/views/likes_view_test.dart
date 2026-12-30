@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ghar360/core/data/models/likes_segment.dart';
+import 'package:ghar360/core/data/models/page_state_model.dart';
 import 'package:ghar360/core/data/models/property_model.dart';
+import 'package:ghar360/core/data/models/unified_filter_model.dart';
 import 'package:ghar360/core/providers/network_providers.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
 import 'package:ghar360/core/widgets/common/location_selector.dart';
@@ -13,6 +16,8 @@ import 'package:ghar360/core/widgets/paper/paper_vignette.dart';
 import 'package:ghar360/core/widgets/paper/scene_header_sliver.dart';
 import 'package:ghar360/features/likes/presentation/controllers/likes_controller.dart';
 import 'package:ghar360/features/likes/presentation/views/likes_view.dart';
+import 'package:ghar360/features/properties/application/property_filters.dart';
+import 'package:ghar360/features/properties/application/property_location.dart';
 import 'package:ghar360/features/properties/application/property_queries.dart';
 import 'package:ghar360/features/properties/application/swipe_history.dart';
 import '../../../../helpers/load_app_fonts.dart';
@@ -255,6 +260,67 @@ void main() {
         expect(tester.takeException(), isNull);
         await h.close(tester);
       });
+    }
+    // A place guessed from the network must always say so, however little room it has.
+    for (final (locale, mark) in [
+      (const Locale('en', 'US'), 'Approximate'),
+      (const Locale('hi', 'IN'), 'अनुमानित'),
+    ]) {
+      for (final width in [320.0, 390.0]) {
+        for (final scale in [1.0, 2.0]) {
+          for (final saveFailed in [false, true]) {
+            final name = '$locale $width ${scale}x${saveFailed ? ', filters not saved' : ''}';
+            testWidgets('a long guessed place keeps its approximate mark: $name', (tester) async {
+              final h = await setup(
+                tester,
+                liked: content(),
+                size: Size(width, 844),
+                scale: scale,
+                locale: locale,
+              );
+              h.container
+                  .read(propertyLocationProvider(PageType.likes).notifier)
+                  .state = const PropertyLocationState(
+                location: LocationData(
+                  name: 'Golf Course Extension Road, Sector 65, Gurugram',
+                  latitude: 28.4,
+                  longitude: 77.1,
+                ),
+                source: LocationSource.ip,
+              );
+              if (saveFailed) {
+                final filters = h.container.read(propertyFiltersProvider.notifier);
+                filters.state = PropertyFiltersState(
+                  filters.state.pages,
+                  save: AsyncError(StateError('full'), StackTrace.empty),
+                );
+              }
+              await tester.pump();
+              expect(
+                find.byKey(const ValueKey('qa.topbar.filters.retry')),
+                saveFailed ? findsOneWidget : findsNothing,
+              );
+              final text = find.descendant(
+                of: find.byType(LocationSelector),
+                matching: find.textContaining(mark),
+              );
+              final words = find.descendant(of: text, matching: find.byType(RichText));
+              expect(tester.renderObject<RenderParagraph>(words).didExceedMaxLines, isFalse);
+              // The size it is drawn at. The tightest bar, 320 px with the retry, gives 9.6 px.
+              final drawn = tester.getRect(words).height / tester.getSize(words).height;
+              final fontSize = tester.widget<RichText>(words).text.style!.fontSize!;
+              expect(
+                drawn * tester.widget<RichText>(words).textScaler.scale(fontSize),
+                greaterThan(9.5),
+              );
+              final bar = tester.getRect(find.byKey(const ValueKey('qa.topbar.filter.likes')));
+              expect(tester.getRect(words).right, lessThanOrEqualTo(bar.left));
+              expect(tester.takeException(), isNull);
+              await h.close(tester);
+            });
+          }
+        }
+      }
     }
   });
   for (final liked in [true, false]) {
