@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghar360/core/design/paper/knife_icons.dart';
 import 'package:ghar360/core/utils/tour_url.dart';
@@ -81,6 +82,56 @@ void main() {
       );
 
       expect(loadingState, isFalse);
+    });
+  });
+
+  group('web build', () {
+    const url = 'https://kuula.co/share/test';
+    const link = ValueKey('qa.tour.open_new_tab');
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+
+    testWidgets('loads the tour itself, with no scripts, and links to it below', (tester) async {
+      await pumpWidget(tester, const TourWebView(tourUrl: url, isWeb: true));
+
+      expect(lastWebViewController!.lastLoadedUri, Uri.parse(url));
+      expect(lastWebViewController!.lastLoadedHtml, isNull);
+      expect(find.text('Loading 360° Tour...'), findsNothing);
+      // The iframe takes every tap over it, so the link must not be on top.
+      expect(
+        tester.getRect(find.byKey(link)).top,
+        greaterThanOrEqualTo(tester.getRect(find.byType(WebViewWidget)).bottom),
+      );
+      await tester.pump(_loadTimeout);
+      expect(find.byType(WebViewWidget), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      expect(lastWebViewController!.runJavaScriptCalls, 0);
+    });
+
+    for (final opens in [true, false]) {
+      testWidgets('the link opens the tour outside; opens: $opens', (tester) async {
+        final launched = <Object?>[];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'launch') launched.add((call.arguments as Map)['url']);
+          return opens;
+        });
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null),
+        );
+        await pumpWidget(tester, const TourWebView(tourUrl: url, isWeb: true));
+        await tester.tap(find.byKey(link));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(launched, [url]);
+        expect(find.textContaining('Unable to open'), opens ? findsNothing : findsOneWidget);
+        await tester.pump(const Duration(seconds: 10));
+      });
+    }
+
+    testWidgets('an app build shows no link', (tester) async {
+      await pumpWidget(tester, const TourWebView(tourUrl: url));
+      expect(find.byKey(link), findsNothing);
+      await tester.pumpWidget(const SizedBox());
     });
   });
 

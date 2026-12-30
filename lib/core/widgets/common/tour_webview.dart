@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:ghar360/core/design/app_design_extensions.dart';
 import 'package:ghar360/core/design/paper/knife_icons.dart';
 import 'package:ghar360/core/translations/app_localizations.dart';
+import 'package:ghar360/core/utils/app_toast.dart';
 import 'package:ghar360/core/utils/debug_logger.dart';
 import 'package:ghar360/core/utils/tour_url.dart';
 import 'package:ghar360/core/utils/webview_helper.dart';
 import 'package:ghar360/core/widgets/common/loading_states.dart';
 import 'package:ghar360/core/widgets/paper/paper_icon.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 /// Canonical 360° tour WebView used by full-screen tour, swipe embeds, and cards.
@@ -42,7 +44,11 @@ class TourWebView extends StatefulWidget {
     this.onLoadingChanged,
     this.onErrorChanged,
     this.onPersistentError,
+    this.isWeb = kIsWeb,
   });
+
+  /// Set only by tests.
+  final bool isWeb;
 
   @override
   State<TourWebView> createState() => _TourWebViewState();
@@ -185,7 +191,7 @@ class _TourWebViewState extends State<TourWebView> with WidgetsBindingObserver {
   void _runScript(String script) {
     final controller = _controller;
     // The web build's WebView runs no scripts.
-    if (controller == null || kIsWeb) return;
+    if (controller == null || widget.isWeb) return;
     unawaited(
       controller.runJavaScript(script).catchError((Object error) {
         DebugLogger.warning('Tour script failed: ${error.runtimeType}');
@@ -259,9 +265,10 @@ class _TourWebViewState extends State<TourWebView> with WidgetsBindingObserver {
       _usesEmbedWrapper = useEmbed;
       final bg = widget.backgroundColor ?? const Color(0x00000000);
       final controller = WebViewHelper.createBaseController();
-      if (kIsWeb) {
+      if (widget.isWeb) {
         // The web build's WebView is a plain iframe. It has no settings,
-        // scripts or load events, so the tour page shows its own progress.
+        // scripts or load events, so the tour page shows its own progress and
+        // [build] adds a link for a tour that does not load.
         unawaited(controller.loadRequest(Uri.parse(validated)));
         _controller = controller;
         _hasError = false;
@@ -378,16 +385,40 @@ class _TourWebViewState extends State<TourWebView> with WidgetsBindingObserver {
       return _buildErrorState(context);
     }
 
+    final webView = WebViewWidget(
+      controller: _controller!,
+      gestureRecognizers: WebViewHelper.createInteractiveGestureRecognizers(),
+    );
+    if (widget.isWeb) {
+      // Under the tour, because the iframe takes every tap over it.
+      return Column(
+        children: [
+          Expanded(child: webView),
+          TextButton(
+            key: const ValueKey('qa.tour.open_new_tab'),
+            onPressed: _openInNewTab,
+            child: Text(context.l10n.text('tour_open_new_tab'), textAlign: TextAlign.center),
+          ),
+        ],
+      );
+    }
+
     return Stack(
       fit: StackFit.expand,
-      children: [
-        WebViewWidget(
-          controller: _controller!,
-          gestureRecognizers: WebViewHelper.createInteractiveGestureRecognizers(),
-        ),
-        if (_isLoading && widget.showDefaultLoading) _buildLoadingState(context),
-      ],
+      children: [webView, if (_isLoading && widget.showDefaultLoading) _buildLoadingState(context)],
     );
+  }
+
+  Future<void> _openInNewTab() async {
+    var opened = false;
+    try {
+      opened = await launchUrl(Uri.parse(_validatedUrl!), mode: LaunchMode.externalApplication);
+    } catch (error) {
+      DebugLogger.warning('Tour link failed: ${error.runtimeType}');
+    }
+    if (!opened && mounted) {
+      AppToast.error(context.l10n.text('error'), context.l10n.text('unable_to_open_link'));
+    }
   }
 
   Widget _buildErrorState(BuildContext context) {

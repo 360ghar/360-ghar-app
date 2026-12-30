@@ -659,6 +659,7 @@ const appMessages = <String, Map<String, String>>{
     'loading_virtual_tour': 'Loading 360° Tour...',
     'tour_unavailable_title': '360° Tour Unavailable',
     'tour_unavailable_body': 'Virtual tour could not be loaded',
+    'tour_open_new_tab': 'Tour not loading? Open it in a new tab',
     'tap_to_load_virtual_tour': 'Tap to load virtual tour',
     // Create 360 tour (owner only)
     'create_tour_title': 'Create a 360 tour',
@@ -1672,6 +1673,7 @@ const appMessages = <String, Map<String, String>>{
     'loading_virtual_tour': '360° टूर लोड हो रहा है...',
     'tour_unavailable_title': '360° टूर अनुपलब्ध',
     'tour_unavailable_body': 'वर्चुअल टूर लोड नहीं किया जा सका',
+    'tour_open_new_tab': 'टूर नहीं खुल रहा? नए टैब में खोलें',
     'tap_to_load_virtual_tour': 'वर्चुअल टूर लोड करने के लिए टैप करें',
     // Create 360 tour (owner only)
     'create_tour_title': 'एक 360 टूर बनाएं',

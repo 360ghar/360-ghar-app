@@ -166,7 +166,8 @@ Other valid tour URLs (http or https), including
 their audio and video. `tours.360ghar.com` is on `TourUrl.embedHostAllowlist`, so navigation to
 it is allowed.
 On the web build the WebView is itself an iframe with no scripts or load events, so every tour
-loads straight into it. The assistant's widgets show one line that points to the mobile app.
+loads straight into it, with a link under it that opens the tour in a new tab. The assistant's
+widgets show one line that points to the mobile app.
 
 ## Backend endpoints the app does not call
 
