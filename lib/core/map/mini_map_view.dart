@@ -41,6 +41,12 @@ class _MiniMapViewState extends State<MiniMapView> {
   LatLng get _point => LatLng(widget.latitude, widget.longitude);
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(_checkAfterFrame);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_near) return;
@@ -49,9 +55,18 @@ class _MiniMapViewState extends State<MiniMapView> {
     _near = _scroll == null;
   }
 
+  /// Content above the map can also shrink without a scroll, so this looks after
+  /// every frame until the map starts. It asks for no frames of its own.
+  void _checkAfterFrame(Duration _) {
+    if (_near || !mounted) return;
+    _startWhenNear();
+    WidgetsBinding.instance.addPostFrameCallback(_checkAfterFrame);
+  }
+
   void _startWhenNear() {
     if (_near || !mounted) return;
-    final box = context.findRenderObject()!;
+    final box = context.findRenderObject()! as RenderBox;
+    if (!box.hasSize) return; // Built under another page: not laid out yet.
     final top = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
     if (top > _scroll!.pixels + _scroll!.viewportDimension + _lead) return;
     _scroll?.removeListener(_startWhenNear);
@@ -67,10 +82,7 @@ class _MiniMapViewState extends State<MiniMapView> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_near) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _startWhenNear());
-      return const SizedBox.expand();
-    }
+    if (!_near) return const SizedBox.expand();
     return Stack(
       children: [
         Positioned.fill(
