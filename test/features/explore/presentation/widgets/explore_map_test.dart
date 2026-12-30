@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,6 +72,16 @@ void main() {
     expect(platform!.sourceIds, contains('explore-properties-source'));
     expect(platform!.cameraMoves, isNotEmpty);
     await dispose(tester);
+  });
+  test('the web page reads the credit offset that the web build sets', () {
+    const folder = 'lib/features/explore/presentation/widgets';
+    final set = RegExp(
+      "_setProperty\\('(--[a-z-]+)'",
+    ).firstMatch(File('$folder/map_credit_web.dart').readAsStringSync())!.group(1);
+    expect(
+      File('web/index.html').readAsStringSync(),
+      contains('.maplibregl-ctrl-top-left { top: calc(var($set,'),
+    );
   });
   testWidgets('renders one projected price marker per property and selects on tap', (tester) async {
     seed([1, 2]);

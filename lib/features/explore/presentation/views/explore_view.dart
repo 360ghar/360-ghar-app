@@ -23,6 +23,8 @@ import 'package:ghar360/core/widgets/paper/paper_vignette.dart';
 import 'package:ghar360/core/widgets/paper/sheet_sliver.dart';
 import 'package:ghar360/features/explore/presentation/controllers/explore_controller.dart';
 import 'package:ghar360/features/explore/presentation/widgets/explore_map.dart';
+import 'package:ghar360/features/explore/presentation/widgets/map_credit_stub.dart'
+    if (dart.library.js_interop) 'package:ghar360/features/explore/presentation/widgets/map_credit_web.dart';
 import 'package:ghar360/features/explore/presentation/widgets/property_detail_pane.dart';
 import 'package:ghar360/features/explore/presentation/widgets/property_horizontal_list.dart';
 import 'package:ghar360/features/properties/application/property_filters.dart';
@@ -193,14 +195,31 @@ class _ExploreBanners extends ConsumerWidget {
 }
 
 /// The map once there is a place to show, else location recovery or loading.
-class _ExploreBody extends ConsumerWidget {
+class _ExploreBody extends ConsumerStatefulWidget {
   const _ExploreBody({this.onOpen, this.openId});
 
   final ValueChanged<PropertyModel>? onOpen;
   final int? openId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ExploreBody> createState() => _ExploreBodyState();
+}
+
+class _ExploreBodyState extends ConsumerState<_ExploreBody> {
+  static const _controlsTop = 8.0;
+
+  /// The controls grow with the text, so their real height places the credit.
+  double _creditTop = 0;
+
+  void _placeCredit(double controlsHeight) {
+    final top = _controlsTop + controlsHeight + 8;
+    if (top == _creditTop) return;
+    setState(() => _creditTop = top);
+    placeMapCredit(top);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final (located, loadFailed) = ref.watch(
       propertyLocationProvider(
         _page,
@@ -224,7 +243,7 @@ class _ExploreBody extends ConsumerWidget {
           child: Semantics(
             label: context.l10n.text('explore'),
             identifier: 'qa.explore.map',
-            child: const ExploreMap(),
+            child: ExploreMap(creditTop: _creditTop),
           ),
         ),
         // The page's hand-cut edge over the top of the map: the map is a
@@ -235,21 +254,39 @@ class _ExploreBody extends ConsumerWidget {
         // phone, so a short map (320 px, 2x text, a banner) keeps them clear
         // of the list sheet. Gaps pass touches to the map.
         Positioned(
-          top: 8,
+          top: _controlsTop,
           left: 16 + MediaQuery.paddingOf(context).left,
           right: 16 + MediaQuery.paddingOf(context).right,
-          child: const _MapTop(),
+          child: _MapTop(onHeight: _placeCredit),
         ),
         const _LoadingMore(),
-        _ListSheet(onOpen: onOpen, openId: openId),
+        _ListSheet(onOpen: widget.onOpen, openId: widget.openId),
       ],
     );
   }
 }
 
 /// The search slip and the map controls over the top of the map.
-class _MapTop extends StatelessWidget {
-  const _MapTop();
+class _MapTop extends StatefulWidget {
+  const _MapTop({required this.onHeight});
+
+  /// Called after the first layout and after every change of size.
+  final ValueChanged<double> onHeight;
+
+  @override
+  State<_MapTop> createState() => _MapTopState();
+}
+
+class _MapTopState extends State<_MapTop> {
+  @override
+  void initState() {
+    super.initState();
+    _report();
+  }
+
+  void _report() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) widget.onHeight(context.size!.height);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -259,7 +296,7 @@ class _MapTop extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       child: PropertySearchField(pageType: _page, bare: true),
     );
-    return LayoutBuilder(
+    final controls = LayoutBuilder(
       builder: (context, constraints) => constraints.maxWidth >= 600
           ? const Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -273,6 +310,13 @@ class _MapTop extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [search, SizedBox(height: 10), _MapControls()],
             ),
+    );
+    return NotificationListener<SizeChangedLayoutNotification>(
+      onNotification: (_) {
+        _report();
+        return true;
+      },
+      child: SizeChangedLayoutNotifier(child: controls),
     );
   }
 }

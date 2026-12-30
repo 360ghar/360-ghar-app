@@ -115,8 +115,9 @@
     html, body { margin: 0; background: #DDEFE9; }
     @media (prefers-color-scheme: dark) { html, body { background: #0F2826; } }
 
-    /* The Explore map's credit sits under the search slip and the controls (see explore_map.dart). */
-    .maplibregl-ctrl-top-left { top: 122px; left: 6px; }
+    /* The Explore map's credit sits under the search slip and the controls. map_credit_web.dart
+       sets the offset from their height; MapLibre adds a 10px margin of its own. */
+    .maplibregl-ctrl-top-left { top: calc(var(--explore-credit-top, 139px) - 10px); left: 6px; }
 
     /* Loading screen: the app's page tone (sky paper) with the bare logo mark,
        so the first Flutter frame paints the same colour. */

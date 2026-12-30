@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,7 +41,10 @@ const String _clusterCountLayerId = 'explore-cluster-count';
 /// cluster owns that area — giving the native-cluster aggregation while
 /// preserving the bespoke chip design for singletons.
 class ExploreMap extends ConsumerStatefulWidget {
-  const ExploreMap({super.key});
+  const ExploreMap({super.key, this.creditTop = 0});
+
+  /// Where the map credit starts, clear of whatever floats over the map's top.
+  final double creditTop;
 
   @override
   ConsumerState<ExploreMap> createState() => _ExploreMapState();
@@ -151,10 +155,10 @@ class _ExploreMapState extends ConsumerState<ExploreMap> {
           annotationOrder: const [],
           annotationConsumeTapEvents: const [AnnotationType.symbol],
           // Keep attribution clear of the bottom property list sheet.
-          // Under the search slip and the map controls, which would hide it. The
-          // web plugin has no margins: web/index.html moves it there.
           attributionButtonPosition: AttributionButtonPosition.topLeft,
-          attributionButtonMargins: const math.Point(16, 132),
+          // The web plugin has no margins, and any later change of them sends the
+          // credit to the bottom right. There map_credit_web.dart places it.
+          attributionButtonMargins: kIsWeb ? null : math.Point(16, widget.creditTop),
           onMapCreated: _onMapCreated,
           onStyleLoadedCallback: _onStyleLoaded,
           onCameraIdle: _onCameraIdle,

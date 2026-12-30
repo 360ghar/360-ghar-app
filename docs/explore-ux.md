@@ -20,7 +20,7 @@ The controls over the map are paper chrome. Each one is a `PaperSheet` with a cu
 | Part | Content |
 | --- | --- |
 | Map controls (top right) | Zoom in, zoom out, my location (`KnifeIcon.locate`, teal accent), show all homes (`KnifeIcon.map`). Bare icons, 48 px targets. |
-| Map credit (left, under the search slip and the controls) | The MapLibre attribution button. Nothing may cover it. |
+| Map credit (left, under the search slip and the controls) | The MapLibre attribution button. Nothing may cover it, so its place follows the height of the controls, which grow with the text (`_MapTop`, and `map_credit_web.dart` on web). |
 | Radius note (top left) | The search radius, for example `10 km radius`. |
 | Loading more | A small slip with `LoadingStates.buttonSpinner` and "Loading more properties...". It sits above the list sheet. |
 | Empty area | A slip in the middle of the map with the `explore` empty scene and one action, Adjust Filters. The map stays usable around it. |

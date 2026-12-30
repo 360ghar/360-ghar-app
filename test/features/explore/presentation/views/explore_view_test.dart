@@ -11,6 +11,7 @@ import 'package:ghar360/core/design/paper/knife_icons.dart';
 import 'package:ghar360/core/providers/pending_actions_provider.dart';
 import 'package:ghar360/core/storage/app_database.dart';
 import 'package:ghar360/core/utils/app_exceptions.dart';
+import 'package:ghar360/core/widgets/paper/paper_sheet.dart';
 import 'package:ghar360/features/explore/presentation/views/explore_view.dart';
 import 'package:ghar360/features/explore/presentation/widgets/explore_map.dart';
 import 'package:ghar360/features/explore/presentation/widgets/property_detail_pane.dart';
@@ -229,6 +230,35 @@ void main() {
     expect(tester.takeException(), isNull);
     await dispose(tester);
   });
+  for (final width in [320.0, 390.0, 800.0]) {
+    testWidgets('the map credit stays clear of the controls at any text size, width $width', (
+      tester,
+    ) async {
+      // The last size is reached by a change while the map is open.
+      for (final scale in [1.0, 1.3, 2.0, 1.5]) {
+        await pump(tester, size: Size(width, 800), scale: scale);
+        await tester.pump();
+        final margins = tester
+            .widget<MapLibreMap>(find.byType(MapLibreMap))
+            .attributionButtonMargins!;
+        final credit = tester.getRect(find.byType(ExploreMap)).top + margins.y;
+        final controls = find.ancestor(
+          of: find.byTooltip('Zoom in'),
+          matching: find.byType(PaperSheet),
+        );
+        final search = find.ancestor(
+          of: find.byKey(const ValueKey('qa.topbar.search_input.explore')),
+          matching: find.byType(PaperSheet),
+        );
+        for (final slip in [controls, search]) {
+          expect(credit, greaterThanOrEqualTo(tester.getRect(slip).bottom + 8), reason: '$scale');
+        }
+        // A two-line credit (44 px) still ends above the list sheet.
+        expect(credit + 44, lessThan(tester.getRect(find.text('2 properties')).top));
+      }
+      await dispose(tester);
+    });
+  }
   testWidgets('GPS failure retains usable map with location-specific retry', (tester) async {
     harness.device.response = () async => throw LocationException('GPS unavailable');
     await pump(tester);
