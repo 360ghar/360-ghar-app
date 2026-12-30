@@ -20,6 +20,7 @@ The controls over the map are paper chrome. Each one is a `PaperSheet` with a cu
 | Part | Content |
 | --- | --- |
 | Map controls (top right) | Zoom in, zoom out, my location (`KnifeIcon.locate`, teal accent), show all homes (`KnifeIcon.map`). Bare icons, 48 px targets. |
+| Map credit (left, under the search slip and the controls) | The MapLibre attribution button. Nothing may cover it. |
 | Radius note (top left) | The search radius, for example `10 km radius`. |
 | Loading more | A small slip with `LoadingStates.buttonSpinner` and "Loading more properties...". It sits above the list sheet. |
 | Empty area | A slip in the middle of the map with the `explore` empty scene and one action, Adjust Filters. The map stays usable around it. |
@@ -68,8 +69,8 @@ A marker is a small price slip (`PropertyMarkerChip`): `CutBorder(seed: 'marker'
 ## Saved
 
 - Liked and Passed are two tabs in `SegmentedControl`. A pale slip slides under the selected tab. The count shows as text after the label.
-- The list is flat: `PropertyListCard(row: true)` rows with the photo beside the words, 4 px apart. There is no grid.
 - The place selector and the filter icon sit in the header's bar, as on Discover and Explore. The search field is the only control above the rows.
+- The list is flat: `PropertyListCard(row: true)` rows with the photo beside the words, 4 px apart. There is no grid.
 - Empty Liked uses the `liked` scene; empty Passed uses the `passed` scene. Each has one action, Go to Discover.
 - A search with no match shows `ErrorStates.searchEmpty` with Clear Search.
 - A failed first load shows `ErrorStates.genericError(seed: 'saved')`.

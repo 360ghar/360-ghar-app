@@ -115,6 +115,9 @@
     html, body { margin: 0; background: #DDEFE9; }
     @media (prefers-color-scheme: dark) { html, body { background: #0F2826; } }
 
+    /* The Explore map's credit sits under the search slip and the controls (see explore_map.dart). */
+    .maplibregl-ctrl-top-left { top: 122px; left: 6px; }
+
     /* Loading screen: the app's page tone (sky paper) with the bare logo mark,
        so the first Flutter frame paints the same colour. */
     #loading {

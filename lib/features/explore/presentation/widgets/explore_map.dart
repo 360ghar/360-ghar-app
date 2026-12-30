@@ -151,7 +151,10 @@ class _ExploreMapState extends ConsumerState<ExploreMap> {
           annotationOrder: const [],
           annotationConsumeTapEvents: const [AnnotationType.symbol],
           // Keep attribution clear of the bottom property list sheet.
+          // Under the search slip and the map controls, which would hide it. The
+          // web plugin has no margins: web/index.html moves it there.
           attributionButtonPosition: AttributionButtonPosition.topLeft,
+          attributionButtonMargins: const math.Point(16, 132),
           onMapCreated: _onMapCreated,
           onStyleLoadedCallback: _onStyleLoaded,
           onCameraIdle: _onCameraIdle,
