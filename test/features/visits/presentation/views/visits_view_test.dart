@@ -453,6 +453,9 @@ void main() {
       expect(find.byType(PropertyDetailsView), findsNothing);
       expect(tester.takeException(), isNull);
     });
+      // The pass keeps its actions until the pane takes them over.
+      expect(find.text('Reschedule'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
     testWidgets('selecting a row shows its facts and actions over the home', (tester) async {
       await pumpWide(tester);
       await tester.tap(find.text('Test Property 100').first);
@@ -461,6 +464,7 @@ void main() {
       expect(find.byKey(const ValueKey('qa.visits.pane.reschedule')), findsOneWidget);
       expect(find.byType(PropertyDetailsView), findsOneWidget);
       // The pane shows the visit actions itself; the details booking bar would repeat them.
+      expect(find.text('Reschedule'), findsOneWidget);
       expect(
         tester.widget<PropertyDetailsView>(find.byType(PropertyDetailsView)).showBookingBar,
         isFalse,

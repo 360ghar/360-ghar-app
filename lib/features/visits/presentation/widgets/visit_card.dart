@@ -29,7 +29,7 @@ class VisitCard extends StatelessWidget {
   /// The pass shown in the detail pane. It gets the quiet `slip` fill.
   final bool selected;
 
-  /// False in the two-pane layout, where the pane carries the actions.
+  /// False for the pass shown in the detail pane, where the pane carries the actions.
   final bool showActions;
 
   @override

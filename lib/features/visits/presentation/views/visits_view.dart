@@ -271,7 +271,7 @@ class _VisitList extends ConsumerWidget {
                   visit: visit,
                   isUpcoming: upcoming,
                   selected: visit.id == selectedId,
-                  showActions: onSelect == null,
+                  showActions: visit.id != selectedId,
                   onTap: onSelect == null
                       ? () => context.push(
                           AppRoutes.propertyDetails,
