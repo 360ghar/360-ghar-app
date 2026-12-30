@@ -57,7 +57,8 @@ class BakedPaperScene extends StatefulWidget {
     this.keepTop,
     this.focusX = 0.5,
     this.litCount,
-    this.bleed = 72,
+    this.bleed = const EdgeInsets.all(72),
+    this.maxDpr = kPaperSceneMaxRasterDpr,
     this.layerKeyPrefix = 'paper.layer.',
   });
 
@@ -95,7 +96,11 @@ class BakedPaperScene extends StatefulWidget {
   final int? litCount;
 
   /// How far past the box a group is baked, so parallax never shows an edge.
-  final double bleed;
+  final EdgeInsets bleed;
+
+  /// The highest pixel ratio to bake at. A scene of one image can afford the
+  /// screen's own.
+  final double maxDpr;
 
   /// Key prefix of each group's [RepaintBoundary], followed by its first
   /// layer id.
@@ -126,7 +131,7 @@ class _BakedPaperSceneState extends State<BakedPaperScene> {
       (size.width - box.width * scale) * widget.focusX - box.left * scale,
       dy - box.top * scale,
     );
-    final view = (Offset.zero & size).inflate(widget.bleed);
+    final view = widget.bleed.inflateRect(Offset.zero & size);
     final old = _baked;
     _baked = [
       for (final group
@@ -164,11 +169,12 @@ class _BakedPaperSceneState extends State<BakedPaperScene> {
       origin.dy + scene.bottom * scale,
     ).intersect(view);
     if (onScreen.width <= 0 || onScreen.height <= 0) return null;
+    // On whole image pixels, so the screen shows the image without resampling.
     final rect = Rect.fromLTRB(
-      onScreen.left.floorToDouble(),
-      onScreen.top.floorToDouble(),
-      onScreen.right.ceilToDouble(),
-      onScreen.bottom.ceilToDouble(),
+      (onScreen.left * dpr).floor() / dpr,
+      (onScreen.top * dpr).floor() / dpr,
+      (onScreen.right * dpr).ceil() / dpr,
+      (onScreen.bottom * dpr).ceil() / dpr,
     );
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)
@@ -179,7 +185,7 @@ class _BakedPaperSceneState extends State<BakedPaperScene> {
       paintPaperLayer(canvas, layer, design.inks, art.shadow, litCount: widget.litCount);
     }
     final picture = recorder.endRecording();
-    final image = picture.toImageSync((rect.width * dpr).ceil(), (rect.height * dpr).ceil());
+    final image = picture.toImageSync((rect.width * dpr).round(), (rect.height * dpr).round());
     picture.dispose();
     return BakedPaperLayer(layers: group, rect: rect, image: image, origin: origin, scale: scale);
   }
@@ -195,7 +201,7 @@ class _BakedPaperSceneState extends State<BakedPaperScene> {
   @override
   Widget build(BuildContext context) {
     final design = context.design;
-    final dpr = math.min(MediaQuery.devicePixelRatioOf(context), kPaperSceneMaxRasterDpr);
+    final dpr = math.min(MediaQuery.devicePixelRatioOf(context), widget.maxDpr);
     return ExcludeSemantics(
       child: LayoutBuilder(
         builder: (context, constraints) {

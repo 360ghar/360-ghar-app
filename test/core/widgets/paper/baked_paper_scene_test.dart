@@ -79,4 +79,16 @@ void main() {
     expect(find.byKey(const ValueKey('t.sun')), findsOneWidget, reason: 'baked, but not painted');
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('an image has the pixels of its box, so a fractional pixel ratio does not blur it', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1.3;
+    addTearDown(tester.view.reset);
+    await _pump(tester);
+    for (final raw in tester.widgetList<RawImage>(find.byType(RawImage))) {
+      expect(raw.width! * 1.3, moreOrLessEquals(raw.image!.width.toDouble(), epsilon: 1e-6));
+      expect(raw.height! * 1.3, moreOrLessEquals(raw.image!.height.toDouble(), epsilon: 1e-6));
+    }
+  });
 }

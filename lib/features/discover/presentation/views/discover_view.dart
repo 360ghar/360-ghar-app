@@ -25,6 +25,7 @@ import 'package:ghar360/core/widgets/common/property_location_recovery.dart';
 import 'package:ghar360/core/widgets/common/property_recovery_banner.dart';
 import 'package:ghar360/core/widgets/common/sign_in_gate.dart';
 import 'package:ghar360/core/widgets/common/unified_top_bar.dart';
+import 'package:ghar360/core/widgets/paper/baked_paper_scene.dart';
 import 'package:ghar360/core/widgets/paper/paper_icon.dart';
 import 'package:ghar360/features/discover/presentation/controllers/discover_controller.dart';
 import 'package:ghar360/features/discover/presentation/widgets/property_swipe_stack.dart';
@@ -119,8 +120,9 @@ final guestProvider = Provider<bool>(
 );
 
 /// The far towers, sector blocks and lawn of the city, standing at the foot
-/// of the page behind the deck. Painted once at the full height of the box;
-/// a wide box shows more of the street. No clouds, so nothing floats in the
+/// of the page behind the deck. Baked into one image, because each layer blurs
+/// its own shadow and a dragged card redraws the page on every frame. A wide
+/// box shows more of the street. No clouds, so nothing floats in the
 /// gutters.
 class _City extends StatelessWidget {
   const _City();
@@ -138,32 +140,16 @@ class _City extends StatelessWidget {
     );
   }();
 
+  static final _layers = [_art.layers];
+
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: RepaintBoundary(child: CustomPaint(painter: _CityPainter(context.design))),
+  Widget build(BuildContext context) => BakedPaperScene(
+    art: _art,
+    groups: _layers,
+    fit: BoxFit.fitHeight,
+    bleed: EdgeInsets.zero,
+    maxDpr: double.infinity,
   );
-}
-
-class _CityPainter extends CustomPainter {
-  const _CityPainter(this.design);
-
-  final AppPalette design;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final art = _City._art;
-    final scale = size.height / art.height;
-    canvas
-      ..save()
-      ..clipRect(Offset.zero & size)
-      ..translate((size.width - art.width * scale) / 2, 0)
-      ..scale(scale);
-    paintPaperArt(canvas, art.size, art, design.inks);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_CityPainter old) => old.design.isDark != design.isDark;
 }
 
 class _RefreshBar extends ConsumerWidget {
