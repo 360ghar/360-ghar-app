@@ -220,16 +220,6 @@ void main() {
 
       await expectLater(PushNotificationsService.initLocalNotifications(), completes);
     });
-
-    test('registers the notification tap callback', () async {
-      await setupFlnMock();
-      addTearDown(teardownFlnMock);
-
-      await PushNotificationsService.initLocalNotifications();
-      // After initialization, the internal _onDidReceiveNotificationResponse
-      // callback is wired. We verify by sending a platform message below in
-      // the widget test group. Here we just verify no throw.
-    });
   });
 
   group('PushNotificationsService notification tap via platform channel', () {
