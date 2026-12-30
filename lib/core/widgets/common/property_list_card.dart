@@ -78,6 +78,14 @@ class PropertyListCard extends StatelessWidget {
     ].join(' · ');
     final quiet = text.bodySmall?.copyWith(color: design.textSecondary);
 
+    final price = Text.rich(
+      TextSpan(
+        text: property.localizedPrice(context),
+        children: [if (suffix != null) TextSpan(text: suffix, style: quiet)],
+      ),
+      style: text.headlineSmall,
+    );
+
     // The heart is bare on the label: ink, or a solid brick heart when saved.
     final heart = SizedBox.square(
       dimension: 48,
@@ -97,13 +105,15 @@ class PropertyListCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text.rich(
-                    TextSpan(
-                      text: property.localizedPrice(context),
-                      children: [if (suffix != null) TextSpan(text: suffix, style: quiet)],
+                  // The strip has a fixed height, so its price stays on one line.
+                  if (row)
+                    price
+                  else
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: price,
                     ),
-                    style: text.headlineSmall,
-                  ),
                   Text(
                     property.title,
                     maxLines: beside ? 2 : 1,

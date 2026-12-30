@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ghar360/core/data/models/property_model.dart';
+import 'package:ghar360/core/design/app_design_theme.dart';
 import 'package:ghar360/core/design/paper/knife_icons.dart';
 import 'package:ghar360/core/widgets/common/animated_tap_wrapper.dart';
 import 'package:ghar360/features/explore/presentation/widgets/property_horizontal_list.dart';
@@ -21,6 +22,8 @@ void main() {
     double scale = 1,
     ValueChanged<PropertyModel>? onOpen,
     int? openId,
+    Locale locale = const Locale('en', 'US'),
+    ThemeData? theme,
   }) async {
     await tester.pumpProviderApp(
       UncontrolledProviderScope(
@@ -29,6 +32,8 @@ void main() {
           body: PropertyHorizontalList(onOpen: onOpen, openId: openId),
         ),
       ),
+      locale: locale,
+      theme: theme,
       textScale: scale,
     );
     await tester.pump();
@@ -80,6 +85,47 @@ void main() {
     expect(tester.takeException(), isNull);
     await dispose(tester);
   });
+  for (final scale in [1.0, 2.0, 3.0]) {
+    testWidgets('at 320 dp and ${scale}x text a card keeps its photo and whole price', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const rental = PropertyModel(
+        id: 2,
+        title: 'Builder floor near the metro station',
+        basePrice: 1,
+        propertyType: PropertyType.builderFloor,
+        purpose: PropertyPurpose.rent,
+        monthlyRent: 125000,
+        bedrooms: 3,
+        bathrooms: 2,
+        areaSqft: 1800,
+        city: 'Gurugram',
+        state: 'Haryana',
+        isAvailable: true,
+        viewCount: 1,
+        likeCount: 1,
+        interestCount: 1,
+      );
+      for (final locale in const [Locale('en', 'US'), Locale('hi', 'IN')]) {
+        for (final home in [exploreProperty(1, price: 48500000), rental]) {
+          harness.query.seed(PropertyPageState(phase: PropertyLoadPhase.content, items: [home]));
+          await pump(tester, scale: scale, locale: locale, theme: AppDesignTheme.light());
+          final reason = '$locale, home ${home.id}';
+          expect(tester.takeException(), isNull, reason: reason);
+          final card = tester.getRect(find.byKey(ValueKey('qa.property.card.${home.id}')));
+          final photo = tester.getRect(find.byType(Hero));
+          final price = tester.getRect(find.textContaining('₹'));
+          expect(photo.height, greaterThan(60), reason: reason);
+          expect(price.top, greaterThanOrEqualTo(photo.bottom), reason: reason);
+          expect(price.right, lessThanOrEqualTo(card.right - 48), reason: reason);
+          await dispose(tester);
+        }
+      }
+    });
+  }
   testWidgets('with a pane, a tap opens the home there and highlights it on the map', (
     tester,
   ) async {
