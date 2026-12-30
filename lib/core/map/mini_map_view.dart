@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:ghar360/core/design/app_design_extensions.dart';
 import 'package:ghar360/core/design/paper/knife_icons.dart';
 import 'package:ghar360/core/design/paper/paper_art.dart';
@@ -14,6 +15,9 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 /// the geo point on every camera change (and on style load). This keeps the
 /// bespoke `KnifeIcon.pin` look without depending on the style's
 /// sprite/glyph sheet for a custom marker image.
+///
+/// A map is a native view with its own style, tile and GL work, so inside a
+/// scroll view it starts only when the page is scrolled near it.
 class MiniMapView extends StatefulWidget {
   const MiniMapView({required this.latitude, required this.longitude, super.key, this.zoom = 15});
 
@@ -26,19 +30,47 @@ class MiniMapView extends StatefulWidget {
 }
 
 class _MiniMapViewState extends State<MiniMapView> {
+  /// How far below the screen the map starts, as a lazy list does.
+  static const _lead = 250.0;
+
   MapLibreMapController? _controller;
   Offset? _pinPosition;
+  ScrollPosition? _scroll;
+  bool _near = false;
 
   LatLng get _point => LatLng(widget.latitude, widget.longitude);
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_near) return;
+    _scroll?.removeListener(_startWhenNear);
+    _scroll = Scrollable.maybeOf(context)?.position?..addListener(_startWhenNear);
+    _near = _scroll == null;
+  }
+
+  void _startWhenNear() {
+    if (_near || !mounted) return;
+    final box = context.findRenderObject()!;
+    final top = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
+    if (top > _scroll!.pixels + _scroll!.viewportDimension + _lead) return;
+    _scroll?.removeListener(_startWhenNear);
+    setState(() => _near = true);
+  }
+
+  @override
   void dispose() {
+    _scroll?.removeListener(_startWhenNear);
     _controller?.removeListener(_onCameraChanged);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!_near) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _startWhenNear());
+      return const SizedBox.expand();
+    }
     return Stack(
       children: [
         Positioned.fill(

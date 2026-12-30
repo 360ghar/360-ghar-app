@@ -68,6 +68,8 @@ PropertyModel _property(int id) => PropertyModel(
   areaSqft: 1450,
   city: 'Gurugram',
   state: 'Haryana',
+  latitude: 28.44,
+  longitude: 77.1,
   isAvailable: true,
   viewCount: 24,
   likeCount: 8,
@@ -105,6 +107,14 @@ void main() {
   final samples = <Map<String, Object?>>[];
 
   testWidgets('discover: 5 committed swipes', (tester) async {
+    // The map of a card is far below its photo: a swipe must not start one.
+    var maps = 0;
+    final original = MapLibrePlatform.createInstance;
+    MapLibrePlatform.createInstance = () {
+      maps++;
+      return FakeExploreMapPlatform();
+    };
+    addTearDown(() => MapLibrePlatform.createInstance = original);
     final data = (await tester.runAsync(PropertyQueryHarness.create))!;
     final harness = PropertyScreenHarness(
       data,
@@ -127,6 +137,7 @@ void main() {
     });
     samples.add(_summary('discover_commit_5_swipes', counts));
     expect(counts, isNotEmpty);
+    expect(maps, 0);
     expect(tester.takeException(), isNull);
     await harness.close(tester);
   });
