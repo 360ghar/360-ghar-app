@@ -115,14 +115,14 @@ PropertyModel _propertyWithFloorPlan() {
   );
 }
 
-PropertyModel _propertyWithStreetView() {
-  return const PropertyModel(
+PropertyModel _propertyWithStreetView({String? photo = 'https://example.com/house.jpg'}) {
+  return PropertyModel(
     id: 40,
     title: 'Street View Property',
     basePrice: 4500000,
     propertyType: PropertyType.house,
     purpose: PropertyPurpose.buy,
-    mainImageUrl: 'https://example.com/house.jpg',
+    mainImageUrl: photo,
     googleStreetViewUrl:
         'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=12.97,77.59',
     latitude: 12.97,
@@ -288,6 +288,14 @@ void main() {
 
       expect(find.text('Street View'), findsOneWidget);
       expect(findKnife(KnifeIcon.compass), findsOneWidget);
+    });
+
+    testWidgets('a street view with no picture shows its icon on the print', (tester) async {
+      final home = _propertyWithStreetView(photo: null);
+      await pumpWidget(tester, PropertyMediaHub(property: home, googleMapsApiKey: ''));
+
+      // One icon in the label, one on the print.
+      expect(findKnife(KnifeIcon.compass), findsNWidgets(2));
     });
 
     testWidgets('renders floor plan tile', (tester) async {

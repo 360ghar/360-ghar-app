@@ -284,15 +284,20 @@ class _MediaExperienceCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final badge = data.badge;
     final placeholder = ColoredBox(color: design.slip);
+    // No picture to show: the kind's icon, so the print is never an empty box.
+    final blank = ColoredBox(
+      color: design.slip,
+      child: Center(child: PaperIcon(data.icon, size: 32, color: design.accent)),
+    );
     final fallback = switch (data.fallback) {
       final url? when url.isNotEmpty && url != data.thumbnail => RobustNetworkImage(
         imageUrl: url,
         fit: BoxFit.cover,
         memCacheWidth: 400,
         placeholder: placeholder,
-        errorWidget: placeholder,
+        errorWidget: blank,
       ),
-      _ => placeholder,
+      _ => blank,
     };
     // Each thumbnail is a print with a hand-cut edge.
     final print = CutBorder(seed: 'media-${data.kind.name}', amp: 1.5);
