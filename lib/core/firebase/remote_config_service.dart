@@ -34,25 +34,24 @@ class RemoteConfigService {
   // Feature Toggles
   // ─────────────────────────────────────────────────────────────────────────
   // Each toggle is its Remote Config value once the server sent one, in this session or an earlier
-  // one. A toggle the server never set keeps its env flag.
-  static bool get analyticsEnabled =>
-      _toggle('analytics_enabled', _config?.firebaseAnalytics ?? false);
-  static bool get performanceEnabled =>
-      _toggle('performance_enabled', _config?.firebasePerformance ?? false);
-  static bool get crashlyticsEnabled =>
-      _toggle('crashlytics_enabled', _config?.firebaseCrashlytics ?? true);
-  static bool get iamEnabled => _toggle('iam_enabled', _config?.firebaseIam ?? false);
+  // one. Until then crash reports keep their env flag, and the others stay off: an env flag alone
+  // must not start collecting usage data.
+  static bool get analyticsEnabled => _toggle('analytics_enabled');
+  static bool get performanceEnabled => _toggle('performance_enabled');
+  static bool get crashlyticsEnabled => _toggle(
+    'crashlytics_enabled',
+    unset: !AppConfig.isInitialized || AppConfig.instance.firebaseCrashlytics,
+  );
+  static bool get iamEnabled => _toggle('iam_enabled');
 
-  static AppConfig? get _config => AppConfig.isInitialized ? AppConfig.instance : null;
-
-  static bool _toggle(String key, bool envFlag) {
-    if (!FirebaseRuntimeState.isReady) return envFlag;
+  static bool _toggle(String key, {bool unset = false}) {
+    if (!FirebaseRuntimeState.isReady) return unset;
     try {
       final value = _rc.getValue(key);
-      return value.source == ValueSource.valueRemote ? value.asBool() : envFlag;
+      return value.source == ValueSource.valueRemote ? value.asBool() : unset;
     } catch (e, st) {
       DebugLogger.warning('Remote Config read failed for "$key"', e, st);
-      return envFlag;
+      return unset;
     }
   }
 }

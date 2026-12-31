@@ -266,14 +266,17 @@ void main() {
       );
     });
 
-    test('a first run keeps the env flags instead of the built-in defaults', () async {
+    test('a first run without a fetch keeps the crash flag and collects nothing else', () async {
       await FirebaseInitializer.init(readConsent: (_) => true);
       expect(crashlytics.collectionEnabled, isFalse);
-      expect(analytics.collectionChanges.last, isTrue);
-      expect(performance.collectionChanges.last, isTrue);
+      expect(analytics.collectionChanges.last, isFalse);
+      expect(performance.collectionChanges.last, isFalse);
+      expect(inAppMessaging.collectionChanges.last, isFalse);
+      expect(await FirebaseInitializer.allowCustomerMeasurement(), isFalse);
     });
 
-    test('an opt-out still wins over the env flags', () async {
+    test('an opt-out still wins over the server', () async {
+      remoteConfig.activated.addAll({'analytics_enabled': true, 'performance_enabled': true});
       await FirebaseInitializer.init(readConsent: (_) => false);
       expect(analytics.collectionChanges.last, isFalse);
       expect(performance.collectionChanges.last, isFalse);
@@ -288,23 +291,23 @@ void main() {
       expect(await FirebaseInitializer.allowCustomerMeasurement(), isFalse);
     });
 
-    test('keeps its env flag after a fetch that has no value for it', () async {
+    test('a fetch that has no value for it changes nothing', () async {
       remoteConfig.fetchError = null;
       await FirebaseInitializer.init(readConsent: (_) => true);
       expect(crashlytics.collectionEnabled, isFalse);
-      expect(analytics.collectionChanges.last, isTrue);
-      expect(performance.collectionChanges.last, isTrue);
-      expect(inAppMessaging.collectionChanges.last, isTrue);
-      expect(await FirebaseInitializer.allowCustomerMeasurement(), isTrue);
+      expect(analytics.collectionChanges.last, isFalse);
+      expect(performance.collectionChanges.last, isFalse);
+      expect(inAppMessaging.collectionChanges.last, isFalse);
+      expect(await FirebaseInitializer.allowCustomerMeasurement(), isFalse);
     });
 
-    test('keeps its env flag when only another key was activated earlier', () async {
-      remoteConfig.activated.addAll({'unrelated': true, 'performance_enabled': false});
+    test('each toggle is decided on its own', () async {
+      remoteConfig.activated.addAll({'unrelated': true, 'performance_enabled': true});
       await FirebaseInitializer.init(readConsent: (_) => true);
       expect(crashlytics.collectionEnabled, isFalse);
-      expect(analytics.collectionChanges.last, isTrue);
-      expect(performance.collectionChanges.last, isFalse);
-      expect(inAppMessaging.collectionChanges.last, isTrue);
+      expect(analytics.collectionChanges.last, isFalse);
+      expect(performance.collectionChanges.last, isTrue);
+      expect(inAppMessaging.collectionChanges.last, isFalse);
     });
   });
 

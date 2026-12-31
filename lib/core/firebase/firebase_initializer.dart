@@ -183,7 +183,7 @@ class FirebaseInitializer {
       config?.firebaseIam ?? false,
     );
 
-    // From here on a toggle that Remote Config has set replaces its env flag.
+    // From here on Remote Config decides, also for a toggle that it has not set.
     await RemoteConfigService.initializeAndFetch();
 
     // Default allow until an explicit choice, as before the migration. An opt-out always wins.
