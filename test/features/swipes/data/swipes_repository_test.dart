@@ -261,11 +261,13 @@ void main() {
     );
   });
   test('a swipe after the device clock was set back is still the newest one', () async {
+    final sent = <String?>[];
     await forSeededCases((random) async {
-      expect(
-        await repository.recordSwipe(propertyId: 100, isLiked: random.nextBool()),
-        isA<ConfirmedSwipe>(),
-      );
+      final outcome = await repository.recordSwipe(propertyId: 100, isLiked: random.nextBool());
+      expect(outcome, isA<ConfirmedSwipe>());
+      sent.add((outcome as ConfirmedSwipe).operationId);
+      // The app start keeps the last saved swipe of a home.
+      expect((await queue.list()).map((action) => action.operationId), sent);
       // The clock was up to a day wrong, either way, when the swipes so far were stored.
       final wrong = random.nextInt(2 * 86400000) - 86400000;
       await h.raw.rawUpdate('UPDATE actions SET created_at = created_at + ?', [wrong]);
