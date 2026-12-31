@@ -197,6 +197,29 @@ void main() {
       expect(state().excluded, contains(1));
     });
 
+    test('swipes of several homes look the same after a restart', () async {
+      var firstId = 0;
+      await forSeededCases((random) async {
+        firstId += 6;
+        server.faults = random;
+        await Future.wait([
+          for (var step = 0; step < 6; step++)
+            history().record(queryProperty(firstId + random.nextInt(6)), random.nextBool()),
+        ]);
+        ({Map<int, Object?> entries, Set<int> excluded}) shown() => (
+          entries: {
+            for (final MapEntry(:key, :value) in state().entries.entries)
+              key: (value.isLiked, value.phase, value.restored),
+          },
+          excluded: state().excluded,
+        );
+        final before = shown();
+        await restart();
+        expect(shown().entries, before.entries);
+        expect(shown().excluded, before.excluded);
+      }, count: 25);
+    });
+
     test('after every retry, the shown swipes are the ones the server stored', () async {
       Future<List<PendingAction>> unresolved() async => [
         for (final action in await queue.list())

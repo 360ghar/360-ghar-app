@@ -326,11 +326,12 @@ class SwipeHistory extends Notifier<SwipeHistoryState> {
             },
             hydrated: true,
           );
-          if (settled.unsaved) {
-            await _persist();
-            if (_active(generation, scope) && settled.entry?.phase == SwipePhase.confirmed) {
-              _refreshHistory();
-            }
+          // The swipe of another home can have saved this one while its request was open.
+          await _persist();
+          if (settled.unsaved &&
+              _active(generation, scope) &&
+              settled.entry?.phase == SwipePhase.confirmed) {
+            _refreshHistory();
           }
         }
         result.complete(false);
